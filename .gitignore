@@ -18,3 +18,10 @@ dist/
 .archify/**/review-*/
 .archify/**/*.json
 !.archify/**/candidate.json
+
+# Impeccable runtime artifacts (keep config.json, surfaces/, design.json)
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/reference/
+.impeccable/config.local.json

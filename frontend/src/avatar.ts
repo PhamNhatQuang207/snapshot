@@ -1,20 +1,38 @@
 import type { CSSProperties } from 'react'
 
-type FilmTone = {
+type CinemaTone = {
   bg: string
   fg: string
   border: string
 }
 
-// Six photographic film tones for deterministic user monogram avatars.
-const FILM_TONES: FilmTone[] = [
-  { bg: 'rgba(29, 78, 216, 0.14)', fg: '#1D4ED8', border: 'rgba(29, 78, 216, 0.28)' },
-  { bg: 'rgba(5, 150, 105, 0.14)', fg: '#059669', border: 'rgba(5, 150, 105, 0.28)' },
-  { bg: 'rgba(217, 119, 6, 0.15)', fg: '#B45309', border: 'rgba(217, 119, 6, 0.30)' },
-  { bg: 'rgba(124, 58, 237, 0.14)', fg: '#6D28D9', border: 'rgba(124, 58, 237, 0.28)' },
-  { bg: 'rgba(225, 29, 72, 0.13)', fg: '#BE123C', border: 'rgba(225, 29, 72, 0.26)' },
-  { bg: 'rgba(13, 148, 136, 0.14)', fg: '#0F766E', border: 'rgba(13, 148, 136, 0.28)' },
+const AVATAR_TONES: CinemaTone[] = [
+  { bg: 'rgba(255, 90, 54, 0.18)', fg: '#FF8A70', border: 'rgba(255, 90, 54, 0.38)' },
+  { bg: 'rgba(56, 189, 248, 0.16)', fg: '#7DD3FC', border: 'rgba(56, 189, 248, 0.36)' },
+  { bg: 'rgba(245, 158, 11, 0.16)', fg: '#FCD34D', border: 'rgba(245, 158, 11, 0.35)' },
+  { bg: 'rgba(52, 211, 153, 0.16)', fg: '#6EE7B7', border: 'rgba(52, 211, 153, 0.34)' },
+  { bg: 'rgba(167, 139, 250, 0.18)', fg: '#C4B5FD', border: 'rgba(167, 139, 250, 0.36)' },
+  { bg: 'rgba(244, 114, 182, 0.16)', fg: '#F9A8D4', border: 'rgba(244, 114, 182, 0.34)' },
 ]
+
+// Atmospheric dark stage backdrops per author so each frame carries distinct presence
+// until photo uploads arrive in the next milestone.
+const STAGE_BACKDROPS = [
+  'radial-gradient(110% 85% at 18% 12%, rgba(56, 189, 248, 0.16) 0%, rgba(22, 25, 34, 0.96) 58%, #101218 100%)',
+  'radial-gradient(110% 85% at 82% 14%, rgba(255, 90, 54, 0.18) 0%, rgba(24, 21, 30, 0.96) 56%, #101117 100%)',
+  'radial-gradient(110% 85% at 22% 16%, rgba(52, 211, 153, 0.13) 0%, rgba(19, 27, 29, 0.96) 58%, #0F1216 100%)',
+  'radial-gradient(110% 85% at 78% 18%, rgba(245, 158, 11, 0.14) 0%, rgba(25, 24, 26, 0.96) 58%, #101116 100%)',
+  'radial-gradient(110% 85% at 26% 12%, rgba(167, 139, 250, 0.15) 0%, rgba(23, 23, 34, 0.96) 58%, #101218 100%)',
+  'radial-gradient(110% 85% at 75% 15%, rgba(148, 163, 184, 0.14) 0%, rgba(22, 26, 35, 0.96) 58%, #0F1117 100%)',
+]
+
+function hashSeed(seed: string): number {
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  }
+  return hash
+}
 
 export function getInitials(label: string): string {
   const cleaned = label.replace(/^@+/, '').trim()
@@ -27,14 +45,14 @@ export function getInitials(label: string): string {
 }
 
 export function getAvatarStyle(seed: string): CSSProperties {
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
-  }
-  const tone = FILM_TONES[hash % FILM_TONES.length]
+  const tone = AVATAR_TONES[hashSeed(seed) % AVATAR_TONES.length]
   return {
     backgroundColor: tone.bg,
     color: tone.fg,
     borderColor: tone.border,
   }
+}
+
+export function getStageBackdrop(seed: string): string {
+  return STAGE_BACKDROPS[hashSeed(seed) % STAGE_BACKDROPS.length]
 }

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import App from './App'
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -11,11 +11,6 @@ function jsonResponse(status: number, body: unknown): Response {
 }
 
 const now = new Date().toISOString()
-
-beforeEach(() => {
-  window.localStorage.clear()
-  delete document.documentElement.dataset.theme
-})
 
 test('renders posts returned by the API, newest first', async () => {
   vi.stubGlobal(
@@ -34,6 +29,7 @@ test('renders posts returned by the API, newest first', async () => {
 
   const items = await screen.findAllByRole('listitem')
   expect(items.map((li) => li.querySelector('.post-caption')?.textContent)).toEqual(['newer', 'older'])
+  expect(items[0]).toHaveTextContent('01 / 02')
 })
 
 test('shows the API error message when creating a post fails', async () => {
@@ -76,7 +72,7 @@ test('prepends the created post after a successful submit', async () => {
   expect(screen.getByLabelText('Caption')).toHaveValue('')
 })
 
-test('creates user, follows another user, and loads Home Feed', async () => {
+test('creates profile, follows another person, and loads Home Feed', async () => {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/posts' && !init?.method) {
       return jsonResponse(200, { posts: [] })
@@ -107,7 +103,7 @@ test('creates user, follows another user, and loads Home Feed', async () => {
   render(<App />)
 
   await userEvent.type(screen.getByLabelText('Username'), 'bob')
-  await userEvent.click(screen.getByRole('button', { name: 'Create user' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Create profile' }))
 
   const followBtn = await screen.findByRole('button', { name: 'Follow' })
   await userEvent.click(followBtn)
@@ -116,20 +112,41 @@ test('creates user, follows another user, and loads Home Feed', async () => {
   await userEvent.click(screen.getByRole('tab', { name: 'Home Feed' }))
   await screen.findByText('from alice')
   expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('@alice')
+  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Following')
 })
 
-test('toggles between Daylight Print (light) and Darkroom (dark) theme', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) => {
-      if (url === '/api/users') return jsonResponse(200, { users: [] })
-      return jsonResponse(200, { posts: [] })
-    }),
-  )
-  render(<App />)
+test('allows quick-following a post author directly from the vertical action rail', async () => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/posts' && !init?.method) {
+      return jsonResponse(200, {
+        posts: [{ id: 'p-1', author_id: 'u-alice', caption: 'sunset walk', created_at: now }],
+      })
+    }
+    if (url === '/api/users' && !init?.method) {
+      return jsonResponse(200, {
+        users: [
+          { id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now },
+          { id: 'u-bob', username: 'bob', display_name: 'Bob', created_at: now },
+        ],
+      })
+    }
+    if (url.endsWith('/followers')) {
+      return jsonResponse(200, { follower_ids: [] })
+    }
+    if (url === '/api/users/u-alice/follow' && init?.method === 'POST') {
+      return new Response(null, { status: 204 })
+    }
+    return jsonResponse(404, { error: 'not found' })
+  })
+  vi.stubGlobal('fetch', fetchMock)
 
-  expect(document.documentElement.dataset.theme).toBe('light')
-  await userEvent.click(screen.getByRole('button', { name: 'Toggle theme' }))
-  expect(document.documentElement.dataset.theme).toBe('dark')
-  expect(window.localStorage.getItem('snapshot-theme')).toBe('dark')
+  render(<App />)
+  await screen.findByText('sunset walk')
+
+  await userEvent.selectOptions(screen.getByLabelText('Acting as'), 'u-bob')
+
+  const railFollowBtn = await screen.findByRole('button', { name: 'Follow @alice' })
+  await userEvent.click(railFollowBtn)
+
+  expect(await screen.findByRole('button', { name: 'Unfollow @alice' })).toBeInTheDocument()
 })

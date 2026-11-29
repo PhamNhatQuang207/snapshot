@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react'
 import {
   createPost,
   createUser,
@@ -12,9 +12,10 @@ import {
   type Post,
   type User,
 } from './api'
-import { getAvatarStyle, getInitials } from './avatar'
+import { getAvatarStyle, getInitials, getStageBackdrop } from './avatar'
 
 const MAX_CAPTION = 2200
+const MAX_VISIBLE_DOTS = 7
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
 function timeAgo(iso: string): string {
@@ -27,61 +28,108 @@ function timeAgo(iso: string): string {
   return relative.format(Math.round(hours / 24), 'day')
 }
 
-type FeedTab = 'all' | 'home'
-type Theme = 'light' | 'dark'
-
-function getInitialTheme(): Theme {
-  if (typeof window !== 'undefined') {
-    try {
-      const saved = window.localStorage.getItem('snapshot-theme')
-      if (saved === 'light' || saved === 'dark') {
-        return saved
-      }
-    } catch {
-      // Ignore storage access failures.
-    }
-    if (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark'
-    }
-  }
-  return 'light'
+function formatFrameIndex(index: number, total: number): string {
+  const pad = total >= 10 ? 2 : 2
+  return `${String(index + 1).padStart(pad, '0')} / ${String(total).padStart(pad, '0')}`
 }
 
-function ApertureIcon() {
+type FeedTab = 'all' | 'home'
+
+function BrandMark() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="2.5" y="4.5" width="19" height="15" rx="4" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="17.5" cy="8" r="1" fill="currentColor" />
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="2.5" width="16" height="19" rx="3.5" stroke="currentColor" strokeWidth="1.75" />
+      <circle cx="12" cy="12" r="3.75" stroke="currentColor" strokeWidth="1.75" />
+      <circle cx="16.5" cy="6.5" r="1" fill="currentColor" />
     </svg>
   )
 }
 
-function ThemeIcon({ theme }: { theme: Theme }) {
-  if (theme === 'dark') {
+function GuestUserIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="8.5" r="3.5" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M5 19.5c.9-3.4 3.5-5 7-5s6.1 1.6 7 5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function StreamIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="7" rx="2" stroke="currentColor" strokeWidth="1.75" />
+      <rect x="4" y="13" width="16" height="7" rx="2" stroke="currentColor" strokeWidth="1.75" />
+    </svg>
+  )
+}
+
+function HomeIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path d="M9.5 20.5v-6h5v6" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function FollowIcon({ active }: { active: boolean }) {
+  if (active) {
     return (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth="1.8" />
-        <path
-          d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="9.5" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.75" />
+        <path d="M3.5 19c.6-3.2 2.9-4.8 6-4.8s5.4 1.6 6 4.8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        <path d="m16.5 11.5 2 2 3.5-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     )
   }
   return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="9.5" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M3.5 19c.6-3.2 2.9-4.8 6-4.8s5.4 1.6 6 4.8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M19 8.5v5M16.5 11h5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function ArrowUpIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 18V6m0 0-5 5m5-5 5 5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ArrowDownIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 6v12m0 0-5-5m5 5 5-5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function RefreshIcon() {
+  return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M20.3 14.5A8.5 8.5 0 0 1 9.5 3.7a8.5 8.5 0 1 0 10.8 10.8Z"
+        d="M20 11a8 8 0 1 0 2 5.3M20 4v7h-7"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.75"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   )
 }
@@ -95,7 +143,6 @@ function Avatar({ seed, label, size = 'md' }: { seed: string; label: string; siz
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const [users, setUsers] = useState<User[]>([])
   const [currentUserId, setCurrentUserId] = useState('')
   const [following, setFollowing] = useState<Record<string, boolean>>({})
@@ -106,19 +153,18 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>([])
   const [homePosts, setHomePosts] = useState<Post[]>([])
   const [tab, setTab] = useState<FeedTab>('all')
+  const [activeSlide, setActiveSlide] = useState(0)
   const [caption, setCaption] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [composerError, setComposerError] = useState<string | null>(null)
+  const [profileError, setProfileError] = useState<string | null>(null)
   const [publishedNote, setPublishedNote] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    try {
-      window.localStorage.setItem('snapshot-theme', theme)
-    } catch {
-      // Ignore storage access failures.
-    }
-  }, [theme])
+  const streamRef = useRef<HTMLUListElement | null>(null)
+  const slideRefs = useRef<(HTMLLIElement | null)[]>([])
+  const captionInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const actingAsRef = useRef<HTMLSelectElement | null>(null)
 
   const usersById = useMemo(() => {
     const map: Record<string, User> = {}
@@ -131,15 +177,15 @@ export default function App() {
   useEffect(() => {
     listPosts()
       .then(setPosts)
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => setComposerError(e.message))
     listUsers()
       .then(setUsers)
       .catch(() => {
-        // Keep All Posts functional even if user-service is unreachable.
+        // Keep All Posts functional if profiles are not yet loaded.
       })
   }, [])
 
-  // Refresh which users the active user is following whenever the active user or user list changes.
+  // Sync which profiles the active user follows whenever the active user or list changes.
   useEffect(() => {
     const others = currentUserId ? users.filter((u) => u.id !== currentUserId) : []
     if (others.length === 0) {
@@ -170,11 +216,15 @@ export default function App() {
       return
     }
     try {
-      setError(null)
+      setComposerError(null)
       const list = await getFeed(userId)
       setHomePosts(list)
+      setActiveSlide(0)
+      if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
+        streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
+      }
     } catch (err) {
-      setError((err as Error).message)
+      setComposerError((err as Error).message)
     }
   }, [])
 
@@ -185,20 +235,80 @@ export default function App() {
     let cancelled = false
     getFeed(currentUserId)
       .then((list) => {
-        if (!cancelled) setHomePosts(list)
+        if (!cancelled) {
+          setHomePosts(list)
+          setActiveSlide(0)
+          if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
+            streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
+          }
+        }
       })
       .catch((e: Error) => {
-        if (!cancelled) setError(e.message)
+        if (!cancelled) setComposerError(e.message)
       })
     return () => {
       cancelled = true
     }
   }, [tab, currentUserId])
 
+  const activeUser = currentUserId ? usersById[currentUserId] : undefined
+  const displayedPosts = tab === 'home' ? (currentUserId ? homePosts : []) : posts
+  const clampedSlide = displayedPosts.length === 0 ? 0 : Math.min(activeSlide, displayedPosts.length - 1)
+  const otherUsers = users.filter((u) => u.id !== currentUserId)
+  const nearLimit = caption.length >= 1900
+
+  const scrollToSlide = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(index, Math.max(0, displayedPosts.length - 1)))
+      setActiveSlide(clamped)
+      const el = slideRefs.current[clamped]
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    },
+    [displayedPosts.length],
+  )
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        scrollToSlide(clampedSlide + 1)
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        scrollToSlide(clampedSlide - 1)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [clampedSlide, scrollToSlide])
+
+  function onStreamScroll(e: UIEvent<HTMLUListElement>) {
+    const el = e.currentTarget
+    if (el.clientHeight <= 0) return
+    const nextIdx = Math.round(el.scrollTop / el.clientHeight)
+    const clamped = Math.max(0, Math.min(nextIdx, Math.max(0, displayedPosts.length - 1)))
+    if (clamped !== activeSlide) {
+      setActiveSlide(clamped)
+    }
+  }
+
+  function openProfilePicker(promptMessage?: string) {
+    if (promptMessage) {
+      setProfileError(promptMessage)
+    }
+    setDrawerOpen(true)
+    window.setTimeout(() => {
+      actingAsRef.current?.focus()
+    }, 60)
+  }
+
   async function onCreateUser(e: FormEvent) {
     e.preventDefault()
     setCreatingUser(true)
-    setError(null)
+    setProfileError(null)
     try {
       const user = await createUser(username, displayName)
       setUsers((prev) => [user, ...prev])
@@ -207,15 +317,18 @@ export default function App() {
       setUsername('')
       setDisplayName('')
     } catch (err) {
-      setError((err as Error).message)
+      setProfileError((err as Error).message)
     } finally {
       setCreatingUser(false)
     }
   }
 
   async function onToggleFollow(targetId: string) {
-    if (!currentUserId) return
-    setError(null)
+    if (!currentUserId) {
+      openProfilePicker('Select or create a profile to follow people.')
+      return
+    }
+    setProfileError(null)
     const currentlyFollowing = Boolean(following[targetId])
     try {
       if (currentlyFollowing) {
@@ -225,14 +338,14 @@ export default function App() {
       }
       setFollowing((prev) => ({ ...prev, [targetId]: !currentlyFollowing }))
     } catch (err) {
-      setError((err as Error).message)
+      setProfileError((err as Error).message)
     }
   }
 
   async function onSubmitPost(e: FormEvent) {
     e.preventDefault()
     setSubmitting(true)
-    setError(null)
+    setComposerError(null)
     setPublishedNote(null)
     try {
       const post = await createPost(caption, currentUserId || undefined)
@@ -241,322 +354,488 @@ export default function App() {
         const { fanned_out_to } = await fanoutPost(currentUserId, post.id)
         note =
           fanned_out_to === 1
-            ? 'Published · sent to 1 follower'
-            : `Published · sent to ${fanned_out_to} followers`
+            ? 'Published to 1 follower'
+            : `Published to ${fanned_out_to} followers`
       }
       setPosts((prev) => [post, ...prev])
+      setActiveSlide(0)
+      if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
+        streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
+      }
       setCaption('')
       setPublishedNote(note)
       if (tab === 'home' && currentUserId) {
         await loadHomeFeed(currentUserId)
       }
     } catch (err) {
-      setError((err as Error).message)
+      setComposerError((err as Error).message)
     } finally {
       setSubmitting(false)
     }
   }
 
-  const activeUser = currentUserId ? usersById[currentUserId] : undefined
-  const displayedPosts = tab === 'home' ? homePosts : posts
-  const otherUsers = users.filter((u) => u.id !== currentUserId)
-  const nearLimit = caption.length >= 1900
+  const dotStart = Math.max(
+    0,
+    Math.min(clampedSlide - Math.floor(MAX_VISIBLE_DOTS / 2), displayedPosts.length - MAX_VISIBLE_DOTS),
+  )
+  const visibleDotPosts = displayedPosts.slice(dotStart, dotStart + MAX_VISIBLE_DOTS)
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <span className="brand-mark">
-              <ApertureIcon />
-            </span>
-            <span className="brand-text">
-              <h1>Snapshot</h1>
-              <span className="brand-tag">journal</span>
-            </span>
-          </div>
+    <div className="shell">
+      <nav className="nav-rail" aria-label="Primary navigation">
+        <div className="nav-brand">
+          <span className="brand-mark">
+            <BrandMark />
+          </span>
+          <h1>Snapshot</h1>
+        </div>
 
-          <div className="tabs" role="tablist" aria-label="Feed view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'all'}
-              className={tab === 'all' ? 'tab tab-active' : 'tab'}
-              onClick={() => setTab('all')}
-            >
-              All Posts
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'home'}
-              disabled={!currentUserId}
-              className={tab === 'home' ? 'tab tab-active' : 'tab'}
-              onClick={() => setTab('home')}
-            >
-              Home Feed
-            </button>
-          </div>
+        <div className="nav-tabs" role="tablist" aria-label="Feed streams">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'all'}
+            className={tab === 'all' ? 'nav-tab nav-tab-active' : 'nav-tab'}
+            onClick={() => {
+              setTab('all')
+              setActiveSlide(0)
+            }}
+          >
+            <StreamIcon />
+            <span>All Posts</span>
+            <span className="nav-count mono" aria-hidden="true">
+              {posts.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'home'}
+            className={tab === 'home' ? 'nav-tab nav-tab-active' : 'nav-tab'}
+            onClick={() => {
+              setTab('home')
+              setActiveSlide(0)
+            }}
+          >
+            <HomeIcon />
+            <span>Home Feed</span>
+            {currentUserId && (
+              <span className="nav-count mono" aria-hidden="true">
+                {homePosts.length}
+              </span>
+            )}
+          </button>
+        </div>
 
-          <div className="topbar-actions">
-            <div className="active-pill" title={activeUser ? `@${activeUser.username}` : 'Guest'}>
-              {activeUser ? (
-                <>
-                  <Avatar seed={activeUser.id} label={activeUser.display_name || activeUser.username} size="sm" />
-                  <span className="mono">@{activeUser.username}</span>
-                </>
-              ) : (
-                <span className="mono muted">Guest</span>
-              )}
+        <div className="nav-footer">
+          {activeUser ? (
+            <div className="active-user-pill">
+              <Avatar seed={activeUser.id} label={activeUser.display_name || activeUser.username} size="sm" />
+              <div className="active-user-text">
+                <span className="active-user-name">{activeUser.display_name}</span>
+                <span className="mono active-user-handle">@{activeUser.username}</span>
+              </div>
             </div>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Toggle theme"
-              title={theme === 'dark' ? 'Switch to Daylight Print' : 'Switch to Darkroom'}
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-            >
-              <ThemeIcon theme={theme} />
+          ) : (
+            <div className="active-user-pill">
+              <span className="avatar avatar-sm avatar-guest" aria-hidden="true">
+                <GuestUserIcon />
+              </span>
+              <div className="active-user-text">
+                <span className="active-user-name">Guest</span>
+                <span className="mono active-user-handle">Browse only</span>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="mobile-drawer-btn"
+            aria-label={drawerOpen ? 'Close profiles' : 'Open profiles and people'}
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen((prev) => !prev)}
+          >
+            {activeUser ? (
+              <>
+                <Avatar seed={activeUser.id} label={activeUser.display_name || activeUser.username} size="sm" />
+                <span className="mono mobile-handle">@{activeUser.username}</span>
+              </>
+            ) : (
+              <>
+                <GuestUserIcon />
+                <span className="mono mobile-handle">Guest</span>
+              </>
+            )}
+          </button>
+        </div>
+      </nav>
+
+      <main className="stage-column">
+        {tab === 'home' && !currentUserId ? (
+          <div className="stage-empty-wrap">
+            <div className="stage-card stage-empty">
+              <span className="empty-icon">
+                <HomeIcon />
+              </span>
+              <h2>Your personal Home Feed</h2>
+              <p className="muted">
+                Choose or create a profile to follow people and see their moments here.
+              </p>
+              <div className="empty-actions">
+                <button type="button" className="btn-primary" onClick={() => openProfilePicker()}>
+                  Choose profile
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setTab('all')}>
+                  Browse All Posts
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : displayedPosts.length === 0 ? (
+          <div className="stage-empty-wrap">
+            <div className="stage-card stage-empty">
+              <span className="empty-icon">
+                <BrandMark />
+              </span>
+              <h2>{tab === 'home' ? 'Your Home Feed is quiet' : 'No moments shared yet'}</h2>
+              <p className="muted">
+                {tab === 'home'
+                  ? 'Follow people in your circle and have them share a moment to see it here.'
+                  : 'Write a note in the composer to publish the first frame.'}
+              </p>
+              <div className="empty-actions">
+                {tab === 'home' ? (
+                  <button type="button" className="btn-secondary" onClick={() => setTab('all')}>
+                    Browse All Posts
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => captionInputRef.current?.focus()}
+                  >
+                    Share a moment
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <ul
+            ref={streamRef}
+            className="stage-stream"
+            aria-label={tab === 'home' ? 'Home Feed' : 'All Posts'}
+            onScroll={onStreamScroll}
+          >
+            {displayedPosts.map((post, idx) => {
+              const isActive = idx === clampedSlide
+              const author = post.author_id ? usersById[post.author_id] : undefined
+              const authorHandle = author
+                ? `@${author.username}`
+                : post.author_id
+                  ? `@${post.author_id}`
+                  : 'guest'
+              const authorTitle = author ? author.display_name : authorHandle
+              const isShort = post.caption.length <= 160
+              const hasAuthor = Boolean(post.author_id) && post.author_id !== currentUserId
+              const isFollowingAuthor = post.author_id ? Boolean(following[post.author_id]) : false
+              const frameLabel = formatFrameIndex(idx, displayedPosts.length)
+
+              return (
+                <li
+                  key={post.id}
+                  ref={(el) => {
+                    slideRefs.current[idx] = el
+                  }}
+                  className={isActive ? 'stage-slide stage-slide-active' : 'stage-slide'}
+                >
+                  <div className="stage-frame-group">
+                    <article
+                      className="stage-card"
+                      style={{ backgroundImage: getStageBackdrop(post.author_id || post.id) }}
+                    >
+                      <header className="stage-top">
+                        <span className="frame-index mono">{frameLabel}</span>
+                        <time className="stage-time mono" dateTime={post.created_at}>
+                          {timeAgo(post.created_at)}
+                        </time>
+                      </header>
+
+                      <div className={isShort ? 'stage-body stage-body-lead' : 'stage-body'}>
+                        <p className={isShort ? 'post-caption post-caption-lead' : 'post-caption'}>
+                          {post.caption}
+                        </p>
+                      </div>
+
+                      <footer className="stage-scrim">
+                        <div className="stage-author">
+                          <Avatar
+                            seed={post.author_id || post.id}
+                            label={author ? author.display_name || author.username : 'GU'}
+                          />
+                          <div className="stage-author-text">
+                            <div className="stage-author-line">
+                              <span className="stage-author-name">{authorTitle}</span>
+                              {isFollowingAuthor && <span className="following-chip">Following</span>}
+                            </div>
+                            <span className="mono stage-author-handle">{authorHandle}</span>
+                          </div>
+                        </div>
+
+                        {displayedPosts.length > 1 && (
+                          <div className="stage-dots" aria-label="Moment index">
+                            {visibleDotPosts.map((dotPost, offset) => {
+                              const targetIdx = dotStart + offset
+                              return (
+                                <button
+                                  key={dotPost.id}
+                                  type="button"
+                                  className={
+                                    targetIdx === clampedSlide ? 'stage-dot stage-dot-active' : 'stage-dot'
+                                  }
+                                  aria-label={`View moment ${targetIdx + 1}`}
+                                  onClick={() => scrollToSlide(targetIdx)}
+                                />
+                              )
+                            })}
+                          </div>
+                        )}
+                      </footer>
+                    </article>
+
+                    <div className="action-rail" aria-label="Moment actions">
+                      {hasAuthor && post.author_id && (
+                        <button
+                          type="button"
+                          className={
+                            isFollowingAuthor
+                              ? 'rail-btn rail-btn-following'
+                              : 'rail-btn rail-btn-accent'
+                          }
+                          aria-label={isFollowingAuthor ? `Unfollow ${authorHandle}` : `Follow ${authorHandle}`}
+                          title={
+                            currentUserId
+                              ? isFollowingAuthor
+                                ? `Unfollow ${authorHandle}`
+                                : `Follow ${authorHandle}`
+                              : `Choose a profile to follow ${authorHandle}`
+                          }
+                          onClick={() => void onToggleFollow(post.author_id!)}
+                        >
+                          <FollowIcon active={isFollowingAuthor} />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        className="rail-btn"
+                        disabled={idx === 0}
+                        aria-label="Previous moment"
+                        title="Previous moment"
+                        onClick={() => scrollToSlide(idx - 1)}
+                      >
+                        <ArrowUpIcon />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="rail-btn"
+                        disabled={idx === displayedPosts.length - 1}
+                        aria-label="Next moment"
+                        title="Next moment"
+                        onClick={() => scrollToSlide(idx + 1)}
+                      >
+                        <ArrowDownIcon />
+                      </button>
+
+                      {tab === 'home' && currentUserId && (
+                        <button
+                          type="button"
+                          className="rail-btn"
+                          aria-label="Refresh"
+                          title="Refresh Home Feed"
+                          onClick={() => void loadHomeFeed(currentUserId)}
+                        >
+                          <RefreshIcon />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </main>
+
+      <form className="composer-card" onSubmit={onSubmitPost}>
+        <div className="section-head composer-head">
+          <h2>New moment</h2>
+          <span className={nearLimit ? 'mono counter counter-warn' : 'mono counter'}>
+            {caption.length} / {MAX_CAPTION}
+          </span>
+        </div>
+
+        <label htmlFor="caption" className="sr-only">
+          Caption
+        </label>
+        <div className="composer-row">
+          <textarea
+            ref={captionInputRef}
+            id="caption"
+            value={caption}
+            onChange={(e) => {
+              setCaption(e.target.value)
+              if (publishedNote) setPublishedNote(null)
+            }}
+            maxLength={MAX_CAPTION}
+            rows={3}
+            placeholder={
+              activeUser
+                ? `Share as @${activeUser.username}...`
+                : 'Share a moment as Guest...'
+            }
+          />
+          <div className="composer-bar">
+            <span className="muted small-label">
+              {activeUser ? `Posting as @${activeUser.username}` : 'Posting as Guest'}
+            </span>
+            <button type="submit" className="btn-primary composer-submit" disabled={submitting}>
+              {submitting ? 'Posting...' : 'Post'}
             </button>
           </div>
         </div>
-      </header>
 
-      <div className="shell">
-        <main className="feed-column">
-          <form className="card composer-card" onSubmit={onSubmitPost}>
-            <div className="composer-top">
-              {activeUser ? (
-                <Avatar seed={activeUser.id} label={activeUser.display_name || activeUser.username} />
-              ) : (
-                <span className="avatar avatar-md avatar-guest" aria-hidden="true">
-                  <ApertureIcon />
-                </span>
-              )}
-              <div className="composer-input-wrap">
-                <label htmlFor="caption" className="sr-only">
-                  Caption
-                </label>
-                <textarea
-                  id="caption"
-                  value={caption}
-                  onChange={(e) => {
-                    setCaption(e.target.value)
-                    if (publishedNote) setPublishedNote(null)
-                  }}
-                  maxLength={MAX_CAPTION}
-                  rows={3}
-                  placeholder={
-                    activeUser
-                      ? `Share a moment as @${activeUser.username}...`
-                      : 'Share a moment...'
-                  }
-                />
-              </div>
-            </div>
+        {composerError && (
+          <div className="banner banner-error" role="alert">
+            {composerError}
+          </div>
+        )}
+        {publishedNote && !composerError && (
+          <div className="banner banner-ok" role="status">
+            {publishedNote}
+          </div>
+        )}
+      </form>
 
-            <div className="composer-footer">
-              <div className="composer-hints">
-                <span className={nearLimit ? 'mono counter counter-warn' : 'mono counter'}>
-                  {caption.length} / {MAX_CAPTION}
-                </span>
-                <span className="muted">
-                  {activeUser ? `Posting as @${activeUser.username}` : 'Posting anonymously'}
-                </span>
-              </div>
-              <button type="submit" className="btn-primary" disabled={submitting}>
-                {submitting ? 'Posting...' : 'Post'}
-              </button>
-            </div>
+      {drawerOpen && (
+        <div
+          className="drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
+        />
+      )}
 
-            {error && (
-              <div className="banner banner-error" role="alert">
-                {error}
-              </div>
-            )}
-            {publishedNote && !error && (
-              <div className="banner banner-ok" role="status">
-                {publishedNote}
-              </div>
-            )}
-          </form>
+      <aside className={drawerOpen ? 'utility-panel utility-panel-open' : 'utility-panel'}>
+        <div className="utility-mobile-head">
+          <h2>Profiles &amp; People</h2>
+          <button
+            type="button"
+            className="icon-close-btn"
+            aria-label="Close profiles"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
 
-          <div className="feed-header">
-            <div className="feed-title-group">
-              <h2>{tab === 'home' ? 'Your home feed' : 'All moments'}</h2>
-              <span className="count-badge mono">{displayedPosts.length}</span>
-            </div>
-            {tab === 'home' && currentUserId && (
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => void loadHomeFeed(currentUserId)}
-              >
-                Refresh
-              </button>
-            )}
+        <section className="utility-section" aria-label="Users">
+          <div className="section-head">
+            <h2>Profile</h2>
+            <span className="mono muted">{users.length}</span>
           </div>
 
-          {displayedPosts.length === 0 ? (
-            <div className="card empty-card">
-              <p className="empty-title">
-                {tab === 'home' ? 'Your home feed is quiet' : 'No moments shared yet'}
-              </p>
-              <p className="muted">
-                {tab === 'home'
-                  ? 'Follow a profile in the sidebar and have them publish a moment to see it delivered here via Redis & gRPC.'
-                  : 'Write a caption above to publish the first frame.'}
-              </p>
-              {tab === 'home' && (
-                <button type="button" className="btn-secondary btn-sm" onClick={() => setTab('all')}>
-                  Browse All Posts
-                </button>
-              )}
+          <div className="field">
+            <label htmlFor="acting-as">Acting as</label>
+            <select
+              ref={actingAsRef}
+              id="acting-as"
+              value={currentUserId}
+              onChange={(e) => {
+                const next = e.target.value
+                setCurrentUserId(next)
+                setFollowing({})
+                setProfileError(null)
+              }}
+            >
+              <option value="">Guest (browse only)</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  @{u.username} ({u.display_name})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <form className="profile-form" onSubmit={onCreateUser}>
+            <input
+              aria-label="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Username (e.g. alice)"
+              maxLength={32}
+            />
+            <input
+              aria-label="Display name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Display name (optional)"
+              maxLength={64}
+            />
+            <button type="submit" className="btn-secondary btn-full" disabled={creatingUser}>
+              {creatingUser ? 'Creating...' : 'Create profile'}
+            </button>
+          </form>
+
+          {profileError && (
+            <div className="banner banner-error" role="status">
+              {profileError}
             </div>
+          )}
+        </section>
+
+        <div className="utility-divider" />
+
+        <section className="utility-section people-section" aria-label="People">
+          <div className="section-head">
+            <h2>People</h2>
+          </div>
+
+          {!currentUserId ? (
+            <p className="muted small-note">
+              Select or create a profile above to follow people.
+            </p>
+          ) : otherUsers.length === 0 ? (
+            <p className="muted small-note">
+              Create a second profile to start following someone.
+            </p>
           ) : (
-            <ul className="post-list">
-              {displayedPosts.map((post) => {
-                const author = post.author_id ? usersById[post.author_id] : undefined
-                const authorHandle = author
-                  ? `@${author.username}`
-                  : post.author_id
-                    ? `@${post.author_id}`
-                    : 'anonymous'
-                const authorTitle = author ? author.display_name : authorHandle
+            <div className="people-list">
+              {otherUsers.map((u) => {
+                const isFollowing = Boolean(following[u.id])
                 return (
-                  <li key={post.id} className="card post-card">
-                    <div className="post-header">
-                      <div className="post-author-group">
-                        <Avatar
-                          seed={post.author_id || post.id}
-                          label={author ? author.display_name || author.username : 'AN'}
-                        />
-                        <div className="post-author-meta">
-                          <span className="post-author-name">{authorTitle}</span>
-                          <span className="mono post-handle">{authorHandle}</span>
-                        </div>
+                  <div key={u.id} className="person-row">
+                    <div className="person-info">
+                      <Avatar seed={u.id} label={u.display_name || u.username} size="sm" />
+                      <div className="person-names">
+                        <span className="person-display">{u.display_name}</span>
+                        <span className="mono person-handle">@{u.username}</span>
                       </div>
-                      <time className="mono post-time" dateTime={post.created_at}>
-                        {timeAgo(post.created_at)}
-                      </time>
                     </div>
-
-                    <p className="post-caption">{post.caption}</p>
-
-                    <div className="post-exif">
-                      <span className="exif-tag">
-                        <span className="exif-dot" aria-hidden="true" />
-                        <span className="mono">#{post.id.slice(0, 6)}</span>
-                      </span>
-                      <span className="mono muted">
-                        {tab === 'home' ? 'Home feed' : 'Public stream'}
-                      </span>
-                    </div>
-                  </li>
+                    <button
+                      type="button"
+                      className={isFollowing ? 'btn-following btn-sm' : 'btn-primary btn-sm'}
+                      onClick={() => void onToggleFollow(u.id)}
+                    >
+                      {isFollowing ? 'Unfollow' : 'Follow'}
+                    </button>
+                  </div>
                 )
               })}
-            </ul>
+            </div>
           )}
-        </main>
-
-        <aside className="sidebar">
-          <section className="card sidebar-card" aria-label="Users">
-            <div className="sidebar-section">
-              <div className="section-heading">
-                <h2>Profile</h2>
-                <span className="mono muted">{users.length} active</span>
-              </div>
-
-              <div className="field">
-                <label htmlFor="acting-as">Acting as</label>
-                <select
-                  id="acting-as"
-                  value={currentUserId}
-                  onChange={(e) => {
-                    const next = e.target.value
-                    setCurrentUserId(next)
-                    setFollowing({})
-                    if (!next && tab === 'home') {
-                      setTab('all')
-                    }
-                  }}
-                >
-                  <option value="">Anonymous (no user)</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      @{u.username} ({u.display_name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="divider" />
-
-            <form className="sidebar-form" onSubmit={onCreateUser}>
-              <h3 className="subheading">New profile</h3>
-              <input
-                aria-label="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="username (e.g. alice)"
-                maxLength={32}
-              />
-              <input
-                aria-label="Display name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Display name (optional)"
-                maxLength={64}
-              />
-              <button type="submit" className="btn-secondary btn-full" disabled={creatingUser}>
-                {creatingUser ? 'Creating...' : 'Create user'}
-              </button>
-            </form>
-          </section>
-
-          <section className="card sidebar-card people-card" aria-label="People">
-            <div className="section-heading">
-              <h2>People</h2>
-              {currentUserId && <span className="mono muted">follow graph</span>}
-            </div>
-
-            {!currentUserId ? (
-              <p className="muted small-note">
-                Select or create a profile above to follow people and build your Home Feed.
-              </p>
-            ) : otherUsers.length === 0 ? (
-              <p className="muted small-note">
-                Create a second profile above so you can follow someone.
-              </p>
-            ) : (
-              <div className="people-list">
-                {otherUsers.map((u) => {
-                  const isFollowing = Boolean(following[u.id])
-                  return (
-                    <div key={u.id} className="person-row">
-                      <div className="person-info">
-                        <Avatar seed={u.id} label={u.display_name || u.username} size="sm" />
-                        <div className="person-names">
-                          <span className="person-display">{u.display_name}</span>
-                          <span className="mono person-handle">@{u.username}</span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className={isFollowing ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
-                        onClick={() => void onToggleFollow(u.id)}
-                      >
-                        {isFollowing ? 'Unfollow' : 'Follow'}
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-        </aside>
-      </div>
+        </section>
+      </aside>
     </div>
   )
 }

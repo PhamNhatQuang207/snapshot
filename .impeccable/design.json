@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T16:23:43Z",
+  "title": "Design System: Snapshot",
+  "seededFrom": {
+    "world": "pop-culture-shelf-vertical-video-feed-surface",
+    "seed": "88cc842c18b2193b"
+  },
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Vermilion Coral",
+        "canonical": "oklch(68.4% 0.2069 33.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.1091 33.9)",
+          "oklch(26.0% 0.136 33.9)",
+          "oklch(37.0% 0.1629 33.9)",
+          "oklch(49.0% 0.1922 33.9)",
+          "oklch(61.0% 0.1922 33.9)",
+          "oklch(73.0% 0.1629 33.9)",
+          "oklch(84.0% 0.136 33.9)",
+          "oklch(95.0% 0.1091 33.9)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Coral Flare",
+        "canonical": "oklch(71.6% 0.1799 33.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0949 33.8)",
+          "oklch(26.0% 0.1182 33.8)",
+          "oklch(37.0% 0.1416 33.8)",
+          "oklch(49.0% 0.1671 33.8)",
+          "oklch(61.0% 0.1671 33.8)",
+          "oklch(73.0% 0.1416 33.8)",
+          "oklch(84.0% 0.1182 33.8)",
+          "oklch(95.0% 0.0949 33.8)"
+        ]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Sky Cyan",
+        "canonical": "oklch(75.4% 0.139 232.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0733 232.7)",
+          "oklch(26.0% 0.0914 232.7)",
+          "oklch(37.0% 0.1094 232.7)",
+          "oklch(49.0% 0.1291 232.7)",
+          "oklch(61.0% 0.1291 232.7)",
+          "oklch(73.0% 0.1094 232.7)",
+          "oklch(84.0% 0.0914 232.7)",
+          "oklch(95.0% 0.0733 232.7)"
+        ]
+      },
+      "sky-soft": {
+        "role": "secondary",
+        "displayName": "Sky Mist Tint",
+        "canonical": "oklch(75.4% 0.139 232.7 / 0.16)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0733 232.7 / 0.16)",
+          "oklch(26.0% 0.0914 232.7 / 0.16)",
+          "oklch(37.0% 0.1094 232.7 / 0.16)",
+          "oklch(49.0% 0.1291 232.7 / 0.16)",
+          "oklch(61.0% 0.1291 232.7 / 0.16)",
+          "oklch(73.0% 0.1094 232.7 / 0.16)",
+          "oklch(84.0% 0.0914 232.7 / 0.16)",
+          "oklch(95.0% 0.0733 232.7 / 0.16)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Obsidian Cinema Ground",
+        "canonical": "oklch(17.3% 0.0109 268.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0057 268.1)",
+          "oklch(26.0% 0.0072 268.1)",
+          "oklch(37.0% 0.0086 268.1)",
+          "oklch(49.0% 0.0101 268.1)",
+          "oklch(61.0% 0.0101 268.1)",
+          "oklch(73.0% 0.0086 268.1)",
+          "oklch(84.0% 0.0072 268.1)",
+          "oklch(95.0% 0.0057 268.1)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Darkroom Slate",
+        "canonical": "oklch(21.5% 0.0184 270.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0097 270.4)",
+          "oklch(26.0% 0.0121 270.4)",
+          "oklch(37.0% 0.0145 270.4)",
+          "oklch(49.0% 0.0171 270.4)",
+          "oklch(61.0% 0.0171 270.4)",
+          "oklch(73.0% 0.0145 270.4)",
+          "oklch(84.0% 0.0121 270.4)",
+          "oklch(95.0% 0.0097 270.4)"
+        ]
+      },
+      "surface-elevated": {
+        "role": "neutral",
+        "displayName": "Elevated Charcoal",
+        "canonical": "oklch(25.3% 0.0235 270.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0124 270.3)",
+          "oklch(26.0% 0.0155 270.3)",
+          "oklch(37.0% 0.0185 270.3)",
+          "oklch(49.0% 0.0218 270.3)",
+          "oklch(61.0% 0.0218 270.3)",
+          "oklch(73.0% 0.0185 270.3)",
+          "oklch(84.0% 0.0155 270.3)",
+          "oklch(95.0% 0.0124 270.3)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Luminous Frost White",
+        "canonical": "oklch(97.5% 0.0045 258.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0024 258.3)",
+          "oklch(26.0% 0.003 258.3)",
+          "oklch(37.0% 0.0036 258.3)",
+          "oklch(49.0% 0.0042 258.3)",
+          "oklch(61.0% 0.0042 258.3)",
+          "oklch(73.0% 0.0036 258.3)",
+          "oklch(84.0% 0.003 258.3)",
+          "oklch(95.0% 0.0024 258.3)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Blue-Slate Mist",
+        "canonical": "oklch(72.5% 0.0304 268.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 268.3)",
+          "oklch(26.0% 0.02 268.3)",
+          "oklch(37.0% 0.0239 268.3)",
+          "oklch(49.0% 0.0282 268.3)",
+          "oklch(61.0% 0.0282 268.3)",
+          "oklch(73.0% 0.0239 268.3)",
+          "oklch(84.0% 0.02 268.3)",
+          "oklch(95.0% 0.016 268.3)"
+        ]
+      },
+      "ink-inverse": {
+        "role": "neutral",
+        "displayName": "Pure White",
+        "canonical": "oklch(100.0% 0 0)",
+        "tonalRamp": [
+          "oklch(15.0% 0 0)",
+          "oklch(26.0% 0 0)",
+          "oklch(37.0% 0 0)",
+          "oklch(49.0% 0 0)",
+          "oklch(61.0% 0 0)",
+          "oklch(73.0% 0 0)",
+          "oklch(84.0% 0 0)",
+          "oklch(95.0% 0 0)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Dusk Hairline",
+        "canonical": "oklch(29.5% 0.0283 270.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0149 270.3)",
+          "oklch(26.0% 0.0186 270.3)",
+          "oklch(37.0% 0.0223 270.3)",
+          "oklch(49.0% 0.0263 270.3)",
+          "oklch(61.0% 0.0263 270.3)",
+          "oklch(73.0% 0.0223 270.3)",
+          "oklch(84.0% 0.0186 270.3)",
+          "oklch(95.0% 0.0149 270.3)"
+        ]
+      },
+      "amber": {
+        "role": "semantic",
+        "displayName": "Amber Caution",
+        "canonical": "oklch(76.9% 0.1647 70.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0868 70.1)",
+          "oklch(26.0% 0.1082 70.1)",
+          "oklch(37.0% 0.1296 70.1)",
+          "oklch(49.0% 0.153 70.1)",
+          "oklch(61.0% 0.153 70.1)",
+          "oklch(73.0% 0.1296 70.1)",
+          "oklch(84.0% 0.1082 70.1)",
+          "oklch(95.0% 0.0868 70.1)"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Coral Rose Alert",
+        "canonical": "oklch(80.8% 0.1035 19.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0546 19.6)",
+          "oklch(26.0% 0.068 19.6)",
+          "oklch(37.0% 0.0815 19.6)",
+          "oklch(49.0% 0.0961 19.6)",
+          "oklch(61.0% 0.0961 19.6)",
+          "oklch(73.0% 0.0815 19.6)",
+          "oklch(84.0% 0.068 19.6)",
+          "oklch(95.0% 0.0546 19.6)"
+        ]
+      },
+      "danger-soft": {
+        "role": "semantic",
+        "displayName": "Crimson Veil",
+        "canonical": "oklch(63.7% 0.237 25.3 / 0.16)",
+        "tonalRamp": [
+          "oklch(15.0% 0.12 25.3 / 0.16)",
+          "oklch(26.0% 0.15 25.3 / 0.16)",
+          "oklch(37.0% 0.18 25.3 / 0.16)",
+          "oklch(49.0% 0.21 25.3 / 0.16)",
+          "oklch(61.0% 0.21 25.3 / 0.16)",
+          "oklch(73.0% 0.18 25.3 / 0.16)",
+          "oklch(84.0% 0.15 25.3 / 0.16)",
+          "oklch(95.0% 0.12 25.3 / 0.16)"
+        ]
+      },
+      "ok": {
+        "role": "semantic",
+        "displayName": "Mint Signal",
+        "canonical": "oklch(84.5% 0.1299 165.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.0685 165.0)",
+          "oklch(26.0% 0.0854 165.0)",
+          "oklch(37.0% 0.1023 165.0)",
+          "oklch(49.0% 0.1207 165.0)",
+          "oklch(61.0% 0.1207 165.0)",
+          "oklch(73.0% 0.1023 165.0)",
+          "oklch(84.0% 0.0854 165.0)",
+          "oklch(95.0% 0.0685 165.0)"
+        ]
+      },
+      "ok-soft": {
+        "role": "semantic",
+        "displayName": "Emerald Veil",
+        "canonical": "oklch(69.6% 0.17 162.5 / 0.16)",
+        "tonalRamp": [
+          "oklch(15.0% 0.09 162.5 / 0.16)",
+          "oklch(26.0% 0.11 162.5 / 0.16)",
+          "oklch(37.0% 0.13 162.5 / 0.16)",
+          "oklch(49.0% 0.15 162.5 / 0.16)",
+          "oklch(61.0% 0.15 162.5 / 0.16)",
+          "oklch(73.0% 0.13 162.5 / 0.16)",
+          "oklch(84.0% 0.11 162.5 / 0.16)",
+          "oklch(95.0% 0.09 162.5 / 0.16)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Stage Lead Caption",
+        "purpose": "Short moment captions (<= 160 characters) inside the vertical stage."
+      },
+      "headline": {
+        "displayName": "Brand & Empty Headline",
+        "purpose": "Snapshot brand wordmark in the left rail and stage empty-state titles."
+      },
+      "title": {
+        "displayName": "Utility Section Title",
+        "purpose": "Composer, Profile, People, and mobile drawer headings."
+      },
+      "body": {
+        "displayName": "Caption & UI Body",
+        "purpose": "Longer moment captions (> 160 characters, max 65ch) and interface controls."
+      },
+      "label": {
+        "displayName": "Tabular Mono Metadata",
+        "purpose": "Frame indices, relative timestamps, handles, tab counts, and character counters."
+      }
+    },
+    "shadows": [
+      {
+        "name": "stage",
+        "value": "0 24px 60px rgba(0, 0, 0, 0.55)",
+        "purpose": "Deep ambient elevation exclusive to the hero .stage-card frame."
+      }
+    ],
+    "motion": [
+      {
+        "name": "stage-snap",
+        "value": "scroll-snap-type: y mandatory; scroll-behavior: smooth",
+        "purpose": "Mandatory vertical frame-to-frame snapping across the stage stream."
+      },
+      {
+        "name": "ui-ease",
+        "value": "140ms ease",
+        "purpose": "Hover and focus color/border transitions for nav tabs, buttons, dots, and form inputs."
+      },
+      {
+        "name": "rail-lift",
+        "value": "130ms ease",
+        "purpose": "Subtle -1px vertical hover lift on circular stage-rail action buttons."
+      },
+      {
+        "name": "drawer-slide",
+        "value": "200ms ease-out",
+        "purpose": "Mobile right-hand profile and people drawer slide-over transition."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "scroll-behavior: auto; transition: none",
+        "purpose": "Accessibility override honored under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "960px"
+      },
+      {
+        "name": "shell-max",
+        "value": "1480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary Vermilion Coral CTA used for publishing moments and following people.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Post</button>",
+      "css": ".ds-btn-primary { font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.88rem; font-weight: 600; padding: 9px 16px; border-radius: 10px; border: 1px solid transparent; background: var(--accent, #ff5a36); color: #ffffff; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; } .ds-btn-primary:hover:not(:disabled) { background: var(--accent-hover, #ff7152); } .ds-btn-primary:focus-visible { outline: 2px solid var(--sky, #38bdf8); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral Elevated Charcoal action button for creating profiles or browsing All Posts.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Create profile</button>",
+      "css": ".ds-btn-secondary { font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.88rem; font-weight: 600; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--hairline, #272c3b); background: var(--surface-elevated, #1e222e); color: var(--ink, #f5f7fa); cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; } .ds-btn-secondary:hover:not(:disabled) { border-color: var(--ink-muted, #9ea6ba); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--sky, #38bdf8); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Following Pill Button",
+      "kind": "button",
+      "refersTo": "button-following",
+      "description": "Sky-tinted state toggle showing an active follow relationship with unfollow action.",
+      "html": "<button type=\"button\" class=\"ds-btn-following\">Unfollow</button>",
+      "css": ".ds-btn-following { font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.8rem; font-weight: 600; padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.4); background: var(--sky-soft, rgba(56, 189, 248, 0.16)); color: var(--sky, #38bdf8); cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; } .ds-btn-following:hover:not(:disabled) { border-color: var(--sky, #38bdf8); } .ds-btn-following:focus-visible { outline: 2px solid var(--sky, #38bdf8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Stage Action Rail Button",
+      "kind": "button",
+      "refersTo": "rail-btn",
+      "description": "Circular 44px vertical rail control beside the stage card for follow, previous/next snap, and refresh.",
+      "html": "<div class=\"ds-action-rail\"><button type=\"button\" class=\"ds-rail-btn ds-rail-btn-accent\" aria-label=\"Follow @maya\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"9.5\" cy=\"8\" r=\"3.5\" stroke=\"currentColor\" stroke-width=\"1.75\" /><path d=\"M3.5 19c.6-3.2 2.9-4.8 6-4.8s5.4 1.6 6 4.8\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" /><path d=\"M19 8.5v5M16.5 11h5\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" /></svg></button><button type=\"button\" class=\"ds-rail-btn\" aria-label=\"Next moment\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M12 6v12m0 0-5-5m5 5 5-5\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /></svg></button></div>",
+      "css": ".ds-action-rail { display: flex; flex-direction: column; gap: 10px; } .ds-rail-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--hairline, #272c3b); background: var(--surface-elevated, #1e222e); color: var(--ink, #f5f7fa); cursor: pointer; transition: transform 130ms ease, background-color 140ms ease, border-color 140ms ease; } .ds-rail-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--ink-muted, #9ea6ba); } .ds-rail-btn:focus-visible { outline: 2px solid var(--sky, #38bdf8); outline-offset: 2px; } .ds-rail-btn-accent { background: var(--accent, #ff5a36); border-color: transparent; color: #ffffff; } .ds-rail-btn-accent:hover:not(:disabled) { background: var(--accent-hover, #ff7152); border-color: transparent; }"
+    },
+    {
+      "name": "Navigation Rail Tab",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Left-rail feed stream switcher pairing inline SVG icon, stream title, and tabular live count.",
+      "html": "<div class=\"ds-nav-tabs\"><button type=\"button\" class=\"ds-nav-tab ds-nav-tab-active\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"7\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"1.75\" /><rect x=\"4\" y=\"13\" width=\"16\" height=\"7\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"1.75\" /></svg><span>All Posts</span><span class=\"ds-nav-count\">12</span></button><button type=\"button\" class=\"ds-nav-tab\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linejoin=\"round\" /><path d=\"M9.5 20.5v-6h5v6\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linejoin=\"round\" /></svg><span>Home Feed</span><span class=\"ds-nav-count\">4</span></button></div>",
+      "css": ".ds-nav-tabs { display: grid; gap: 6px; width: 204px; } .ds-nav-tab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink-muted, #9ea6ba); font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.94rem; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; } .ds-nav-tab:hover { background: var(--surface, #161922); color: var(--ink, #f5f7fa); } .ds-nav-tab-active { background: var(--surface-elevated, #1e222e); border-color: var(--hairline, #272c3b); color: var(--ink, #f5f7fa); } .ds-nav-tab:focus-visible { outline: 2px solid var(--sky, #38bdf8); outline-offset: 2px; } .ds-nav-count { margin-left: auto; font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 0.76rem; color: var(--ink-muted, #9ea6ba); }"
+    },
+    {
+      "name": "Darkroom Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Recessed obsidian input and caption textarea with coral caret and sky-cyan focus border.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-caption\">Caption</label><textarea id=\"ds-caption\" class=\"ds-textarea\" rows=\"3\" placeholder=\"Share as @maya...\"></textarea></div>",
+      "css": ".ds-field { display: grid; gap: 6px; } .ds-field-label { font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.82rem; font-weight: 600; color: var(--ink-muted, #9ea6ba); } .ds-textarea { width: 100%; font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.92rem; line-height: 1.5; color: var(--ink, #f5f7fa); caret-color: var(--accent, #ff5a36); background: var(--ground, #0e1015); border: 1px solid var(--hairline, #272c3b); border-radius: 10px; padding: 10px 12px; min-height: 84px; resize: vertical; transition: border-color 140ms ease; } .ds-textarea::placeholder { color: var(--ink-muted, #9ea6ba); } .ds-textarea:focus { outline: none; border-color: var(--sky, #38bdf8); }"
+    },
+    {
+      "name": "Following & Frame Chips",
+      "kind": "chip",
+      "refersTo": "following-chip",
+      "description": "Full-pill sky-cyan Following badge paired with the translucent darkroom frame-index pill.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-frame-index\">01 / 08</span><span class=\"ds-following-chip\">Following</span></div>",
+      "css": ".ds-chips { display: inline-flex; align-items: center; gap: 8px; } .ds-frame-index { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--ink, #f5f7fa); background: rgba(14, 16, 21, 0.65); border: 1px solid rgba(255, 255, 255, 0.14); padding: 4px 10px; border-radius: 999px; } .ds-following-chip { font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-size: 0.72rem; font-weight: 600; color: var(--sky, #38bdf8); background: var(--sky-soft, rgba(56, 189, 248, 0.16)); padding: 2px 8px; border-radius: 999px; }"
+    },
+    {
+      "name": "Vertical Moment Stage Frame",
+      "kind": "card",
+      "refersTo": "stage-card",
+      "description": "Focal darkroom vertical frame carrying top telemetry, lead display caption, bottom scrim, author monogram, and index dots.",
+      "html": "<article class=\"ds-stage-card\"><header class=\"ds-stage-top\"><span class=\"ds-stage-index\">01 / 08</span><time class=\"ds-stage-time\">2m ago</time></header><div class=\"ds-stage-body\"><p class=\"ds-stage-caption\">Golden hour fog rolling across the Embarcadero right before the ferries lit up.</p></div><footer class=\"ds-stage-scrim\"><div class=\"ds-stage-author\"><span class=\"ds-avatar\">MC</span><div class=\"ds-author-meta\"><span class=\"ds-author-name\">Maya Chen</span><span class=\"ds-author-handle\">@maya</span></div></div><div class=\"ds-stage-dots\"><span class=\"ds-stage-dot ds-stage-dot-active\"></span><span class=\"ds-stage-dot\"></span><span class=\"ds-stage-dot\"></span></div></footer></article>",
+      "css": ".ds-stage-card { position: relative; width: 340px; min-height: 440px; border-radius: 22px; border: 1px solid var(--hairline, #272c3b); background: radial-gradient(110% 85% at 18% 12%, rgba(56, 189, 248, 0.16) 0%, rgba(22, 25, 34, 0.96) 58%, #101218 100%); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; } .ds-stage-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 10px; } .ds-stage-index { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--ink, #f5f7fa); background: rgba(14, 16, 21, 0.65); border: 1px solid rgba(255, 255, 255, 0.14); padding: 4px 10px; border-radius: 999px; } .ds-stage-time { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.78rem; color: var(--ink-muted, #9ea6ba); } .ds-stage-body { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px 28px 18px; } .ds-stage-caption { margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 1.45rem; font-weight: 600; line-height: 1.34; letter-spacing: -0.015em; color: var(--ink, #f5f7fa); } .ds-stage-scrim { padding: 24px 22px 22px; background: linear-gradient(to top, rgba(10, 12, 18, 0.94) 0%, rgba(10, 12, 18, 0.62) 60%, rgba(10, 12, 18, 0) 100%); display: grid; gap: 16px; } .ds-stage-author { display: flex; align-items: center; gap: 12px; } .ds-avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(56, 189, 248, 0.36); background: rgba(56, 189, 248, 0.16); color: #7dd3fc; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 700; font-size: 0.88rem; } .ds-author-meta { display: flex; flex-direction: column; gap: 2px; } .ds-author-name { font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 0.98rem; color: var(--ink, #f5f7fa); } .ds-author-handle { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.8rem; color: var(--ink-muted, #9ea6ba); } .ds-stage-dots { display: flex; justify-content: center; align-items: center; gap: 7px; } .ds-stage-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(245, 247, 250, 0.25); } .ds-stage-dot-active { background: var(--ink, #f5f7fa); transform: scale(1.25); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Nocturne Film Strip",
+    "overview": "Snapshot treats every shared update as a self-contained vertical frame inside a calm, cinema-dark darkroom. Rather than stacking bright micro-blogging cards in a scrolling feed, the interface anchors one tall scroll-snap stage in the center of a three-zone Operate shell—pairing immediate publishing and profile controls with uninterrupted, frame-by-frame reading.\n\nThe visual language balances editorial warmth against nocturnal restraint. Deep obsidian and charcoal surfaces keep the viewport quiet so typography, subtle per-author radial lighting, and future full-bleed photographs carry the emotional weight. Color is reserved as a crisp signal: vermilion-coral marks creation and new connections, while cool sky-cyan confirms active following relationships and keyboard focus.",
+    "keyCharacteristics": [
+      "Cinema-dark tonal layering built on `#0e1015` obsidian ground, `#161922` darkroom slate, and `#1e222e` elevated charcoal separated by `1px` `#272c3b` hairlines.",
+      "Full-height mandatory vertical scroll-snap stage (`min(490px, 100%)` wide, up to `740px` tall on desktop) paired with a circular SVG action rail and bottom darkroom scrim.",
+      "Expressive three-family typography pairing `Bricolage Grotesque` for stage headlines and short captions, `Figtree` for body prose and controls, and `JetBrains Mono` with tabular figures for handles, frame indices, and counters.",
+      "100% consumer-facing moment-sharing vocabulary, custom 1.75px-stroke inline SVGs, deterministic six-tone author monograms and backdrops, and full `prefers-reduced-motion` support."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Signal Accent Rule",
+        "body": "Vermilion Coral (`#ff5a36`) means \"create or connect now\" (`Post`, `Follow`), while Sky Cyan (`#38bdf8`) means \"connected or focused\" (`Following`, focus rings). Never swap these meanings or dilute them across decorative chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Editorial Length Pivot Rule",
+        "body": "Captions of `160` characters or fewer scale up into `Bricolage Grotesque` display lead type (`1.42rem`–`1.92rem`), while longer updates automatically settle into `1.06rem` `Figtree` prose bounded to `65ch` so long-form writing never overflows the stage.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Every numeric counter, timestamp, and `@handle` uses `JetBrains Mono` with `font-variant-numeric: tabular-nums` so frame indices and character counts never jitter as values update.",
+        "section": "typography"
+      },
+      {
+        "name": "The Viewport-Locked Stage Rule",
+        "body": "The outer shell stays locked to `100dvh` (`overflow: hidden`) so vertical scrolling always snaps frame-by-frame inside the center stage rather than dragging the navigation or composer off-screen.",
+        "section": "layout"
+      },
+      {
+        "name": "The Stage-Only Shadow Rule",
+        "body": "Utility panels, navigation rails, inputs, and buttons stay flat with `1px` `#272c3b` hairlines; only the vertical `.stage-card` casts an ambient drop shadow (`0 24px 60px rgba(0, 0, 0, 0.55)`).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Concentric Radius Hierarchy Rule",
+        "body": "Functional controls and inputs stay crisp at `8px`–`10px` (`9px` for status banners), reserving sweeping `18px`–`22px` rounding strictly for the focal `.stage-card` and `50%` / `999px` strictly for avatars, circular rail actions, and status pills.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do preserve the three-zone darkroom shell (`#0e1015` ground, `#161922` surfaces, `#272c3b` hairlines) and frame-by-frame vertical `scroll-snap-type: y mandatory` stage.",
+      "Do restrict Vermilion Coral (`#ff5a36`) to primary creation/follow triggers and the brand mark, and use Sky Cyan (`#38bdf8`) for Following state and focus indicators.",
+      "Do use custom `1.75px`-stroke inline SVGs for every icon and keep all UI copy 100% consumer-facing.",
+      "Do honor `prefers-reduced-motion: reduce` by disabling smooth scroll-behavior and CSS transitions on interactive controls and drawers."
+    ],
+    "donts": [
+      "Don't replace the single-frame scroll-snap stage with stacked white cards, nested card-in-card borders, or multi-column masonry grids.",
+      "Don't add eyebrow/kicker labels above section headings (`Snapshot`, `New moment`, `Profile`, `People`) or use Unicode emoji/glyphs in place of inline SVGs.",
+      "Don't drop shadow onto utility panels, tabs, inputs, or buttons—reserve `box-shadow` strictly for `.stage-card`.",
+      "Don't fabricate engagement metrics (like counts, view totals, or follower claims) or expose backend/infrastructure terminology anywhere in UI copy."
+    ]
+  }
+}
