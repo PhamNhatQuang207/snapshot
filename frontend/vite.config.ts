@@ -6,9 +6,13 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // In dev, forward API calls to the local post-service (docker compose).
-    // In AWS, CloudFront routes /api/* to the load balancer, so the app always uses relative paths.
-    proxy: { '/api': 'http://localhost:8080' },
+    // In dev, route each API prefix to its local Docker Compose container.
+    // In AWS, CloudFront sends /api/* to the ALB which routes paths to each service.
+    proxy: {
+      '/api/users': 'http://localhost:8081',
+      '/api/feed': 'http://localhost:8082',
+      '/api/posts': 'http://localhost:8080',
+    },
   },
   test: {
     environment: 'jsdom',

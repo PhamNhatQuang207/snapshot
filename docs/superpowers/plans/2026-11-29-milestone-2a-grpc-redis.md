@@ -65,7 +65,7 @@
   - Include temporary Milestone-2A fan-out endpoint (`POST /internal/fanout` or `POST /api/feed/fanout`) calling `user-service.GetFollowers` over gRPC and writing to Redis (to be replaced by SNS/SQS in Milestone 2B).
   - Add unit tests, `Dockerfile`, and write `docs/learn/11-redis-and-feed-fanout.md`.
 
-- [ ] **Task 6: Local full-stack Docker Compose + React UI update + end-to-end verification**
+- [x] **Task 6: Local full-stack Docker Compose + React UI update + end-to-end verification**
   - Update `docker-compose.yml` to run Postgres 17, Redis 7, `user-service`, `post-service`, and `feed-service`.
   - Update `frontend/` minimally to create/switch users, follow/unfollow, post with `author_id`, and view Home Feed; run `npm test`.
   - Verify full local end-to-end flow: create 2 users -> follow -> create post -> verify post appears in follower's feed via gRPC + Redis.

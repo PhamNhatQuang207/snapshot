@@ -1,4 +1,5 @@
-# Local development: Postgres + post-service. `docker compose up -d --build`
+# Local full-stack development: Postgres + Redis + user-service + post-service + feed-service.
+# Start: `docker compose up -d --build`
 services:
   postgres:
     image: postgres:17
@@ -14,14 +15,59 @@ services:
       timeout: 3s
       retries: 15
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    environment:
+      DATABASE_URL: postgres://app:local@postgres:5432/snapshot?sslmode=disable
+      PORT: "8080"
+      GRPC_PORT: "9090"
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   post-service:
     build:
       context: .
       dockerfile: services/post-service/Dockerfile
     environment:
       DATABASE_URL: postgres://app:local@postgres:5432/snapshot?sslmode=disable
+      PORT: "8080"
+      GRPC_PORT: "9090"
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+
+  feed-service:
+    build:
+      context: .
+      dockerfile: services/feed-service/Dockerfile
+    environment:
+      REDIS_ADDR: redis:6379
+      USER_GRPC_ADDR: user-service:9090
+      POST_GRPC_ADDR: post-service:9090
+      PORT: "8080"
+    ports:
+      - "8082:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      post-service:
+        condition: service_started

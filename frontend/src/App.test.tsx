@@ -15,14 +15,15 @@ const now = new Date().toISOString()
 test('renders posts returned by the API, newest first', async () => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () =>
-      jsonResponse(200, {
+    vi.fn(async (url: string) => {
+      if (url === '/api/users') return jsonResponse(200, { users: [] })
+      return jsonResponse(200, {
         posts: [
           { id: '2', caption: 'newer', created_at: now },
           { id: '1', caption: 'older', created_at: now },
         ],
-      }),
-    ),
+      })
+    }),
   )
   render(<App />)
 
@@ -33,11 +34,12 @@ test('renders posts returned by the API, newest first', async () => {
 test('shows the API error message when creating a post fails', async () => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (_url: string, init?: RequestInit) =>
-      init?.method === 'POST'
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/users') return jsonResponse(200, { users: [] })
+      return init?.method === 'POST'
         ? jsonResponse(400, { error: 'caption is required' })
-        : jsonResponse(200, { posts: [] }),
-    ),
+        : jsonResponse(200, { posts: [] })
+    }),
   )
   render(<App />)
 
@@ -50,11 +52,12 @@ test('shows the API error message when creating a post fails', async () => {
 test('prepends the created post after a successful submit', async () => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (_url: string, init?: RequestInit) =>
-      init?.method === 'POST'
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/users') return jsonResponse(200, { users: [] })
+      return init?.method === 'POST'
         ? jsonResponse(201, { id: '3', caption: 'brand new', created_at: now })
-        : jsonResponse(200, { posts: [{ id: '1', caption: 'existing', created_at: now }] }),
-    ),
+        : jsonResponse(200, { posts: [{ id: '1', caption: 'existing', created_at: now }] })
+    }),
   )
   render(<App />)
   await screen.findByText('existing')
@@ -66,4 +69,46 @@ test('prepends the created post after a successful submit', async () => {
   const items = screen.getAllByRole('listitem')
   expect(items[0]).toHaveTextContent('brand new')
   expect(screen.getByLabelText('Caption')).toHaveValue('')
+})
+
+test('creates user, follows another user, and loads Home Feed', async () => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/posts' && !init?.method) {
+      return jsonResponse(200, { posts: [] })
+    }
+    if (url === '/api/users' && !init?.method) {
+      return jsonResponse(200, {
+        users: [{ id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now }],
+      })
+    }
+    if (url === '/api/users' && init?.method === 'POST') {
+      return jsonResponse(201, { id: 'u-bob', username: 'bob', display_name: 'Bob', created_at: now })
+    }
+    if (url.endsWith('/followers')) {
+      return jsonResponse(200, { follower_ids: [] })
+    }
+    if (url === '/api/users/u-alice/follow' && init?.method === 'POST') {
+      return new Response(null, { status: 204 })
+    }
+    if (url === '/api/feed?user_id=u-bob') {
+      return jsonResponse(200, {
+        posts: [{ id: 'p-1', author_id: 'u-alice', caption: 'from alice', created_at: now }],
+      })
+    }
+    return jsonResponse(404, { error: 'not found' })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(<App />)
+
+  await userEvent.type(screen.getByLabelText('Username'), 'bob')
+  await userEvent.click(screen.getByRole('button', { name: 'Create user' }))
+
+  const followBtn = await screen.findByRole('button', { name: 'Follow' })
+  await userEvent.click(followBtn)
+  await screen.findByRole('button', { name: 'Unfollow' })
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Home Feed' }))
+  await screen.findByText('from alice')
+  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('@alice')
 })
