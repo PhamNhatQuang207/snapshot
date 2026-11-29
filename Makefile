@@ -2,7 +2,7 @@
 #   make bootstrap   once: state bucket, ECR, GitHub CI role (kept forever, pennies/month)
 #   make up          start a session: everything else (~25 min, ~$0.30/h while up)
 #   make down        end a session: destroy everything, then check nothing billable is left
-.PHONY: bootstrap up down verify-clean push
+.PHONY: bootstrap up down verify-clean push proto
 
 bootstrap:
 	terraform -chdir=infra/bootstrap init -input=false
@@ -23,3 +23,9 @@ verify-clean:
 push:
 	@test -n "$(SERVICE)" || (echo "usage: make push SERVICE=<service>" && exit 1)
 	@scripts/push-image.sh $(SERVICE)
+
+# Lint .proto contracts and regenerate Go gRPC stubs into gen/go
+proto:
+	buf lint
+	buf generate
+	cd gen/go && go mod tidy

@@ -1,0 +1,55 @@
+# CI checks for Protobuf contracts and generated Go stubs.
+#   Pull request -> buf lint, buf breaking against main, verify gen/go matches proto, build & vet.
+#   Push to main -> buf lint, verify gen/go matches proto, build & vet.
+name: proto
+
+on:
+  pull_request:
+    paths: ["proto/**", "gen/go/**", "buf.yaml", "buf.gen.yaml", ".github/workflows/proto.yml"]
+  push:
+    branches: [main]
+    paths: ["proto/**", "gen/go/**", "buf.yaml", "buf.gen.yaml", ".github/workflows/proto.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: gen/go/go.mod
+          cache-dependency-path: gen/go/go.sum
+      - name: Install buf
+        run: |
+          curl -fsSL "https://github.com/bufbuild/buf/releases/download/v1.75.0/buf-Linux-x86_64" -o /usr/local/bin/buf
+          chmod +x /usr/local/bin/buf
+      - name: Install Go protobuf plugins
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Lint proto contracts
+        run: buf lint
+      - name: Check breaking changes against main
+        if: github.event_name == 'pull_request'
+        run: |
+          if git cat-file -e origin/main:buf.yaml 2>/dev/null; then
+            buf breaking --against '.git#branch=origin/main'
+          else
+            echo "origin/main does not have buf.yaml yet; skipping breaking check"
+          fi
+      - name: Verify generated Go code is up to date
+        run: |
+          buf generate
+          git diff --exit-code gen/go
+          test -z "$(git status --porcelain gen/go)"
+      - name: Build and vet gen/go
+        working-directory: gen/go
+        run: |
+          go vet ./...
+          go build ./...

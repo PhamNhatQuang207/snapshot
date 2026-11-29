@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package snapshot.user.v1;
+
+// UserService exposes internal gRPC read operations for user profiles and the follow graph.
+service UserService {
+  // GetFollowers returns the IDs of all users who follow the given user.
+  // Called by feed-service during fan-out-on-write when a user publishes a post.
+  rpc GetFollowers(GetFollowersRequest) returns (GetFollowersResponse);
+}
+
+message GetFollowersRequest {
+  string user_id = 1;
+}
+
+message GetFollowersResponse {
+  repeated string follower_ids = 1;
+}

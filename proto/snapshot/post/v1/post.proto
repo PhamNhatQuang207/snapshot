@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package snapshot.post.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// PostService exposes internal gRPC read operations for batch post hydration.
+service PostService {
+  // GetPosts fetches multiple posts by ID in a single round-trip.
+  // Called by feed-service when hydrating a user's home feed from post IDs stored in Redis.
+  rpc GetPosts(GetPostsRequest) returns (GetPostsResponse);
+}
+
+message Post {
+  string id = 1;
+  string author_id = 2;
+  string caption = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message GetPostsRequest {
+  repeated string post_ids = 1;
+}
+
+message GetPostsResponse {
+  repeated Post posts = 1;
+}
