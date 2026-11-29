@@ -48,7 +48,7 @@
   - Add `.github/workflows/proto.yml` (`buf lint`, `buf breaking`, and generated-code freshness check).
   - Write `docs/learn/10-protobuf-grpc-and-buf.md`.
 
-- [ ] **Task 3: `user-service` (REST + gRPC `GetFollowers` + Postgres `users` schema)**
+- [x] **Task 3: `user-service` (REST + gRPC `GetFollowers` + Postgres `users` schema)**
   - Implement `services/user-service` with Postgres schema `users` (`users.users`, `users.follows`).
   - Expose REST on `:8080` (`GET /healthz`, `GET /readyz`, `POST /api/users`, `GET /api/users/{id}`, `POST /api/users/{id}/follow`, `DELETE /api/users/{id}/follow`).
   - Expose gRPC on `:9090` (`UserService.GetFollowers` + standard gRPC Health service).

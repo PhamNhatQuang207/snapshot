@@ -1,0 +1,184 @@
+package users
+
+import (
+	"context"
+	_ "embed"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+//go:embed schema.sql
+var schemaSQL string
+
+// PostgresStore is the production Store, backed by a pgx connection pool.
+type PostgresStore struct {
+	pool *pgxpool.Pool
+}
+
+// NewPostgresStore opens a connection pool to Postgres.
+func NewPostgresStore(ctx context.Context, databaseURL string) (*PostgresStore, error) {
+	pool, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("open postgres pool: %w", err)
+	}
+	return &PostgresStore{pool: pool}, nil
+}
+
+// Migrate applies the embedded schema idempotently.
+func (s *PostgresStore) Migrate(ctx context.Context) error {
+	if _, err := s.pool.Exec(ctx, schemaSQL); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	return nil
+}
+
+// Close closes the underlying connection pool.
+func (s *PostgresStore) Close() { s.pool.Close() }
+
+// Ping verifies database connectivity.
+func (s *PostgresStore) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
+
+func mapPgError(err error) error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return err
+	}
+	switch pgErr.Code {
+	case "23505":
+		return ErrUsernameTaken
+	case "22P02":
+		return ErrInvalidID
+	case "23503":
+		return ErrNotFound
+	case "23514":
+		return ErrSelfFollow
+	default:
+		return err
+	}
+}
+
+// CreateUser inserts a new user into users.users.
+func (s *PostgresStore) CreateUser(ctx context.Context, username, displayName string) (User, error) {
+	var u User
+	err := s.pool.QueryRow(ctx,
+		`INSERT INTO users.users (username, display_name) VALUES ($1, $2)
+		 RETURNING id::text, username, display_name, created_at`,
+		username, displayName,
+	).Scan(&u.ID, &u.Username, &u.DisplayName, &u.CreatedAt)
+	if err != nil {
+		mapped := mapPgError(err)
+		if errors.Is(mapped, ErrUsernameTaken) {
+			return User{}, ErrUsernameTaken
+		}
+		return User{}, fmt.Errorf("insert user: %w", mapped)
+	}
+	return u, nil
+}
+
+// GetUser fetches a single user by UUID.
+func (s *PostgresStore) GetUser(ctx context.Context, id string) (User, error) {
+	var u User
+	err := s.pool.QueryRow(ctx,
+		`SELECT id::text, username, display_name, created_at FROM users.users WHERE id = $1`,
+		id,
+	).Scan(&u.ID, &u.Username, &u.DisplayName, &u.CreatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return User{}, ErrNotFound
+		}
+		mapped := mapPgError(err)
+		if errors.Is(mapped, ErrInvalidID) {
+			return User{}, ErrInvalidID
+		}
+		return User{}, fmt.Errorf("get user: %w", mapped)
+	}
+	return u, nil
+}
+
+// ListUsers returns up to limit users ordered newest first.
+func (s *PostgresStore) ListUsers(ctx context.Context, limit int) ([]User, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT id::text, username, display_name, created_at
+		 FROM users.users ORDER BY created_at DESC, id DESC LIMIT $1`,
+		limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	defer rows.Close()
+
+	out := []User{}
+	for rows.Next() {
+		var u User
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.CreatedAt); err != nil {
+			return nil, fmt.Errorf("scan user: %w", err)
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+// Follow creates a follower -> followee edge idempotently.
+func (s *PostgresStore) Follow(ctx context.Context, followerID, followeeID string) error {
+	if followerID == followeeID {
+		return ErrSelfFollow
+	}
+	_, err := s.pool.Exec(ctx,
+		`INSERT INTO users.follows (follower_id, followee_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+		followerID, followeeID,
+	)
+	if err != nil {
+		mapped := mapPgError(err)
+		if errors.Is(mapped, ErrInvalidID) || errors.Is(mapped, ErrNotFound) || errors.Is(mapped, ErrSelfFollow) {
+			return mapped
+		}
+		return fmt.Errorf("follow: %w", mapped)
+	}
+	return nil
+}
+
+// Unfollow deletes a follower -> followee edge idempotently.
+func (s *PostgresStore) Unfollow(ctx context.Context, followerID, followeeID string) error {
+	_, err := s.pool.Exec(ctx,
+		`DELETE FROM users.follows WHERE follower_id = $1 AND followee_id = $2`,
+		followerID, followeeID,
+	)
+	if err != nil {
+		mapped := mapPgError(err)
+		if errors.Is(mapped, ErrInvalidID) {
+			return ErrInvalidID
+		}
+		return fmt.Errorf("unfollow: %w", mapped)
+	}
+	return nil
+}
+
+// ListFollowerIDs returns the UUIDs of all users following userID.
+func (s *PostgresStore) ListFollowerIDs(ctx context.Context, userID string) ([]string, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT follower_id::text FROM users.follows WHERE followee_id = $1 ORDER BY created_at DESC, follower_id ASC`,
+		userID,
+	)
+	if err != nil {
+		mapped := mapPgError(err)
+		if errors.Is(mapped, ErrInvalidID) {
+			return nil, ErrInvalidID
+		}
+		return nil, fmt.Errorf("list followers: %w", mapped)
+	}
+	defer rows.Close()
+
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan follower id: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
