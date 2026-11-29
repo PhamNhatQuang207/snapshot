@@ -6,10 +6,10 @@ name: post-service
 
 on:
   pull_request:
-    paths: ["services/post-service/**", ".github/workflows/post-service.yml"]
+    paths: ["services/post-service/**", "gen/go/**", ".github/workflows/post-service.yml"]
   push:
     branches: [main]
-    paths: ["services/post-service/**", ".github/workflows/post-service.yml"]
+    paths: ["services/post-service/**", "gen/go/**", ".github/workflows/post-service.yml"]
 
 permissions:
   contents: read
@@ -41,7 +41,8 @@ jobs:
       - id: meta
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT" # image tag = first 12 chars of the commit
       - name: Build image
-        run: docker build -t "$SERVICE:${{ steps.meta.outputs.tag }}" .
+        working-directory: .
+        run: docker build -f "services/$SERVICE/Dockerfile" -t "$SERVICE:${{ steps.meta.outputs.tag }}" .
       # Security gate: fail the pipeline on fixable HIGH/CRITICAL CVEs, so nothing vulnerable is released.
       - name: Scan image (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -76,7 +77,7 @@ jobs:
           if aws ecr describe-images --repository-name "$SERVICE" --image-ids imageTag="$tag" >/dev/null 2>&1; then
             echo "image $SERVICE:$tag already in ECR, reusing it"
           else
-            docker build --platform linux/amd64 -t "$REGISTRY/$SERVICE:$tag" "services/$SERVICE"
+            docker build --platform linux/amd64 -f "services/$SERVICE/Dockerfile" -t "$REGISTRY/$SERVICE:$tag" .
             docker push "$REGISTRY/$SERVICE:$tag"
           fi
       - name: Bump image tag in Git (Argo CD deploys it)

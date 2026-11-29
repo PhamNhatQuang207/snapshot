@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strings"
 )
 
 // maxBodyBytes bounds request bodies; a 2200-rune caption is at most ~9 KiB of UTF-8.
@@ -55,10 +56,16 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Caption string `json:"caption"`
+		AuthorID string `json:"author_id"`
+		Caption  string `json:"caption"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	authorID := strings.TrimSpace(req.AuthorID)
+	if err := ValidateAuthorID(authorID); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	caption := normalizeCaption(req.Caption)
@@ -66,7 +73,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	post, err := h.store.Create(r.Context(), caption)
+	post, err := h.store.Create(r.Context(), authorID, caption)
 	if err != nil {
 		h.internalError(w, r, err)
 		return

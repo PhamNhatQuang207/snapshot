@@ -1,4 +1,4 @@
-// Command server runs post-service.
+// Command server runs post-service (REST HTTP + internal gRPC).
 package main
 
 import (
@@ -13,6 +13,7 @@ import (
 
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/httpserver"
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/posts"
+	"google.golang.org/grpc"
 )
 
 func main() {
@@ -31,6 +32,10 @@ func run(logger *slog.Logger) error {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
+	}
+	grpcPort := os.Getenv("GRPC_PORT")
+	if grpcPort == "" {
+		grpcPort = "9090"
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
@@ -54,8 +59,11 @@ func run(logger *slog.Logger) error {
 		Handler:           posts.NewHandler(store, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	logger.Info("post-service listening", "port", port, "pid", os.Getpid())
-	if err := httpserver.Run(ctx, srv, 20*time.Second); err != nil {
+	grpcSrv := grpc.NewServer()
+	posts.RegisterGRPC(grpcSrv, store, logger)
+
+	logger.Info("post-service listening", "http_port", port, "grpc_port", grpcPort, "pid", os.Getpid())
+	if err := httpserver.RunWithGRPC(ctx, srv, grpcSrv, ":"+grpcPort, 20*time.Second); err != nil {
 		return err
 	}
 	logger.Info("post-service shut down cleanly")

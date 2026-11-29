@@ -15,7 +15,9 @@ services:
       retries: 15
 
   post-service:
-    build: ./services/post-service
+    build:
+      context: .
+      dockerfile: services/post-service/Dockerfile
     environment:
       DATABASE_URL: postgres://app:local@postgres:5432/snapshot?sslmode=disable
     ports:

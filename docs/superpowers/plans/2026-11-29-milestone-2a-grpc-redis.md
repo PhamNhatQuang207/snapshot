@@ -54,7 +54,7 @@
   - Expose gRPC on `:9090` (`UserService.GetFollowers` + standard gRPC Health service).
   - Add unit tests, integration test, and multi-stage distroless `Dockerfile`.
 
-- [ ] **Task 4: Upgrade `post-service` (`author_id` + gRPC `GetPosts` + gRPC health)**
+- [x] **Task 4: Upgrade `post-service` (`author_id` + gRPC `GetPosts` + gRPC health)**
   - Extend `posts.posts` schema and HTTP API to support `author_id` while staying backward-compatible with existing tests.
   - Expose gRPC server on `:9090` implementing `PostService.GetPosts` (batch hydrate by post IDs) and standard gRPC Health service.
   - Update unit tests and `Dockerfile` (expose `8080` and `9090`).

@@ -159,3 +159,24 @@ func TestPosts_WrongMethodReturns405(t *testing.T) {
 	rec := do(t, newTestHandler(&fakeStore{}), http.MethodDelete, "/api/posts", "")
 	assertStatus(t, rec, http.StatusMethodNotAllowed)
 }
+
+func TestCreatePost_WithAuthorID(t *testing.T) {
+	h := newTestHandler(&fakeStore{})
+	rec := do(t, h, http.MethodPost, "/api/posts", `{"author_id":"  user-123  ","caption":"with author"}`)
+	assertStatus(t, rec, http.StatusCreated)
+	p := decode[Post](t, rec)
+	if p.AuthorID != "user-123" || p.Caption != "with author" {
+		t.Fatalf("got %+v, want author_id user-123 and caption with author", p)
+	}
+}
+
+func TestCreatePost_RejectsOversizedAuthorID(t *testing.T) {
+	h := newTestHandler(&fakeStore{})
+	body, _ := json.Marshal(map[string]string{
+		"author_id": strings.Repeat("a", MaxAuthorIDLen+1),
+		"caption":   "hello",
+	})
+	rec := do(t, h, http.MethodPost, "/api/posts", string(body))
+	assertStatus(t, rec, http.StatusBadRequest)
+	assertError(t, rec, "author_id must be at most 64 characters")
+}
