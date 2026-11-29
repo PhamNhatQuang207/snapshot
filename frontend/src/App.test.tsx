@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -11,6 +11,11 @@ function jsonResponse(status: number, body: unknown): Response {
 }
 
 const now = new Date().toISOString()
+
+beforeEach(() => {
+  window.localStorage.clear()
+  delete document.documentElement.dataset.theme
+})
 
 test('renders posts returned by the API, newest first', async () => {
   vi.stubGlobal(
@@ -28,7 +33,7 @@ test('renders posts returned by the API, newest first', async () => {
   render(<App />)
 
   const items = await screen.findAllByRole('listitem')
-  expect(items.map((li) => li.querySelector('p')?.textContent)).toEqual(['newer', 'older'])
+  expect(items.map((li) => li.querySelector('.post-caption')?.textContent)).toEqual(['newer', 'older'])
 })
 
 test('shows the API error message when creating a post fails', async () => {
@@ -111,4 +116,20 @@ test('creates user, follows another user, and loads Home Feed', async () => {
   await userEvent.click(screen.getByRole('tab', { name: 'Home Feed' }))
   await screen.findByText('from alice')
   expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('@alice')
+})
+
+test('toggles between Daylight Print (light) and Darkroom (dark) theme', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url === '/api/users') return jsonResponse(200, { users: [] })
+      return jsonResponse(200, { posts: [] })
+    }),
+  )
+  render(<App />)
+
+  expect(document.documentElement.dataset.theme).toBe('light')
+  await userEvent.click(screen.getByRole('button', { name: 'Toggle theme' }))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(window.localStorage.getItem('snapshot-theme')).toBe('dark')
 })
