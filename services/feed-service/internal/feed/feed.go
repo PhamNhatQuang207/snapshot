@@ -1,0 +1,45 @@
+// Package feed owns per-user home feeds: Redis storage, gRPC hydration/fan-out clients, and HTTP API.
+package feed
+
+import (
+	"context"
+	"time"
+)
+
+const (
+	// MaxFeedLen caps how many post IDs are retained per user in Redis.
+	MaxFeedLen = 100
+	// DefaultFeedLimit caps how many posts one GET /api/feed call returns.
+	DefaultFeedLimit = 50
+	// DefaultRPCTimeout bounds every upstream gRPC call.
+	DefaultRPCTimeout = 3 * time.Second
+)
+
+// Post is the hydrated post returned to API clients.
+type Post struct {
+	ID        string    `json:"id"`
+	AuthorID  string    `json:"author_id,omitempty"`
+	Caption   string    `json:"caption"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// Store persists per-user feed post IDs.
+type Store interface {
+	Ping(ctx context.Context) error
+	PushToFeeds(ctx context.Context, userIDs []string, postID string, maxLen int) error
+	ListPostIDs(ctx context.Context, userID string, limit int) ([]string, error)
+}
+
+// FollowerFetcher queries user-service for followers of an author.
+type FollowerFetcher interface {
+	GetFollowers(ctx context.Context, userID string) ([]string, error)
+}
+
+// PostHydrator fetches full post objects by ID from post-service.
+type PostHydrator interface {
+	GetPosts(ctx context.Context, postIDs []string) ([]Post, error)
+}
+
+func feedKey(userID string) string {
+	return "feed:" + userID
+}

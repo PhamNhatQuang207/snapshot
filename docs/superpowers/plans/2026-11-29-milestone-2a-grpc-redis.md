@@ -59,7 +59,7 @@
   - Expose gRPC server on `:9090` implementing `PostService.GetPosts` (batch hydrate by post IDs) and standard gRPC Health service.
   - Update unit tests and `Dockerfile` (expose `8080` and `9090`).
 
-- [ ] **Task 5: `feed-service` (Redis + gRPC clients + temporary fan-out trigger + learning note)**
+- [x] **Task 5: `feed-service` (Redis + gRPC clients + temporary fan-out trigger + learning note)**
   - Implement `services/feed-service` backed by Redis (`feed:<user_id>` capped list).
   - Expose REST on `:8080` (`GET /healthz`, `GET /readyz`, `GET /api/feed?user_id=...`) that reads post IDs from Redis and batch-hydrates via gRPC `post-service.GetPosts` with deadline & `round_robin`.
   - Include temporary Milestone-2A fan-out endpoint (`POST /internal/fanout` or `POST /api/feed/fanout`) calling `user-service.GetFollowers` over gRPC and writing to Redis (to be replaced by SNS/SQS in Milestone 2B).
