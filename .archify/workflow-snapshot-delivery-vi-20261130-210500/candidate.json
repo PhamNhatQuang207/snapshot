@@ -1,0 +1,158 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Quy trình bàn giao Snapshot: từ git push tới EKS",
+    "output": ".archify/workflow-snapshot-delivery-vi-20261130-210500/snapshot-delivery-vi.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": { "label": "Bước pipeline" },
+        "security": { "label": "Cổng bảo mật" },
+        "cloud": { "label": "AWS / Cụm EKS" },
+        "external": { "label": "Lập trình viên" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "fail", "label": "Nhánh lỗi", "variant": "exception" },
+    { "id": "ci", "label": "Dev + GitHub Actions" },
+    { "id": "aws", "label": "Lớp AWS bootstrap" },
+    { "id": "cd", "label": "GitOps trên EKS" }
+  ],
+  "phases": [
+    { "id": "verify", "label": "Kiểm tra", "fromCol": 0, "toCol": 1 },
+    { "id": "package", "label": "Quét & đẩy image", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "deploy", "label": "Triển khai", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["push", "test", "scan", "oidc", "ecr", "bump", "argocd", "rollout"],
+  "nodes": [
+    {
+      "id": "push",
+      "lane": "ci",
+      "col": 0,
+      "type": "external",
+      "label": "git push lên main",
+      "sublabel": "sửa một service",
+      "width": 150
+    },
+    {
+      "id": "test",
+      "lane": "ci",
+      "col": 1,
+      "type": "backend",
+      "label": "Test + build image",
+      "sublabel": "go test, docker build :sha",
+      "tag": "lọc theo path",
+      "width": 160
+    },
+    {
+      "id": "scan",
+      "lane": "ci",
+      "col": 2,
+      "type": "security",
+      "label": "Quét Trivy",
+      "sublabel": "chặn CVE HIGH/CRITICAL",
+      "width": 155
+    },
+    {
+      "id": "bump",
+      "lane": "ci",
+      "col": 4,
+      "type": "backend",
+      "label": "Cập nhật image tag",
+      "sublabel": "commit SHA mới vào Helm values",
+      "width": 165
+    },
+    {
+      "id": "oidc",
+      "lane": "aws",
+      "col": 2,
+      "type": "security",
+      "label": "Nhận quyền IAM role",
+      "sublabel": "GitHub OIDC, không lưu key tĩnh",
+      "width": 165
+    },
+    {
+      "id": "ecr",
+      "lane": "aws",
+      "col": 3,
+      "type": "cloud",
+      "label": "ECR",
+      "sublabel": "push image:sha",
+      "width": 140
+    },
+    {
+      "id": "failed",
+      "lane": "fail",
+      "col": 2,
+      "type": "security",
+      "label": "Pipeline dừng",
+      "sublabel": "không deploy gì",
+      "width": 145
+    },
+    {
+      "id": "argocd",
+      "lane": "cd",
+      "col": 4,
+      "type": "backend",
+      "label": "Argo CD sync",
+      "sublabel": "phát hiện Git khác cluster",
+      "width": 165
+    },
+    {
+      "id": "rollout",
+      "lane": "cd",
+      "col": 5,
+      "type": "cloud",
+      "label": "Cập nhật cuốn chiếu",
+      "sublabel": "pod mới kéo image từ ECR",
+      "width": 165
+    }
+  ],
+  "edges": [
+    { "id": "push-test", "from": "push", "to": "test", "label": "kích hoạt", "variant": "emphasis" },
+    { "id": "test-scan", "from": "test", "to": "scan", "fromSide": "right", "toSide": "left" },
+    { "id": "scan-oidc", "from": "scan", "to": "oidc", "label": "sạch CVE" },
+    { "id": "scan-failed", "from": "scan", "to": "failed", "label": "có lỗ hổng", "variant": "security", "role": "error", "fromSide": "top", "toSide": "bottom" },
+    { "id": "oidc-ecr", "from": "oidc", "to": "ecr", "label": "docker push" },
+    { "id": "ecr-bump", "from": "ecr", "to": "bump", "label": "đã đẩy" },
+    { "id": "bump-argocd", "from": "bump", "to": "argocd", "label": "Git commit", "variant": "emphasis" },
+    { "id": "argocd-rollout", "from": "argocd", "to": "rollout", "label": "apply Helm chart", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Vì sao dùng GitOps",
+      "items": [
+        "Git là nguồn chân lý duy nhất cho trạng thái đang chạy",
+        "CI không bao giờ chạm trực tiếp vào cluster; Argo CD tự kéo thay đổi về",
+        "Rollback chỉ cần git revert, Argo CD tự sync lại SHA cũ"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Các chốt chặn bảo mật",
+      "items": [
+        "OIDC cấp credential AWS ngắn hạn cho CI, không lưu Access Key trên GitHub",
+        "Trivy chặn ngay image có lỗ hổng HIGH/CRITICAL đã có bản vá"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Pipeline hạ tầng",
+      "items": [
+        "PR sửa Terraform tự chạy fmt, validate và Checkov security scan",
+        "Code chỉ apply sau khi kiểm tra hợp lệ"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Sau khi rollout",
+      "items": [
+        "Readiness probe giữ traffic tới khi pod mới sẵn sàng; pod cũ chờ preStop 10s",
+        "Pod readiness gate đồng bộ trạng thái khoẻ từ ALB về Kubernetes"
+      ]
+    }
+  ]
+}

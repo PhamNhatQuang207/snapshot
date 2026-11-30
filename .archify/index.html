@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snapshot Architecture Diagrams (VI / EN)</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --bar: #161922;
+        --border: #262b38;
+        --text: #eef1f7;
+        --muted: #b0b8c7;
+        --accent: #7dd3fc;
+        --pill: #202533;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f7f9;
+          --bar: #ffffff;
+          --border: #d5dce6;
+          --text: #14171f;
+          --muted: #475569;
+          --accent: #0369a1;
+          --pill: #eef1f6;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+      }
+      header {
+        height: 52px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--bar);
+        border-bottom: 1px solid var(--border);
+      }
+      .left, .right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .tabs, .lang-toggle {
+        display: inline-flex;
+        padding: 3px;
+        gap: 2px;
+        border-radius: 9px;
+        background: var(--pill);
+        border: 1px solid var(--border);
+      }
+      button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      button:hover { color: var(--text); }
+      button[aria-pressed="true"] {
+        background: var(--bar);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      }
+      a.standalone {
+        font-size: 12.5px;
+        color: var(--accent);
+        text-decoration: none;
+        padding: 6px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      a.standalone:hover { text-decoration: underline; }
+      iframe {
+        display: block;
+        width: 100%;
+        height: calc(100vh - 52px);
+        border: 0;
+        background: var(--bg);
+      }
+      @media (max-width: 780px) {
+        .brand { display: none; }
+        header { padding: 0 8px; gap: 6px; }
+        button { padding: 5px 7px; font-size: 12px; }
+        a.standalone { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="left">
+        <span class="brand" id="brand-title">Snapshot Diagrams</span>
+        <nav class="tabs" aria-label="Diagram selection">
+          <button type="button" data-graph="overview" aria-pressed="true"></button>
+          <button type="button" data-graph="delivery" aria-pressed="false"></button>
+          <button type="button" data-graph="eks" aria-pressed="false"></button>
+        </nav>
+      </div>
+      <div class="right">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="vi" aria-pressed="true">Tiếng Việt</button>
+          <button type="button" data-lang="en" aria-pressed="false">English</button>
+        </div>
+        <a class="standalone" id="standalone-link" href="#" target="_blank" rel="noopener">Mở file riêng</a>
+      </div>
+    </header>
+    <iframe id="viewer" title="Archify Diagram Viewer"></iframe>
+    <script>
+      const GRAPHS = {
+        overview: {
+          vi: { label: 'Tổng quan AWS', src: 'architecture-snapshot-vi-20261130-210500/snapshot-vi.html' },
+          en: { label: 'AWS Overview', src: 'architecture-snapshot-20261026-101243/snapshot.html' },
+        },
+        delivery: {
+          vi: { label: 'Luồng CI/CD', src: 'workflow-snapshot-delivery-vi-20261130-210500/snapshot-delivery-vi.html' },
+          en: { label: 'CI/CD Delivery', src: 'workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html' },
+        },
+        eks: {
+          vi: { label: 'Bên trong EKS (M2A)', src: 'architecture-eks-internals-vi-20261130-210500/eks-internals-vi.html' },
+          en: { label: 'Inside EKS (M2A)', src: 'architecture-eks-internals-20261130-205351/eks-internals.html' },
+        },
+      };
+
+      const UI_COPY = {
+        vi: { brand: 'Sơ đồ Snapshot', open: 'Mở file riêng' },
+        en: { brand: 'Snapshot Diagrams', open: 'Open standalone' },
+      };
+
+      let state = { graph: 'eks', lang: 'vi' };
+      try {
+        const saved = JSON.parse(localStorage.getItem('snapshot_archify_view') || '{}');
+        if (GRAPHS[saved.graph]) state.graph = saved.graph;
+        if (saved.lang === 'en' || saved.lang === 'vi') state.lang = saved.lang;
+      } catch {}
+
+      function parseHash() {
+        const raw = location.hash.replace(/^#/, '');
+        if (!raw) return;
+        const [g, l] = raw.split(':');
+        if (GRAPHS[g]) state.graph = g;
+        if (l === 'en' || l === 'vi') state.lang = l;
+      }
+
+      function render() {
+        document.documentElement.lang = state.lang;
+        document.getElementById('brand-title').textContent = UI_COPY[state.lang].brand;
+        const link = document.getElementById('standalone-link');
+        link.textContent = UI_COPY[state.lang].open;
+
+        document.querySelectorAll('button[data-graph]').forEach((btn) => {
+          const g = btn.dataset.graph;
+          btn.textContent = GRAPHS[g][state.lang].label;
+          btn.setAttribute('aria-pressed', String(g === state.graph));
+        });
+
+        document.querySelectorAll('button[data-lang]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.lang === state.lang));
+        });
+
+        const target = GRAPHS[state.graph][state.lang].src;
+        const frame = document.getElementById('viewer');
+        if (frame.getAttribute('src') !== target) {
+          frame.setAttribute('src', target);
+        }
+        link.setAttribute('href', target);
+        try { localStorage.setItem('snapshot_archify_view', JSON.stringify(state)); } catch {}
+        const nextHash = `#${state.graph}:${state.lang}`;
+        if (location.hash !== nextHash) history.replaceState(null, '', nextHash);
+      }
+
+      document.querySelectorAll('button[data-graph]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.graph = btn.dataset.graph;
+          render();
+        });
+      });
+
+      document.querySelectorAll('button[data-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.lang;
+          render();
+        });
+      });
+
+      window.addEventListener('hashchange', () => {
+        parseHash();
+        render();
+      });
+
+      parseHash();
+      render();
+    </script>
+  </body>
+</html>
