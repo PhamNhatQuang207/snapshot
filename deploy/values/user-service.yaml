@@ -1,7 +1,7 @@
 # user-service settings for the shared chart. CI edits only image.tag.
 image:
   repository: 668302078083.dkr.ecr.ap-southeast-1.amazonaws.com/user-service
-  tag: "bootstrap"
+  tag: "3506e0b3b739"
 secretEnv:
   remoteKey: snapshot/user-service/db
   targetSecretName: user-service-db
