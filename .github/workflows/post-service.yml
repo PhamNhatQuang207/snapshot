@@ -83,16 +83,22 @@ jobs:
       - name: Bump image tag in Git (Argo CD deploys it)
         run: |
           tag="${GITHUB_SHA::12}"
-          # Start from the latest main, not from this run's commit: an earlier release may have
-          # bumped the same line meanwhile, and rebasing onto that would conflict.
-          git fetch origin main
-          git reset --hard origin/main
-          yq -i ".image.tag = \"$tag\"" "deploy/values/$SERVICE.yaml"
-          if git diff --quiet; then
-            echo "tag already $tag, nothing to commit"
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "deploy($SERVICE): $tag"
-          git push origin HEAD:main
+          # Retry if another workflow bumped main concurrently while we were releasing.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            yq -i ".image.tag = \"$tag\"" "deploy/values/$SERVICE.yaml"
+            if git diff --quiet; then
+              echo "tag already $tag, nothing to commit"
+              exit 0
+            fi
+            git commit -am "deploy($SERVICE): $tag"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push conflict on attempt $attempt, retrying..."
+            sleep 2
+          done
+          exit 1

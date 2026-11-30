@@ -94,6 +94,66 @@ resource "aws_lb_listener_rule" "post_service" {
   }
 }
 
+resource "aws_lb_target_group" "user_service" {
+  name                 = "${var.name}-user-service"
+  target_type          = "ip"
+  port                 = 8080
+  protocol             = "HTTP"
+  vpc_id               = module.vpc.vpc_id
+  deregistration_delay = 15
+
+  health_check {
+    path    = "/readyz"
+    matcher = "200"
+  }
+}
+
+resource "aws_lb_listener_rule" "user_service" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 20
+
+  condition {
+    path_pattern {
+      values = ["/api/users", "/api/users/*"]
+    }
+  }
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.user_service.arn
+  }
+}
+
+resource "aws_lb_target_group" "feed_service" {
+  name                 = "${var.name}-feed-service"
+  target_type          = "ip"
+  port                 = 8080
+  protocol             = "HTTP"
+  vpc_id               = module.vpc.vpc_id
+  deregistration_delay = 15
+
+  health_check {
+    path    = "/readyz"
+    matcher = "200"
+  }
+}
+
+resource "aws_lb_listener_rule" "feed_service" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 30
+
+  condition {
+    path_pattern {
+      values = ["/api/feed", "/api/feed/*"]
+    }
+  }
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.feed_service.arn
+  }
+}
+
 # --- S3 web bucket -------------------------------------------------------------
 
 resource "aws_s3_bucket" "web" {

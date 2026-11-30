@@ -5,3 +5,7 @@ image:
 secretEnv:
   remoteKey: snapshot/post-service/db
   targetSecretName: post-service-db
+grpc:
+  enabled: true
+  port: 9090
+  probe: true

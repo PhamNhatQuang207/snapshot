@@ -5,6 +5,15 @@ image:
 containerPort: 8080
 replicas: 2
 
+# Plain-text environment variables injected into the container.
+env: {}
+
+# Internal gRPC server + Headless Service for client-side round_robin balancing.
+grpc:
+  enabled: false
+  port: 9090
+  probe: false
+
 # ARN of the Terraform-owned ALB target group. Injected by the Argo CD Application (from Terraform);
 # empty means "not behind the ALB" and no TargetGroupBinding is rendered.
 targetGroupARN: ""

@@ -29,14 +29,43 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.containerPort }}
+            {{- if .Values.grpc.enabled }}
+            - name: grpc
+              containerPort: {{ .Values.grpc.port }}
+            {{- end }}
           env:
             - name: PORT
               value: {{ .Values.containerPort | quote }}
+            {{- if .Values.grpc.enabled }}
+            - name: GRPC_PORT
+              value: {{ .Values.grpc.port | quote }}
+            {{- end }}
+            {{- range $k := keys .Values.env | sortAlpha }}
+            - name: {{ $k }}
+              value: {{ index $.Values.env $k | quote }}
+            {{- end }}
           {{- if .Values.secretEnv.targetSecretName }}
           envFrom:
             - secretRef:
                 name: {{ .Values.secretEnv.targetSecretName }}
           {{- end }}
+          {{- if and .Values.grpc.enabled .Values.grpc.probe }}
+          livenessProbe:
+            grpc:
+              port: {{ .Values.grpc.port }}
+            periodSeconds: 10
+          lifecycle:
+            # Keep serving for 10s after the pod is marked for deletion, so the ALB finishes
+            # deregistering it before the app stops accepting connections (built-in sleep:
+            # the distroless image has no sleep binary). 10s + 20s app shutdown < 30s grace period.
+            preStop:
+              sleep: { seconds: 10 }
+          readinessProbe:
+            grpc:
+              port: {{ .Values.grpc.port }}
+              service: readiness
+            periodSeconds: 5
+          {{- else }}
           livenessProbe:
             httpGet: { path: {{ .Values.probes.liveness }}, port: http }
             periodSeconds: 10
@@ -49,6 +78,7 @@ spec:
           readinessProbe:
             httpGet: { path: {{ .Values.probes.readiness }}, port: http }
             periodSeconds: 5
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:

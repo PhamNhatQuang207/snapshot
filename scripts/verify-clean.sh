@@ -24,6 +24,8 @@ check "NAT gateways" aws ec2 describe-nat-gateways --filter Name=state,Values=av
 check "Elastic IPs" aws ec2 describe-addresses --query 'Addresses[].PublicIp' --output text
 check "Load balancers" aws elbv2 describe-load-balancers --query "LoadBalancers[?starts_with(LoadBalancerName, 'snapshot')].LoadBalancerName" --output text
 check "RDS instances" aws rds describe-db-instances --query "DBInstances[?starts_with(DBInstanceIdentifier, 'snapshot')].DBInstanceIdentifier" --output text
+check "ElastiCache replication groups" aws elasticache describe-replication-groups --query "ReplicationGroups[?starts_with(ReplicationGroupId, 'snapshot')].ReplicationGroupId" --output text
+check "ElastiCache cache clusters" aws elasticache describe-cache-clusters --query "CacheClusters[?starts_with(CacheClusterId, 'snapshot')].CacheClusterId" --output text
 check "EC2 instances" aws ec2 describe-instances --filters Name=tag:project,Values=snapshot Name=instance-state-name,Values=running,pending --query 'Reservations[].Instances[].InstanceId' --output text
 # Detached disks keep billing; Kubernetes volumes are a classic orphan after a cluster is deleted.
 check "Unattached EBS volumes" aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[].VolumeId' --output text

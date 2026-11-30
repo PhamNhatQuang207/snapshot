@@ -69,3 +69,69 @@ resource "aws_secretsmanager_secret_version" "post_service_db" {
     DATABASE_URL = "postgres://app:${random_password.db.result}@${aws_db_instance.db.address}:5432/${aws_db_instance.db.db_name}?sslmode=require"
   })
 }
+
+# user-service shares the same RDS Postgres instance with its own "users" schema.
+resource "aws_secretsmanager_secret" "user_service_db" {
+  name                    = "${var.name}/user-service/db"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "user_service_db" {
+  secret_id = aws_secretsmanager_secret.user_service_db.id
+  secret_string = jsonencode({
+    DATABASE_URL = "postgres://app:${random_password.db.result}@${aws_db_instance.db.address}:5432/${aws_db_instance.db.db_name}?sslmode=require"
+  })
+}
+
+# --- Redis (ElastiCache) ------------------------------------------------------
+
+resource "aws_elasticache_subnet_group" "redis" {
+  name       = var.name
+  subnet_ids = module.vpc.private_subnets
+}
+
+resource "aws_security_group" "redis" {
+  name        = "${var.name}-redis"
+  description = "Redis, reachable only from EKS nodes"
+  vpc_id      = module.vpc.vpc_id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "redis_from_nodes" {
+  security_group_id            = aws_security_group.redis.id
+  referenced_security_group_id = module.eks.node_security_group_id
+  ip_protocol                  = "tcp"
+  from_port                    = 6379
+  to_port                      = 6379
+}
+
+resource "aws_elasticache_replication_group" "redis" {
+  replication_group_id       = var.name
+  description                = "Snapshot feed cache"
+  engine                     = "redis"
+  engine_version             = "7.1"
+  parameter_group_name       = "default.redis7"
+  node_type                  = "cache.t3.micro" # free-tier eligible
+  num_cache_clusters         = 1
+  port                       = 6379
+  subnet_group_name          = aws_elasticache_subnet_group.redis.name
+  security_group_ids         = [aws_security_group.redis.id]
+  transit_encryption_enabled = true
+  at_rest_encryption_enabled = true
+  automatic_failover_enabled = false
+  multi_az_enabled           = false
+  snapshot_retention_limit   = 0
+  apply_immediately          = true
+}
+
+resource "aws_secretsmanager_secret" "feed_service_redis" {
+  name                    = "${var.name}/feed-service/redis"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "feed_service_redis" {
+  secret_id = aws_secretsmanager_secret.feed_service_redis.id
+  secret_string = jsonencode({
+    REDIS_ADDR = "${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379"
+    REDIS_TLS  = "true"
+  })
+}

@@ -163,6 +163,40 @@ resource "helm_release" "argocd_apps" {
           managedNamespaceMetadata = { labels = { "elbv2.k8s.aws/pod-readiness-gate-inject" = "enabled" } }
         })
       })
+
+      user-service = merge(local.argocd_app_defaults, {
+        source = {
+          repoURL        = var.github_repo_url
+          targetRevision = "main"
+          path           = "deploy/charts/service"
+          helm = {
+            releaseName = "user-service"
+            valueFiles  = ["../../values/user-service.yaml"]
+            parameters  = [{ name = "targetGroupARN", value = aws_lb_target_group.user_service.arn }]
+          }
+        }
+        destination = { server = "https://kubernetes.default.svc", namespace = "snapshot" }
+        syncPolicy = merge(local.argocd_app_defaults.syncPolicy, {
+          managedNamespaceMetadata = { labels = { "elbv2.k8s.aws/pod-readiness-gate-inject" = "enabled" } }
+        })
+      })
+
+      feed-service = merge(local.argocd_app_defaults, {
+        source = {
+          repoURL        = var.github_repo_url
+          targetRevision = "main"
+          path           = "deploy/charts/service"
+          helm = {
+            releaseName = "feed-service"
+            valueFiles  = ["../../values/feed-service.yaml"]
+            parameters  = [{ name = "targetGroupARN", value = aws_lb_target_group.feed_service.arn }]
+          }
+        }
+        destination = { server = "https://kubernetes.default.svc", namespace = "snapshot" }
+        syncPolicy = merge(local.argocd_app_defaults.syncPolicy, {
+          managedNamespaceMetadata = { labels = { "elbv2.k8s.aws/pod-readiness-gate-inject" = "enabled" } }
+        })
+      })
     }
   })]
 

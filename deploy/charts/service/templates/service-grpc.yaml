@@ -1,0 +1,19 @@
+{{- if .Values.grpc.enabled }}
+# Headless Service (clusterIP: None): CoreDNS returns every pod IP so gRPC clients using
+# dns:/// + round_robin balance across all pods instead of sticking to one TCP connection.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-grpc
+  labels:
+    app.kubernetes.io/name: {{ .Release.Name }}
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: {{ .Release.Name }}
+  ports:
+    - name: grpc
+      port: {{ .Values.grpc.port }}
+      targetPort: grpc
+      appProtocol: grpc
+{{- end }}

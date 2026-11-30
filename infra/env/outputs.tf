@@ -26,6 +26,10 @@ output "rds_endpoint" {
   value = aws_db_instance.db.address
 }
 
+output "redis_endpoint" {
+  value = aws_elasticache_replication_group.redis.primary_endpoint_address
+}
+
 output "cloudfront_domain" {
   value = aws_cloudfront_distribution.this.domain_name
 }
@@ -40,4 +44,12 @@ output "web_bucket" {
 
 output "post_service_target_group_arn" {
   value = aws_lb_target_group.post_service.arn
+}
+
+output "user_service_target_group_arn" {
+  value = aws_lb_target_group.user_service.arn
+}
+
+output "feed_service_target_group_arn" {
+  value = aws_lb_target_group.feed_service.arn
 }

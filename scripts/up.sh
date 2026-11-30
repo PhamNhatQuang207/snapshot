@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 start=$SECONDS
 region=ap-southeast-1
 
-echo "==> 1/6 terraform apply (network, EKS, RDS, add-ons, ALB, CloudFront, Argo CD) ~20 min"
+echo "==> 1/6 terraform apply (network, EKS, RDS, ElastiCache Redis, add-ons, ALB, CloudFront, Argo CD) ~20 min"
 terraform -chdir=infra/env init -input=false >/dev/null
 terraform -chdir=infra/env apply -auto-approve -input=false
 domain="$(terraform -chdir=infra/env output -raw cloudfront_domain)"
@@ -19,17 +19,25 @@ kubeconfig="${KUBECONFIG:-$HOME/.kube/config}"
 kubeconfig="${kubeconfig%%:*}"
 U="$user" B="$(command -v aws)" yq -i '(.users[] | select(.name == strenv(U)) | .user.exec.command) = strenv(B)' "$kubeconfig"
 
-echo "==> 3/6 waiting for Argo CD to deploy post-service (max 10 min)"
-kubectl -n argocd wait application/post-service --for=jsonpath='{.status.health.status}'=Healthy --timeout=10m >/dev/null
+echo "==> 3/6 waiting for Argo CD to deploy services (max 10 min)"
+for app in post-service user-service feed-service; do
+  kubectl -n argocd wait "application/$app" --for=jsonpath='{.status.health.status}'=Healthy --timeout=10m >/dev/null
+done
 
 echo "==> 4/6 waiting for the API through CloudFront"
 api_up=0
 for _ in $(seq 1 60); do
-  if [ "$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/posts")" = 200 ]; then api_up=1; break; fi
+  posts_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/posts")"
+  users_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/users")"
+  feed_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/feed?user_id=probe")"
+  if [ "$posts_code" = 200 ] && [ "$users_code" = 200 ] && [ "$feed_code" = 200 ]; then
+    api_up=1
+    break
+  fi
   sleep 5
 done
 if [ "$api_up" -ne 1 ]; then
-  echo "API not answering at https://$domain/api/posts after 5 min; check: kubectl -n snapshot get pods" >&2
+  echo "API not answering at https://$domain/api/* after 5 min; check: kubectl -n snapshot get pods" >&2
   exit 1
 fi
 

@@ -1,0 +1,10 @@
+# feed-service settings for the shared chart. CI edits only image.tag.
+image:
+  repository: 668302078083.dkr.ecr.ap-southeast-1.amazonaws.com/feed-service
+  tag: "bootstrap"
+secretEnv:
+  remoteKey: snapshot/feed-service/redis
+  targetSecretName: feed-service-redis
+env:
+  USER_GRPC_ADDR: "dns:///user-service-grpc.snapshot.svc.cluster.local:9090"
+  POST_GRPC_ADDR: "dns:///post-service-grpc.snapshot.svc.cluster.local:9090"
