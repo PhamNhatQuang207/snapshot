@@ -51,9 +51,9 @@ resource "helm_release" "lb_controller" {
     vpcId  = module.vpc.vpc_id
   })]
 
-  # Role must exist before the pods start, and on destroy the release goes first,
-  # while the cluster and nodes are still there to uninstall it from.
-  depends_on = [module.eks, module.lb_controller_pod_identity]
+  # Role and VPC (NAT/IGW) must exist before pods start, and on destroy the NAT stays up
+  # until controllers and argocd_apps finish clearing AWS finalizers (TargetGroupBinding, ExternalSecret).
+  depends_on = [module.eks, module.vpc, module.lb_controller_pod_identity]
 }
 
 # --- External Secrets ---------------------------------------------------------
@@ -85,6 +85,8 @@ resource "helm_release" "external_secrets" {
   version          = "2.14.0"
   namespace        = "external-secrets"
   create_namespace = true
+  timeout          = 600 # ghcr.io image pulls on fresh nodes can take >5m
+  cleanup_on_fail  = true
 
   values = [yamlencode({
     serviceAccount = { name = "external-secrets" }

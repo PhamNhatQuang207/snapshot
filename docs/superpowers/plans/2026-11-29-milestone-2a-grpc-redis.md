@@ -70,7 +70,7 @@
   - Update `frontend/` minimally to create/switch users, follow/unfollow, post with `author_id`, and view Home Feed; run `npm test`.
   - Verify full local end-to-end flow: create 2 users -> follow -> create post -> verify post appears in follower's feed via gRPC + Redis.
 
-- [ ] **Task 7: AWS deployment (ElastiCache Redis + EKS Headless Service + CI/CD + learning note)**
+- [x] **Task 7: AWS deployment (ElastiCache Redis + EKS Headless Service + CI/CD + learning note)**
   - Update `infra/bootstrap` (ECR repos for `user-service` and `feed-service`) and `infra/env` (ElastiCache Redis, ALB path routing for `/api/users*` and `/api/feed*`, Secrets Manager / Argo CD apps).
   - Update `deploy/charts/service` to support dual-port (`8080` HTTP + `9090` gRPC), Headless Service (`clusterIP: None`) for gRPC `round_robin`, and native Kubernetes `grpc` probes.
   - Add GitHub Actions workflows for `user-service` and `feed-service`.
