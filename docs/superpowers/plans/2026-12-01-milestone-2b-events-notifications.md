@@ -249,7 +249,7 @@ type SNSAPI interface {
 func NewSNSPublisher(client SNSAPI, topicARN string) PublishFunc
 ```
 
-- [ ] **Step 1:** Write these tests:
+- [x] **Step 1:** Write these tests:
 
 | Test | Must assert |
 |---|---|
@@ -259,11 +259,11 @@ func NewSNSPublisher(client SNSAPI, topicARN string) PublishFunc
 | `TestRelay_LogsEventIDAndType` | With a JSON logger, the success and failure logs both contain `event_id` and `event_type` |
 | `TestSNSPublisher_SendsPayloadAndType` | `TopicArn` and `Message` exactly match the inputs. `MessageAttributes["event_type"]` has `DataType` `String` and the event type as `StringValue`. A client error is returned. |
 
-- [ ] **Step 2:** Run `go test ./internal/posts/ -run 'Relay|SNS'`. Expected: FAIL (`NewRelay` and `NewSNSPublisher` are undefined).
-- [ ] **Step 3:** Implement both. After a sent row, call `SendNext` again immediately. After an empty result or any error, wait for `poll`, stopping early if cancelled. Wrap `publish` so each result is logged with the event's ID and type.
-- [ ] **Step 4:** Run the Step 2 command again. Expected: PASS.
-- [ ] **Step 5:** In `main.go`, require `EVENTS_TOPIC_ARN` and `AWS_REGION`, with errors in the existing `X is required` style. Run the relay (`poll` = 1 s) and `RunWithGRPC` in one errgroup, and pass both its context. In Compose, give post-service the local AWS values and topic ARN, and make it depend on `aws-setup`.
-- [ ] **Step 6:** Prove it locally. Make sure nothing is already using host port 8080. feed-service does not read the queue yet, so the message stays there:
+- [x] **Step 2:** Run `go test ./internal/posts/ -run 'Relay|SNS'`. Expected: FAIL (`NewRelay` and `NewSNSPublisher` are undefined).
+- [x] **Step 3:** Implement both. After a sent row, call `SendNext` again immediately. After an empty result or any error, wait for `poll`, stopping early if cancelled. Wrap `publish` so each result is logged with the event's ID and type.
+- [x] **Step 4:** Run the Step 2 command again. Expected: PASS.
+- [x] **Step 5:** In `main.go`, require `EVENTS_TOPIC_ARN` and `AWS_REGION`, with errors in the existing `X is required` style. Run the relay (`poll` = 1 s) and `RunWithGRPC` in one errgroup, and pass both its context. In Compose, give post-service the local AWS values and topic ARN, and make it depend on `aws-setup`.
+- [x] **Step 6:** Prove it locally. Make sure nothing is already using host port 8080. feed-service does not read the queue yet, so the message stays there:
 
 ```bash
 docker compose up -d --build post-service
@@ -277,7 +277,7 @@ docker compose run --rm --no-deps -e EVENTS_TOPIC_ARN= post-service; echo "exit=
 
 Expected: the queue has the exact event JSON from §5. The last command logs `EVENTS_TOPIC_ARN is required` and exits with code 1.
 
-- [ ] **Step 7:** Run `go vet ./... && go test ./...`. Expected: PASS. Update note 13. Commit: `feat(post-service): publish outbox events to SNS`.
+- [x] **Step 7:** Run `go vet ./... && go test ./...`. Expected: PASS. Update note 13. Commit: `feat(post-service): publish outbox events to SNS`.
 
 ### Task 5: feed-service: handle events safely and remove the old endpoint
 

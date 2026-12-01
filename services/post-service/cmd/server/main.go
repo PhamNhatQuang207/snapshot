@@ -13,6 +13,9 @@ import (
 
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/httpserver"
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/posts"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sns"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 )
 
@@ -29,6 +32,14 @@ func run(logger *slog.Logger) error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+	topicARN := os.Getenv("EVENTS_TOPIC_ARN")
+	if topicARN == "" {
+		return errors.New("EVENTS_TOPIC_ARN is required")
+	}
+	// Pods can't look up their region from instance metadata, so it must be set.
+	if os.Getenv("AWS_REGION") == "" {
+		return errors.New("AWS_REGION is required")
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -40,6 +51,12 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+
+	// Credentials come from Pod Identity on AWS and from dummy values locally.
+	awsCfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return err
+	}
 
 	store, err := posts.NewPostgresStore(ctx, databaseURL)
 	if err != nil {
@@ -62,8 +79,17 @@ func run(logger *slog.Logger) error {
 	grpcSrv := grpc.NewServer()
 	posts.RegisterGRPC(grpcSrv, store, logger)
 
-	logger.Info("post-service listening", "http_port", port, "grpc_port", grpcPort, "pid", os.Getpid())
-	if err := httpserver.RunWithGRPC(ctx, srv, grpcSrv, ":"+grpcPort, 20*time.Second); err != nil {
+	relay := posts.NewRelay(store, posts.NewSNSPublisher(sns.NewFromConfig(awsCfg), topicARN), time.Second, logger)
+
+	logger.Info("post-service listening", "http_port", port, "grpc_port", grpcPort, "topic_arn", topicARN, "pid", os.Getpid())
+	// If either part fails, the group stops the other and the process exits, so Kubernetes restarts
+	// it. Wait returns only after both have stopped, so the store is still open while they finish.
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return relay.Run(gctx) })
+	g.Go(func() error {
+		return httpserver.RunWithGRPC(gctx, srv, grpcSrv, ":"+grpcPort, 20*time.Second)
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	logger.Info("post-service shut down cleanly")

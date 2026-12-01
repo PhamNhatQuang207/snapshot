@@ -75,11 +75,19 @@ services:
       DATABASE_URL: postgres://app:local@postgres:5432/snapshot?sslmode=disable
       PORT: "8080"
       GRPC_PORT: "9090"
+      # Dummy AWS values, written out so the host's credentials are never used.
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      EVENTS_TOPIC_ARN: arn:aws:sns:ap-southeast-1:123456789012:snapshot-events
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      aws-setup:
+        condition: service_completed_successfully
 
   feed-service:
     build:

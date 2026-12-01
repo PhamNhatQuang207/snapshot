@@ -30,6 +30,11 @@
 
 - **Saving (`posts.Create`):** one transaction inserts the post and a row in `posts.outbox`. If either insert fails, neither is saved. Posts without an author get no row.
 - **Sending (`posts.SendNext`):** locks one due row with `FOR UPDATE SKIP LOCKED`, publishes it, then marks it as sent. A second pod **skips** the locked row and takes the next one. If publishing fails, the row moves back 5 seconds so the others can still go.
+- **Background loop (`posts.Relay`):** sends waiting events one after another. When the outbox is empty or a send fails, it waits a second and tries again. SNS or database errors never stop the loop, so the API stays up during an SNS outage.
+- **Publishing (`posts.NewSNSPublisher`):** sends the saved JSON unchanged, plus an `event_type` **message attribute**. SNS filters on that attribute by default, not on the JSON body.
+- **Starting and stopping:** an `errgroup` runs the loop alongside the HTTP and gRPC servers. If one fails, the others stop and the process exits, so Kubernetes restarts it. The database pool closes only after they have all stopped.
+- **Local or AWS:** the code is the same. Locally, `AWS_ENDPOINT_URL` points the SDK to Moto. On AWS it isn't set, so the SDK uses the real service.
+- **Following one event:** logs include `event_id` and `event_type`. In the local test, the event was published about a second after the post was created, and its log ID matched the message in the queue.
 - **Same event on every retry:** the event's ID and JSON are saved once as text. A crash after publishing but before the commit sends it again, and the matching ID lets a consumer recognise the repeat.
 - **Shutdown:** a send that has already started can finish, for up to 10 seconds (5 for the publish itself).
 - **Contract check:** post-service builds its event in a test and compares it with `events/post-created.json`. feed-service's tests will use the same file. Changing it triggers CI.
