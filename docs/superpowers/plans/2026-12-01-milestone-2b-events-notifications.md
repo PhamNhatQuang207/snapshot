@@ -476,9 +476,9 @@ Run `export AWS_PROFILE=quang-son-free-acc AWS_REGION=ap-southeast-1` first. **E
 
 - [x] **Step 1:** Run the full test suite for each changed service, the frontend tests and the Terraform checks. Run `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
 - [x] **Review gate (extra review 1):** Have a fresh reviewer check everything from the branch's starting commit to `HEAD`. Follow the Execution section. Do not push until this is done.
-- [ ] **Step 2:** Check that the account is still on the Free plan and how many credits remain. Look up current regional prices and tell the owner the expected session cost. Run `git fetch origin && git rebase origin/main`, then show the commits to be pushed. **ASK** to push, then push.
-- [ ] **Step 3:** Save the pushed SHA. Wait for every triggered workflow to pass (`gh run list -R PhamNhatQuang207/snapshot --commit <sha>`). Run `git fetch origin && git rebase origin/main`. Check that `deploy/values/{post,feed,user}-service.yaml` all have the SHA's first 12 characters as their image tag (user-service is included because of the invalid-ID fix). **Do not continue until they do.**
-- [ ] **Step 4:** Review the real plan in a private folder outside the repo. Plans contain secrets, so do not print sensitive values or the raw JSON, and always delete the folder afterwards:
+- [x] **Step 2:** Check that the account is still on the Free plan and how many credits remain. Look up current regional prices and tell the owner the expected session cost. Run `git fetch origin && git rebase origin/main`, then show the commits to be pushed. **ASK** to push, then push.
+- [x] **Step 3:** Save the pushed SHA. Wait for every triggered workflow to pass (`gh run list -R PhamNhatQuang207/snapshot --commit <sha>`). Run `git fetch origin && git rebase origin/main`. Check that `deploy/values/{post,feed,user}-service.yaml` all have the SHA's first 12 characters as their image tag (user-service is included because of the invalid-ID fix). **Do not continue until they do.**
+- [x] **Step 4:** Review the real plan in a private folder outside the repo. Plans contain secrets, so do not print sensitive values or the raw JSON, and always delete the folder afterwards:
 
 ```bash
 plan_dir="$(mktemp -d)"
