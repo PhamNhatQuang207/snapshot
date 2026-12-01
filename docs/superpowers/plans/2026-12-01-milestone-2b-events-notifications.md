@@ -376,13 +376,13 @@ func (c *Consumer) Run(ctx context.Context) error
 **Interfaces:**
 - Consumes: the working event flow from Tasks 3–6.
 
-- [ ] **Step 1:** Add the test `publishes as a profile without calling fan-out`. Create a profile, then post with that profile selected. Assert that the status text is exactly `Published` and that no fetched URL contains `/fanout`. Any other unmocked request returns 404.
-- [ ] **Step 2:** Run `cd frontend && npm test -- --run`. Expected: the new test FAILS because the UI still calls fan-out.
-- [ ] **Step 3:** Remove `fanoutPost` and the code that uses it. Always show `Published`. Run the tests and `npm run build`. Expected: PASS.
-- [ ] **Step 4:** In `seed.sh`, remove the fan-out call and collect all five post IDs. Check Bob's feed every 2 s, up to 60 times, until it contains **all five**. If time runs out, print `seed failed: not all posts reached bob's feed within 2 minutes` to stderr and exit with code 1. Failed requests count as attempts and must not end the script early.
-- [ ] **Step 5:** Run `bash -n scripts/seed.sh && shellcheck scripts/seed.sh`. Expected: no output. If the owner chose not to install shellcheck, skip that command and say so.
-- [ ] **Step 6:** Start the full stack and `npm run dev`. The seed script needs one base URL, and the Vite proxy provides it. **Ask before clearing local data:** Compose has no named volumes, so `docker compose down -v && docker compose up -d --build` removes only this project's demo data. Then run `scripts/seed.sh http://localhost:5173`. Expected: it succeeds. A second run without clearing the data should fail because `alice` already exists.
-- [ ] **Step 7:** Prove each case below and save the key output for note 13. Use Alice as the author and check Bob's feed:
+- [x] **Step 1:** Add the test `publishes as a profile without calling fan-out`. Create a profile, then post with that profile selected. Assert that the status text is exactly `Published` and that no fetched URL contains `/fanout`. Any other unmocked request returns 404.
+- [x] **Step 2:** Run `cd frontend && npm test -- --run`. Expected: the new test FAILS because the UI still calls fan-out.
+- [x] **Step 3:** Remove `fanoutPost` and the code that uses it. Always show `Published`. Run the tests and `npm run build`. Expected: PASS.
+- [x] **Step 4:** In `seed.sh`, remove the fan-out call and collect all five post IDs. Check Bob's feed every 2 s, up to 60 times, until it contains **all five**. If time runs out, print `seed failed: not all posts reached bob's feed within 2 minutes` to stderr and exit with code 1. Failed requests count as attempts and must not end the script early.
+- [x] **Step 5:** Run `bash -n scripts/seed.sh && shellcheck scripts/seed.sh`. Expected: no output. If the owner chose not to install shellcheck, skip that command and say so.
+- [x] **Step 6:** Start the full stack and `npm run dev`. The seed script needs one base URL, and the Vite proxy provides it. **Ask before clearing local data:** Compose has no named volumes, so `docker compose down -v && docker compose up -d --build` removes only this project's demo data. Then run `scripts/seed.sh http://localhost:5173`. Expected: it succeeds. A second run without clearing the data should fail because `alice` already exists.
+- [x] **Step 7:** Prove each case below and save the key output for note 13. Use Alice as the author and check Bob's feed:
 
 | Case | Steps | Expected |
 |---|---|---|
@@ -392,7 +392,7 @@ func (c *Consumer) Run(ctx context.Context) error
 | Consumer down | Stop feed-service, post, and check that the queue has 1 visible message. Start feed-service. | The post reaches Bob's feed and the queue empties |
 | Bad author | Post as `not-a-real-id` and wait about 3 minutes | `snapshot-feed-dlq` has that event |
 
-- [ ] **Step 8:** Update note 13 with the results. Commit: `feat: switch feed updates from browser calls to events`.
+- [x] **Step 8:** Update note 13 with the results. Commit: `feat: switch feed updates from browser calls to events`.
 
 ### Task 8: AWS messaging and Pod Identity for the first half
 
@@ -477,7 +477,7 @@ Run `export AWS_PROFILE=quang-son-free-acc AWS_REGION=ap-southeast-1` first. **E
 - [ ] **Step 1:** Run the full test suite for each changed service, the frontend tests and the Terraform checks. Run `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
 - [ ] **Review gate (extra review 1):** Have a fresh reviewer check everything from the branch's starting commit to `HEAD`. Follow the Execution section. Do not push until this is done.
 - [ ] **Step 2:** Check that the account is still on the Free plan and how many credits remain. Look up current regional prices and tell the owner the expected session cost. Run `git fetch origin && git rebase origin/main`, then show the commits to be pushed. **ASK** to push, then push.
-- [ ] **Step 3:** Save the pushed SHA. Wait for every triggered workflow to pass (`gh run list -R PhamNhatQuang207/snapshot --commit <sha>`). Run `git fetch origin && git rebase origin/main`. Check that `deploy/values/{post,feed}-service.yaml` both have the SHA's first 12 characters as their image tag. **Do not continue until they do.**
+- [ ] **Step 3:** Save the pushed SHA. Wait for every triggered workflow to pass (`gh run list -R PhamNhatQuang207/snapshot --commit <sha>`). Run `git fetch origin && git rebase origin/main`. Check that `deploy/values/{post,feed,user}-service.yaml` all have the SHA's first 12 characters as their image tag (user-service is included because of the invalid-ID fix). **Do not continue until they do.**
 - [ ] **Step 4:** Review the real plan in a private folder outside the repo. Plans contain secrets, so do not print sensitive values or the raw JSON, and always delete the folder afterwards:
 
 ```bash

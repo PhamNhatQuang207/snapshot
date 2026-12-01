@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import {
   createPost,
   createUser,
-  fanoutPost,
   followUser,
   getFeed,
   listFollowers,
@@ -349,21 +348,13 @@ export default function App() {
     setPublishedNote(null)
     try {
       const post = await createPost(caption, currentUserId || undefined)
-      let note = 'Published'
-      if (currentUserId) {
-        const { fanned_out_to } = await fanoutPost(currentUserId, post.id)
-        note =
-          fanned_out_to === 1
-            ? 'Published to 1 follower'
-            : `Published to ${fanned_out_to} followers`
-      }
       setPosts((prev) => [post, ...prev])
       setActiveSlide(0)
       if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
         streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
       }
       setCaption('')
-      setPublishedNote(note)
+      setPublishedNote('Published')
       if (tab === 'home' && currentUserId) {
         await loadHomeFeed(currentUserId)
       }

@@ -150,3 +150,29 @@ test('allows quick-following a post author directly from the vertical action rai
 
   expect(await screen.findByRole('button', { name: 'Unfollow @alice' })).toBeInTheDocument()
 })
+
+test('publishes as a profile without calling fan-out', async () => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/posts' && init?.method === 'POST') {
+      return jsonResponse(201, { id: 'p-1', author_id: 'u-alice', caption: 'hello', created_at: now })
+    }
+    if (url === '/api/posts') return jsonResponse(200, { posts: [] })
+    if (url === '/api/users' && init?.method === 'POST') {
+      return jsonResponse(201, { id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now })
+    }
+    if (url === '/api/users') return jsonResponse(200, { users: [] })
+    if (url.endsWith('/followers')) return jsonResponse(200, { follower_ids: [] })
+    return jsonResponse(404, { error: 'not found' })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<App />)
+
+  await userEvent.type(screen.getByLabelText('Username'), 'alice')
+  await userEvent.click(screen.getByRole('button', { name: 'Create profile' }))
+  await screen.findByText('Posting as @alice')
+  await userEvent.type(screen.getByLabelText('Caption'), 'hello')
+  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+  expect((await screen.findByRole('status')).textContent).toBe('Published')
+  expect(fetchMock.mock.calls.filter(([url]) => url.includes('/fanout'))).toEqual([])
+})

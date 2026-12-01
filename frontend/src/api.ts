@@ -73,15 +73,6 @@ export async function createPost(caption: string, authorId?: string): Promise<Po
   })
 }
 
-// Temporary Milestone 2A fan-out trigger; Milestone 2B replaces this with an SNS/SQS consumer.
-export async function fanoutPost(authorId: string, postId: string): Promise<{ fanned_out_to: number }> {
-  return request<{ fanned_out_to: number }>('/api/feed/fanout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ author_id: authorId, post_id: postId }),
-  })
-}
-
 export async function getFeed(userId: string): Promise<Post[]> {
   const { posts } = await request<{ posts: Post[] }>(
     `/api/feed?user_id=${encodeURIComponent(userId)}`,

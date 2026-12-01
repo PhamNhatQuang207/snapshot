@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Create demo users, follow relation, posts, and fanout entries so a fresh environment
-# populates both Explore and Home Feed (data is wiped on every `make down`).
+# Create demo users, a follow and posts, then wait for the posts to reach the follower's feed
+# through SNS and SQS (data is wiped on every `make down`).
 # Usage: scripts/seed.sh https://dxxxx.cloudfront.net
 set -euo pipefail
 
@@ -30,6 +30,7 @@ captions=(
   "Hello from EKS in Singapore"
 )
 
+post_ids=()
 for caption in "${captions[@]}"; do
   resp="$(curl -sS -w '\n%{http_code}' -X POST "$base/api/posts" \
     -H 'content-type: application/json' \
@@ -41,12 +42,22 @@ for caption in "${captions[@]}"; do
     exit 1
   fi
   post_id="$(jq -er '.id' <<<"$body")"
-  fanout_code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/feed/fanout" \
-    -H 'content-type: application/json' \
-    -d "$(jq -n --arg a "$alice_id" --arg p "$post_id" '{author_id: $a, post_id: $p}')")"
-  if [ "$fanout_code" != 200 ]; then
-    echo "seed fanout failed for post $post_id -> HTTP $fanout_code" >&2
-    exit 1
-  fi
+  post_ids+=("$post_id")
 done
+
+# Feeds update in the background, so wait for all the posts. A failed request counts as one try.
+feed_ready=0
+for _ in $(seq 1 60); do
+  feed="$(curl -fsS --max-time 10 "$base/api/feed?user_id=$bob_id" 2>/dev/null || true)"
+  # True only if every seeded post ID is in the feed.
+  if jq -e '($ARGS.positional - [.posts[].id]) == []' --args "${post_ids[@]}" <<<"$feed" >/dev/null 2>&1; then
+    feed_ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$feed_ready" -ne 1 ]; then
+  echo "seed failed: not all posts reached bob's feed within 2 minutes" >&2
+  exit 1
+fi
 echo "seeded 2 users (bob follows alice) and ${#captions[@]} posts"

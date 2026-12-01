@@ -68,6 +68,21 @@ cd services/post-service && \
 | After 5 failed tries, a message moves to the DLQ | Real timing, such as how quickly SNS filter changes take effect |
 | DynamoDB rejects a duplicate conditional write and can return newest first | AWS limits, outages and costs |
 
+### First-half results on the local stack (2026-12-01)
+
+| Test | Result |
+|---|---|
+| Post from a real browser | One `POST /api/posts` request and no fan-out request. The page showed "Published", and the post reached Bob's feed. |
+| Seed script | All 5 posts reached Bob's feed in about 2 seconds |
+| Old `POST /api/feed/fanout` endpoint | `404` |
+| SNS down, then post-service restarted | Posting still returned `201`, both services stayed ready, and the outbox kept 1 unsent row. Once Moto was back and set up again, the post reached the feed and no unsent rows were left. |
+| feed-service down | The message waited in the queue. After feed-service restarted, the post reached the feed in about 2 seconds. |
+| Post from `not-a-real-id` | Failed exactly 5 times in just under 3 minutes, then moved to the DLQ |
+
+**A stopped consumer can still receive a message.** Our first test posted right after feed-service stopped, and the message was **in flight** instead of visible. Our best explanation is that Moto kept the old long poll open for up to 20 seconds, so it received the message and hid it for 30 seconds. When we waited 25 seconds before posting, the message stayed visible, which fits that explanation. The first post still reached the feed once its timeout ended. A lost connection or crash can also leave a message received but not handled, using up one of its 5 tries.
+
+**The bad-author test also found a bug.** user-service returned an internal error instead of saying the ID was invalid. Postgres reports this error while rows are being read (`rows.Err()`), but the code only checked for it when the query started. The fake database in the tests hid the problem, so the new test uses real Postgres.
+
 ## Interview talking points
 
 - "How do you test AWS code locally?" — First, I check that the simulator supports the exact behaviour we rely on, using the same SDK as the services. I test the application flow against it, then test IAM and networking on real AWS.
@@ -79,6 +94,8 @@ cd services/post-service && \
 - "SQS can deliver a message twice. How do you handle that?" — I make the work idempotent, so doing it again has the same result. Here, adding the same post ID to a sorted set changes nothing, so feeds don't need a separate list of handled messages.
 
 - "How do you choose a visibility timeout?" — It has to be longer than the slowest normal handling time, including any wait in a batch. If it's too short, two workers handle the same message. If it's too long, retries after a crash are slow.
+
+- "When is a message in a DLQ safe to retry?" — Only after fixing what made it fail. If a service was down, moving the message back works once the service recovers. If the message itself is bad, it will fail again.
 
 ## How to tear down
 
