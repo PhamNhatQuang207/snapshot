@@ -1,6 +1,6 @@
 # notification-service settings for the shared chart. CI edits only image.tag.
 image:
   repository: 668302078083.dkr.ecr.ap-southeast-1.amazonaws.com/notification-service
-  tag: "0641eafcbf95"
+  tag: "aa6f3fe36052"
 env:
   USER_GRPC_ADDR: "dns:///user-service-grpc.snapshot.svc.cluster.local:9090"
