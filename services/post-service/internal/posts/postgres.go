@@ -3,9 +3,12 @@ package posts
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,14 +42,36 @@ func (s *PostgresStore) Close() { s.pool.Close() }
 
 func (s *PostgresStore) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
 
+// Create saves the post. If it has an author, it also saves a post.created event in the same
+// transaction, so a crash can't leave a post that is never announced. A post without an
+// author has no followers to tell.
 func (s *PostgresStore) Create(ctx context.Context, authorID, caption string) (Post, error) {
 	var p Post
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO posts.posts (author_id, caption) VALUES ($1, $2) RETURNING id::text, author_id, caption, created_at`,
-		authorID, caption,
-	).Scan(&p.ID, &p.AuthorID, &p.Caption, &p.CreatedAt)
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx,
+			`INSERT INTO posts.posts (author_id, caption) VALUES ($1, $2) RETURNING id::text, author_id, caption, created_at`,
+			authorID, caption,
+		).Scan(&p.ID, &p.AuthorID, &p.Caption, &p.CreatedAt); err != nil {
+			return fmt.Errorf("insert post: %w", err)
+		}
+		if authorID == "" {
+			return nil
+		}
+		event := NewPostCreated(uuid.NewString(), p)
+		payload, err := json.Marshal(event)
+		if err != nil {
+			return fmt.Errorf("encode event: %w", err)
+		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO posts.outbox (id, event_type, payload) VALUES ($1, $2, $3)`,
+			event.ID, event.Type, string(payload),
+		); err != nil {
+			return fmt.Errorf("insert outbox event: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return Post{}, fmt.Errorf("insert post: %w", err)
+		return Post{}, err
 	}
 	return p, nil
 }

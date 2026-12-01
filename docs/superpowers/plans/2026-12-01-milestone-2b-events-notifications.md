@@ -170,14 +170,14 @@ type PublishFunc func(ctx context.Context, m OutboxMessage) error
 func (s *PostgresStore) SendNext(ctx context.Context, publish PublishFunc) (found bool, err error)
 ```
 
-- [ ] **Step 1:** Create the example. The time deliberately has fewer than six decimal places:
+- [x] **Step 1:** Create the example. The time deliberately has fewer than six decimal places:
 
 ```json
 {"id":"6f1c9a52-3b0e-4d57-9a3c-0d9f5b1f7a10","type":"post.created","occurred_at":"2026-12-01T08:30:00.12345Z","data":{"post_id":"0b8f7c1e-52a4-4d0e-8f55-3f1f3f0f9a01","author_id":"11111111-1111-1111-1111-111111111111"}}
 ```
 
-- [ ] **Step 2:** Write `TestPostCreated_MatchesExample`. Build the event from those values, with `CreatedAt` in a UTC+7 zone, and marshal it. Decode the result and `../../../../events/post-created.json` into `map[string]any`, and compare them with `reflect.DeepEqual`.
-- [ ] **Step 3:** Write these Postgres tests. They skip like the existing one and start with `TRUNCATE posts.posts, posts.outbox`:
+- [x] **Step 2:** Write `TestPostCreated_MatchesExample`. Build the event from those values, with `CreatedAt` in a UTC+7 zone, and marshal it. Decode the result and `../../../../events/post-created.json` into `map[string]any`, and compare them with `reflect.DeepEqual`.
+- [x] **Step 3:** Write these Postgres tests. They skip like the existing one and start with `TRUNCATE posts.posts, posts.outbox`:
 
 ```go
 func TestPostgresOutbox_CreateIsAtomic(t *testing.T) {
@@ -204,8 +204,8 @@ func TestPostgresOutbox_EmptyReturnsNotFound(t *testing.T) {
 }
 ```
 
-- [ ] **Step 4:** Run `cd services/post-service && go test ./internal/posts/`. Expected: FAIL (`NewPostCreated` and `SendNext` are undefined).
-- [ ] **Step 5:** Add the schema. `payload` is `text` so retries send exactly the same bytes:
+- [x] **Step 4:** Run `cd services/post-service && go test ./internal/posts/`. Expected: FAIL (`NewPostCreated` and `SendNext` are undefined).
+- [x] **Step 5:** Add the schema. `payload` is `text` so retries send exactly the same bytes:
 
 ```sql
 CREATE TABLE IF NOT EXISTS posts.outbox (
@@ -219,12 +219,12 @@ CREATE TABLE IF NOT EXISTS posts.outbox (
 CREATE INDEX IF NOT EXISTS outbox_unsent_idx ON posts.outbox (next_attempt_at, created_at) WHERE sent_at IS NULL;
 ```
 
-- [ ] **Step 6:** Implement the interfaces and change `Create` to use one transaction (`pgx.BeginFunc`) and `uuid.NewString()`. `SendNext` follows these rules:
+- [x] **Step 6:** Implement the interfaces and change `Create` to use one transaction (`pgx.BeginFunc`) and `uuid.NewString()`. `SendNext` follows these rules:
   - Use one transaction per row: select one unsent row with `next_attempt_at <= now()`, ordered by `next_attempt_at, created_at`, using `LIMIT 1 FOR UPDATE SKIP LOCKED`.
   - Run everything under a 10 s limit on `context.WithoutCancel(ctx)`. Within that, limit `publish` to 5 s.
   - If publishing succeeds, set `sent_at`. If it fails, set `next_attempt_at` to 5 s from the current time (`clock_timestamp()`), **commit**, and return `(true, err)`.
-- [ ] **Step 7:** Run `docker compose up -d --wait postgres`, then `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot?sslmode=disable' go test -count=1 -v ./internal/posts/`. Expected: all PASS, 0 SKIP.
-- [ ] **Step 8:** Add `events/post-created.json` to both `paths` lists in the workflow. Update note 13. Commit: `feat(post-service): save post events in a transactional outbox`.
+- [x] **Step 7:** Run `docker compose up -d --wait postgres`, then `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot?sslmode=disable' go test -count=1 -v ./internal/posts/`. Expected: all PASS, 0 SKIP.
+- [x] **Step 8:** Add `events/post-created.json` to both `paths` lists in the workflow. Update note 13. Commit: `feat(post-service): save post events in a transactional outbox`.
 
 ### Task 4: post-service: publish outbox events
 

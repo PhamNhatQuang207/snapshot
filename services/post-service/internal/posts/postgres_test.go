@@ -27,7 +27,7 @@ func TestPostgresStore_CreateListAndMigrateTwice(t *testing.T) {
 			t.Fatalf("migrate run %d: %v", i+1, err)
 		}
 	}
-	if _, err := store.pool.Exec(ctx, "TRUNCATE posts.posts"); err != nil {
+	if _, err := store.pool.Exec(ctx, "TRUNCATE posts.posts, posts.outbox"); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Ping(ctx); err != nil {

@@ -6,11 +6,13 @@
 - **SQS queue:** an inbox. Messages wait there until a consumer handles **and deletes** them.
 - **Visibility timeout:** when a consumer receives a message, SQS hides it for a while. If the consumer doesn't delete it in time, it becomes visible again. This is how retries work.
 - **Dead-letter queue (DLQ):** where a message goes after too many failed tries, so it can be inspected without being retried forever.
+- **Transactional outbox:** saves a "to announce" note in the **same database transaction** as the post. A background loop sends the note later. It's like an out-tray with a courier who keeps trying.
 - **Moto:** an AWS simulator that runs on your machine. We use it for SNS, SQS and DynamoDB, with no AWS account and at no cost.
 
 ## Why big tech uses it
 
 - The service making an announcement doesn't need to know who is listening, or whether they are running right now.
+- A database and SNS can't share one transaction, so saving to one and then calling the other always leaves a gap. This is called the **dual-write problem**. The outbox fixes it by saving the post and its event together.
 - Testing against a simulator is fast and free, and it can't touch real data. Teams still test on real AWS, because a simulator can't prove everything.
 
 ## How it's wired here
@@ -25,6 +27,23 @@
 
 - `local/aws-setup.sh` creates the `snapshot-events` topic, the `snapshot-feed` queue, its DLQ and the subscription. Compose runs it as a one-shot `aws-setup` container. It is safe to rerun, and refuses to run against anything except Moto.
 - **Order matters.** SNS accepts an event even when no queue is subscribed, and that event is then lost. Services that publish wait for `aws-setup` to finish. After a Moto restart, stop the publishers, run `docker compose run --rm aws-setup`, then start them again.
+
+- **Saving (`posts.Create`):** one transaction inserts the post and a row in `posts.outbox`. If either insert fails, neither is saved. Posts without an author get no row.
+- **Sending (`posts.SendNext`):** locks one due row with `FOR UPDATE SKIP LOCKED`, publishes it, then marks it as sent. A second pod **skips** the locked row and takes the next one. If publishing fails, the row moves back 5 seconds so the others can still go.
+- **Same event on every retry:** the event's ID and JSON are saved once as text. A crash after publishing but before the commit sends it again, and the matching ID lets a consumer recognise the repeat.
+- **Shutdown:** a send that has already started can finish, for up to 10 seconds (5 for the publish itself).
+- **Contract check:** post-service builds its event in a test and compares it with `events/post-created.json`. feed-service's tests will use the same file. Changing it triggers CI.
+- **Cleanup:** nothing deletes sent rows because `make down` wipes the database. Production would delete them regularly in small batches, or use partitions and drop old ones.
+
+Run the outbox tests in a separate database, because they empty the posts tables:
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -U app -d snapshot -c 'CREATE DATABASE snapshot_test'   # once
+cd services/post-service && \
+  POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' \
+  go test -count=1 -v ./internal/posts/
+```
 
 | Queue setting | Value | Why |
 |---|---|---|
@@ -43,6 +62,9 @@
 
 - "How do you test AWS code locally?" — First, I check that the simulator supports the exact behaviour we rely on, using the same SDK as the services. I test the application flow against it, then test IAM and networking on real AWS.
 - "What happens if a consumer crashes while handling a message?" — It hasn't deleted the message, so SQS makes it visible again after the visibility timeout. The same message can arrive twice, so handling it again must be safe.
+
+- "How do you save data and publish an event reliably?" — I save both the data and the event to the database in one transaction, then a separate loop publishes the event. It can be sent more than once, but a crash or SNS outage can't lose it before SNS accepts it. Consumers handle repeats.
+- "How do several pods share the outbox?" — They use `FOR UPDATE SKIP LOCKED`. Each pod locks a different row instead of waiting for the others.
 
 ## How to tear down
 
