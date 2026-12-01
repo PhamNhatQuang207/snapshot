@@ -177,9 +177,18 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 func TestDynamoStore_UnitPutDuplicateAndQuery(t *testing.T) {
 	ts := time.Date(2026, 12, 1, 9, 15, 0, 500000000, time.FixedZone("UTC+7", 7*60*60))
 	fake := &fakeDynamo{
-		putErrs: []error{nil, &types.ConditionalCheckFailedException{Message: aws.String("exists")}},
+		putErrs: []error{nil, &types.ConditionalCheckFailedException{Message: aws.String("exists")}, nil},
 		queryOut: &dynamodb.QueryOutput{
 			Items: []map[string]types.AttributeValue{
+				{
+					"user_id":    &types.AttributeValueMemberS{Value: "alice"},
+					"sk":         &types.AttributeValueMemberS{Value: "2026-12-01T02:16:00.000000Z#e2"},
+					"event_id":   &types.AttributeValueMemberS{Value: "e2"},
+					"type":       &types.AttributeValueMemberS{Value: "post.created"},
+					"actor_id":   &types.AttributeValueMemberS{Value: "bob"},
+					"post_id":    &types.AttributeValueMemberS{Value: "p1"},
+					"created_at": &types.AttributeValueMemberS{Value: "2026-12-01T02:16:00.000000Z"},
+				},
 				{
 					"user_id":    &types.AttributeValueMemberS{Value: "alice"},
 					"sk":         &types.AttributeValueMemberS{Value: "2026-12-01T02:15:00.500000Z#e1"},
@@ -200,13 +209,23 @@ func TestDynamoStore_UnitPutDuplicateAndQuery(t *testing.T) {
 	if err := store.Add(context.Background(), "alice", n); err != nil {
 		t.Fatalf("duplicate Add should succeed cleanly, got: %v", err)
 	}
+	nPost := Notification{ID: "e2", Type: "post.created", ActorID: "bob", PostID: "p1", CreatedAt: ts.Add(time.Minute)}
+	if err := store.Add(context.Background(), "alice", nPost); err != nil {
+		t.Fatalf("post Add: %v", err)
+	}
 
-	if len(fake.putInputs) != 2 {
-		t.Fatalf("putInputs = %d, want 2", len(fake.putInputs))
+	if len(fake.putInputs) != 3 {
+		t.Fatalf("putInputs = %d, want 3", len(fake.putInputs))
 	}
 	in := fake.putInputs[0]
 	if aws.ToString(in.ConditionExpression) != "attribute_not_exists(user_id)" {
 		t.Errorf("ConditionExpression = %q, want attribute_not_exists(user_id)", aws.ToString(in.ConditionExpression))
+	}
+	if _, hasPostID := in.Item["post_id"]; hasPostID {
+		t.Error("user.followed item should omit post_id")
+	}
+	if got := fake.putInputs[2].Item["post_id"].(*types.AttributeValueMemberS).Value; got != "p1" {
+		t.Errorf("post.created item post_id = %q, want p1", got)
 	}
 	if got := in.Item["sk"].(*types.AttributeValueMemberS).Value; got != "2026-12-01T02:15:00.500000Z#e1" {
 		t.Errorf("sk = %q, want 2026-12-01T02:15:00.500000Z#e1", got)
@@ -225,8 +244,8 @@ func TestDynamoStore_UnitPutDuplicateAndQuery(t *testing.T) {
 	if aws.ToInt32(fake.queryIn.Limit) != 50 {
 		t.Errorf("Limit = %d, want 50", aws.ToInt32(fake.queryIn.Limit))
 	}
-	if len(got) != 1 || got[0].ID != "e1" || got[0].ActorID != "bob" || !got[0].CreatedAt.Equal(ts) {
-		t.Fatalf("decoded items = %+v, want e1 from bob at %v", got, ts)
+	if len(got) != 2 || got[0].ID != "e2" || got[0].PostID != "p1" || got[1].ID != "e1" || got[1].PostID != "" || !got[1].CreatedAt.Equal(ts) {
+		t.Fatalf("decoded items = %+v", got)
 	}
 }
 

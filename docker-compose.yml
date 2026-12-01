@@ -136,9 +136,12 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       NOTIFICATION_QUEUE_URL: http://moto:5000/123456789012/snapshot-notification
       NOTIFICATIONS_TABLE: snapshot-notifications
+      USER_GRPC_ADDR: user-service:9090
       PORT: "8080"
     ports:
       - "8083:8080"
     depends_on:
       aws-setup:
         condition: service_completed_successfully
+      user-service:
+        condition: service_started

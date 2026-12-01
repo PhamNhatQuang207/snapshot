@@ -16,6 +16,7 @@ export type Notification = {
   id: string
   type: string
   actor_id: string
+  post_id?: string
   created_at: string
 }
 

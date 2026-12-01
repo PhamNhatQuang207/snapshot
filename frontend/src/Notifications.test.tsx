@@ -69,6 +69,26 @@ test('shows Someone for an unknown follower', async () => {
   expect(await screen.findByText('Someone followed you')).toBeInTheDocument()
 })
 
+test('renders new post notifications', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      jsonResponse(200, {
+        notifications: [
+          { id: 'e2', type: 'post.created', actor_id: 'u-bob', post_id: 'p1', created_at: now },
+          { id: 'e1', type: 'post.created', actor_id: 'u-unknown', post_id: 'p2', created_at: now },
+        ],
+      }),
+    ),
+  )
+
+  render(<Notifications userId="u-alice" users={users} onChooseProfile={() => {}} />)
+  const items = await screen.findAllByRole('listitem')
+  expect(items).toHaveLength(2)
+  expect(items[0]).toHaveTextContent('Bob shared a new moment')
+  expect(items[1]).toHaveTextContent('Someone shared a new moment')
+})
+
 test('shows an empty inbox', async () => {
   vi.stubGlobal(
     'fetch',

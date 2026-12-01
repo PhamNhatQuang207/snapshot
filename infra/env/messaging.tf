@@ -93,7 +93,7 @@ resource "aws_sns_topic_subscription" "notification" {
   protocol             = "sqs"
   endpoint             = aws_sqs_queue.notification.arn
   raw_message_delivery = true
-  filter_policy        = jsonencode({ event_type = ["user.followed"] })
+  filter_policy        = jsonencode({ event_type = ["user.followed", "post.created"] })
 
   depends_on = [aws_sqs_queue_policy.notification]
 }

@@ -26,8 +26,9 @@
 - **SQS consumer (`notification-service`):**
   - Reads `snapshot-notification` one message at a time (`MaxNumberOfMessages=1`, `WaitTimeSeconds=20`) with a 10 s handler limit and 5 s delete limit under `context.WithoutCancel(ctx)`, safely below the 30 s visibility timeout and 20 s shutdown limit.
   - `TestDynamoStore_AddStopsAtDeadline` proved against an unresponsive local HTTP server that `DynamoStore.Add` stops promptly at its 200 ms context deadline (under 1 s total), so the consumer's timeout holds with the real AWS SDK v2 client.
-- **SNS fan-out (`snapshot-audit`):**
-  - `snapshot-events` fans out to `snapshot-feed` (filter `post.created`), `snapshot-notification` (filter `user.followed`), and `snapshot-audit` (no filter, 1-hour retention, no DLQ). Every event arrives in both its service queue and the audit queue.
+- **SNS fan-out (`snapshot-audit` & multi-consumer `post.created`):**
+  - `snapshot-events` fans out to `snapshot-feed` (filter `post.created`), `snapshot-notification` (filter `user.followed`, `post.created`), and `snapshot-audit` (no filter, 1-hour retention, no DLQ). One `post.created` event is delivered to **three** queues at once: `snapshot-feed`, `snapshot-notification`, and `snapshot-audit`.
+  - When `notification-service` receives `post.created`, the event only carries `post_id` and `author_id` (not the follower list). So `notification-service` calls `user-service` over gRPC (`GetFollowers`, 2 s timeout) to fetch the recipients and writes one DynamoDB notification per follower ("Events announce; gRPC answers questions").
 - **No login yet:** there is no authentication yet, so anyone who can reach the site can act as any user and read anyone's notifications. This is acceptable for demo data until Cognito is added.
 - **AWS wiring (`infra/env/` & `infra/bootstrap/`):**
   - `infra/bootstrap/variables.tf` adds the `notification-service` ECR repository (which also grants CI push access automatically).

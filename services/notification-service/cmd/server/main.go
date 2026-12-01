@@ -37,6 +37,10 @@ func run(logger *slog.Logger) error {
 	if table == "" {
 		return errors.New("NOTIFICATIONS_TABLE is required")
 	}
+	userGRPCAddr := os.Getenv("USER_GRPC_ADDR")
+	if userGRPCAddr == "" {
+		return errors.New("USER_GRPC_ADDR is required")
+	}
 	// Pods can't look up their region from instance metadata, so it must be set.
 	if os.Getenv("AWS_REGION") == "" {
 		return errors.New("AWS_REGION is required")
@@ -57,17 +61,25 @@ func run(logger *slog.Logger) error {
 
 	store := notifications.NewDynamoStore(dynamodb.NewFromConfig(awsCfg), table)
 
+	userConn, err := notifications.DialGRPC(userGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = userConn.Close() }()
+	followers := notifications.NewGRPCUserClient(userConn, notifications.DefaultRPCTimeout)
+
 	srv := &http.Server{
 		Addr:              ":" + port,
 		Handler:           notifications.NewHandler(store, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, notifications.NewEventHandler(store), logger)
+	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, notifications.NewEventHandler(store, followers), logger)
 
 	logger.Info("notification-service listening",
 		"port", port,
 		"queue_url", queueURL,
 		"table", table,
+		"user_grpc", userGRPCAddr,
 		"pid", os.Getpid(),
 	)
 	// If either part fails, the group stops the other and the process exits so Kubernetes restarts it.

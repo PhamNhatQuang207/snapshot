@@ -43,7 +43,7 @@ topic_arn="$(aws sns create-topic --name snapshot-events --query TopicArn --outp
 subscribe "$feed_arn" \
   '{"RawMessageDelivery":"true","FilterPolicy":"{\"event_type\":[\"post.created\"]}"}'
 subscribe "$notif_arn" \
-  '{"RawMessageDelivery":"true","FilterPolicy":"{\"event_type\":[\"user.followed\"]}"}'
+  '{"RawMessageDelivery":"true","FilterPolicy":"{\"event_type\":[\"user.followed\",\"post.created\"]}"}'
 subscribe "$audit_arn" '{"RawMessageDelivery":"true"}'
 
 if ! aws dynamodb describe-table --table-name snapshot-notifications >/dev/null 2>&1; then

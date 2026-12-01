@@ -143,6 +143,10 @@ export default function Notifications({
             {visibleItems.map((n) => {
               const actor = usersById[n.actor_id]
               const actorName = actor ? actor.display_name || actor.username : 'Someone'
+              const message =
+                n.type === 'post.created'
+                  ? `${actorName} shared a new moment`
+                  : `${actorName} followed you`
               return (
                 <li key={n.id} className="notification-row">
                   <span
@@ -153,7 +157,7 @@ export default function Notifications({
                     {getInitials(actorName)}
                   </span>
                   <div className="notification-body">
-                    <span className="notification-text">{`${actorName} followed you`}</span>
+                    <span className="notification-text">{message}</span>
                     <time className="mono notification-time" dateTime={n.created_at}>
                       {timeAgo(n.created_at)}
                     </time>

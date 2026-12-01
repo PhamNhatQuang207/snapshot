@@ -38,16 +38,20 @@ func sortKey(createdAt time.Time, eventID string) string {
 // Add writes a notification idempotently using a conditional PutItem.
 func (s *DynamoStore) Add(ctx context.Context, recipientID string, n Notification) error {
 	ts := n.CreatedAt.UTC().Format(timeLayout)
+	item := map[string]types.AttributeValue{
+		"user_id":    &types.AttributeValueMemberS{Value: recipientID},
+		"sk":         &types.AttributeValueMemberS{Value: sortKey(n.CreatedAt, n.ID)},
+		"event_id":   &types.AttributeValueMemberS{Value: n.ID},
+		"type":       &types.AttributeValueMemberS{Value: n.Type},
+		"actor_id":   &types.AttributeValueMemberS{Value: n.ActorID},
+		"created_at": &types.AttributeValueMemberS{Value: ts},
+	}
+	if n.PostID != "" {
+		item["post_id"] = &types.AttributeValueMemberS{Value: n.PostID}
+	}
 	_, err := s.client.PutItem(ctx, &dynamodb.PutItemInput{
-		TableName: aws.String(s.table),
-		Item: map[string]types.AttributeValue{
-			"user_id":    &types.AttributeValueMemberS{Value: recipientID},
-			"sk":         &types.AttributeValueMemberS{Value: sortKey(n.CreatedAt, n.ID)},
-			"event_id":   &types.AttributeValueMemberS{Value: n.ID},
-			"type":       &types.AttributeValueMemberS{Value: n.Type},
-			"actor_id":   &types.AttributeValueMemberS{Value: n.ActorID},
-			"created_at": &types.AttributeValueMemberS{Value: ts},
-		},
+		TableName:           aws.String(s.table),
+		Item:                item,
 		ConditionExpression: aws.String("attribute_not_exists(user_id)"),
 	})
 	if err != nil {
@@ -107,12 +111,16 @@ func decodeItem(item map[string]types.AttributeValue) (Notification, error) {
 	if err != nil {
 		return Notification{}, fmt.Errorf("parse notification created_at: %w", err)
 	}
-	return Notification{
+	n := Notification{
 		ID:        id,
 		Type:      typ,
 		ActorID:   actorID,
 		CreatedAt: createdAt,
-	}, nil
+	}
+	if postID, ok := stringAttr(item, "post_id"); ok {
+		n.PostID = postID
+	}
+	return n, nil
 }
 
 func stringAttr(item map[string]types.AttributeValue, name string) (string, bool) {
