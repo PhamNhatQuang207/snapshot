@@ -649,7 +649,7 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 - Consumes: Task 6's consumer API; Task 11's `Store`, `Notification` and `NewHandler`.
 - Produces: `func NewEventHandler(store Store) func(ctx context.Context, body []byte) error`; image `notification-service` on port 8080 (local host port 8083).
 
-- [ ] **Step 1:** Write these tests:
+- [x] **Step 1:** Write these tests:
 
 | Test | Must assert |
 |---|---|
@@ -657,17 +657,17 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 | `TestEventHandler_ReturnsStoreError` | The store error is returned (`errors.Is`) |
 | `TestEventHandler_RejectsBadEvents` | Returns an error and makes 0 store calls for `{`, `post.created`, or a missing `id`, `occurred_at`, `follower_id` or `followee_id` |
 
-- [ ] **Step 2:** Run `go test ./internal/notifications/ -run EventHandler`. Expected: FAIL (`NewEventHandler` is undefined). Implement it and run the test again. Expected: PASS.
-- [ ] **Extra check (from review 1):** Test that `DynamoStore.Add` stops soon after its context deadline when a local server never replies. The consumer's time limits depend on this.
-- [ ] **Step 3:** Copy both packages and their tests from feed-service, changing only import paths if needed. In `main.go`, require `NOTIFICATION_QUEUE_URL`, `NOTIFICATIONS_TABLE` and `AWS_REGION`, and default `PORT` to 8080. Run the consumer and HTTP server in one errgroup, with the same 5 s header timeout and 20 s shutdown limit as feed-service. Run `go vet ./... && go test ./...`. Expected: PASS.
-- [ ] **Step 4:** Add the remaining files:
+- [x] **Step 2:** Run `go test ./internal/notifications/ -run EventHandler`. Expected: FAIL (`NewEventHandler` is undefined). Implement it and run the test again. Expected: PASS.
+- [x] **Extra check (from review 1):** Test that `DynamoStore.Add` stops soon after its context deadline when a local server never replies. The consumer's time limits depend on this.
+- [x] **Step 3:** Copy both packages and their tests from feed-service, changing only import paths if needed. In `main.go`, require `NOTIFICATION_QUEUE_URL`, `NOTIFICATIONS_TABLE` and `AWS_REGION`, and default `PORT` to 8080. Run the consumer and HTTP server in one errgroup, with the same 5 s header timeout and 20 s shutdown limit as feed-service. Run `go vet ./... && go test ./...`. Expected: PASS.
+- [x] **Step 4:** Add the remaining files:
   - **Dockerfile:** follow feed-service's, but remove `gen/go` because this service does not use gRPC. Keep the repo root as the build context.
   - **Workflow:** copy `feed-service.yml` and change every service name and path. Set both `paths` lists to `services/notification-service/**`, `events/user-followed.json` and the workflow itself.
   - **Values file:** use the same ECR registry, with repository `notification-service` and `tag: ""`. CI sets the tag before AWS session 2. Keep the default two pods, and add no secret or gRPC settings.
   - **Compose:** use port `8083:8080`, the local AWS values, the queue URL and the table name. Make it depend on `aws-setup`.
-- [ ] **Step 5:** Run `docker compose up -d --build`. Create two users with the API and have one follow the other. Then run `curl -fsS "localhost:8083/api/notifications?user_id=<followee>" | jq .`. Expected: one notification with the right `actor_id`. The audit queue has an event with the same ID.
-- [ ] **Step 6:** Run `docker compose run --rm --no-deps -e NOTIFICATIONS_TABLE= notification-service; echo "exit=$?"`. Expected: it logs `NOTIFICATIONS_TABLE is required` and exits with code 1.
-- [ ] **Step 7:** Run `helm template notification-service deploy/charts/service -f deploy/values/notification-service.yaml --set image.tag=test`. Expected: 2 replicas, HTTP probes, no gRPC Service and no ExternalSecret. Update note 15. Commit: `feat(notification-service): consume follow events`.
+- [x] **Step 5:** Run `docker compose up -d --build`. Create two users with the API and have one follow the other. Then run `curl -fsS "localhost:8083/api/notifications?user_id=<followee>" | jq .`. Expected: one notification with the right `actor_id`. The audit queue has an event with the same ID.
+- [x] **Step 6:** Run `docker compose run --rm --no-deps -e NOTIFICATIONS_TABLE= notification-service; echo "exit=$?"`. Expected: it logs `NOTIFICATIONS_TABLE is required` and exits with code 1.
+- [x] **Step 7:** Run `helm template notification-service deploy/charts/service -f deploy/values/notification-service.yaml --set image.tag=test`. Expected: 2 replicas, HTTP probes, no gRPC Service and no ExternalSecret. Update note 15. Commit: `feat(notification-service): consume follow events`.
 
 ### Task 13: Notifications tab, seed check and local proof
 

@@ -23,6 +23,11 @@
   - **Fixed-width UTC timestamps:** Go's `RFC3339Nano` omits trailing zeros (`.5Z` vs `.500000Z`), and lexicographical sort treats `#` (ASCII 35) vs `0`–`9` (ASCII 48–57) differently when lengths vary. Formatting with `2006-01-02T15:04:05.000000Z` guarantees every timestamp is the same width in UTC, so string order matches time order.
   - **Idempotent writes:** `PutItem` uses `ConditionExpression: attribute_not_exists(user_id)` (which DynamoDB evaluates against the full `(user_id, sk)` primary key) and treats `ConditionalCheckFailedException` as success. A repeated SQS message writes nothing twice and deletes cleanly.
   - **Health checks:** `/healthz` and `/readyz` never call DynamoDB, so an AWS outage won't take both pods out of service or require extra IAM permissions.
+- **SQS consumer (`notification-service`):**
+  - Reads `snapshot-notification` one message at a time (`MaxNumberOfMessages=1`, `WaitTimeSeconds=20`) with a 10 s handler limit and 5 s delete limit under `context.WithoutCancel(ctx)`, safely below the 30 s visibility timeout and 20 s shutdown limit.
+  - `TestDynamoStore_AddStopsAtDeadline` proved against an unresponsive local HTTP server that `DynamoStore.Add` stops promptly at its 200 ms context deadline (under 1 s total), so the consumer's timeout holds with the real AWS SDK v2 client.
+- **SNS fan-out (`snapshot-audit`):**
+  - `snapshot-events` fans out to `snapshot-feed` (filter `post.created`), `snapshot-notification` (filter `user.followed`), and `snapshot-audit` (no filter, 1-hour retention, no DLQ). Every event arrives in both its service queue and the audit queue.
 
 ## Interview talking points
 

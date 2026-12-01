@@ -1,0 +1,99 @@
+# CI/CD for notification-service.
+#   Pull request -> test: vet, unit tests, build the image, scan it for vulnerabilities.
+#   Push to main -> test, then release: push the image to ECR and bump the tag in Git;
+#                   Argo CD sees the commit and rolls it out (CI never touches the cluster).
+name: notification-service
+
+on:
+  pull_request:
+    paths: ["services/notification-service/**", "events/user-followed.json", ".github/workflows/notification-service.yml"]
+  push:
+    branches: [main]
+    paths: ["services/notification-service/**", "events/user-followed.json", ".github/workflows/notification-service.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notification-service-${{ github.event_name == 'push' && 'main' || github.ref }}
+  cancel-in-progress: false
+
+env:
+  SERVICE: notification-service
+  AWS_REGION: ap-southeast-1
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: services/notification-service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: services/notification-service/go.mod
+          cache-dependency-path: services/notification-service/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - id: meta
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - name: Build image
+        working-directory: .
+        run: docker build -f "services/$SERVICE/Dockerfile" -t "$SERVICE:${{ steps.meta.outputs.tag }}" .
+      - name: Scan image (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.SERVICE }}:${{ steps.meta.outputs.tag }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+      - name: Build and push image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          tag="${GITHUB_SHA::12}"
+          if aws ecr describe-images --repository-name "$SERVICE" --image-ids imageTag="$tag" >/dev/null 2>&1; then
+            echo "image $SERVICE:$tag already in ECR, reusing it"
+          else
+            docker build --platform linux/amd64 -f "services/$SERVICE/Dockerfile" -t "$REGISTRY/$SERVICE:$tag" .
+            docker push "$REGISTRY/$SERVICE:$tag"
+          fi
+      - name: Bump image tag in Git (Argo CD deploys it)
+        run: |
+          tag="${GITHUB_SHA::12}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Retry if another workflow bumped main concurrently while we were releasing.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            yq -i ".image.tag = \"$tag\"" "deploy/values/$SERVICE.yaml"
+            if git diff --quiet; then
+              echo "tag already $tag, nothing to commit"
+              exit 0
+            fi
+            git commit -am "deploy($SERVICE): $tag"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push conflict on attempt $attempt, retrying..."
+            sleep 2
+          done
+          exit 1

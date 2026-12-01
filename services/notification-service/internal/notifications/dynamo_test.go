@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"testing"
@@ -152,5 +154,43 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 	}
 	if _, err := store.List(context.Background(), "alice", 50); !errors.Is(err, boom) {
 		t.Errorf("List err = %v, want %v", err, boom)
+	}
+}
+
+func TestDynamoStore_AddStopsAtDeadline(t *testing.T) {
+	done := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-done:
+		}
+	}))
+	defer srv.Close()
+	defer close(done)
+
+	cfg := aws.Config{
+		Region:       "ap-southeast-1",
+		BaseEndpoint: aws.String(srv.URL),
+		Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
+			return aws.Credentials{AccessKeyID: "test", SecretAccessKey: "test"}, nil
+		}),
+	}
+	store := NewDynamoStore(dynamodb.NewFromConfig(cfg), "snapshot-notifications")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err := store.Add(ctx, "alice", Notification{
+		ID:        "e1",
+		Type:      "user.followed",
+		ActorID:   "bob",
+		CreatedAt: time.Date(2026, 12, 1, 9, 15, 0, 0, time.UTC),
+	})
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("expected deadline error, got nil")
+	}
+	if elapsed >= time.Second {
+		t.Fatalf("Add took %v after 200ms deadline, want < 1s", elapsed)
 	}
 }

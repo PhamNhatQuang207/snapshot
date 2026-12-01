@@ -1,4 +1,4 @@
-# Local full-stack development: Postgres + Redis + user-service + post-service + feed-service.
+# Local full-stack development: Postgres + Redis + Moto + all four Go services.
 # Start: `docker compose up -d --build`
 services:
   postgres:
@@ -123,3 +123,22 @@ services:
         condition: service_started
       post-service:
         condition: service_started
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    environment:
+      # Dummy AWS values, written out so the host's credentials are never used.
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      NOTIFICATION_QUEUE_URL: http://moto:5000/123456789012/snapshot-notification
+      NOTIFICATIONS_TABLE: snapshot-notifications
+      PORT: "8080"
+    ports:
+      - "8083:8080"
+    depends_on:
+      aws-setup:
+        condition: service_completed_successfully

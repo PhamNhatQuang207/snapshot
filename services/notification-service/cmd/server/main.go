@@ -1,0 +1,82 @@
+// Command server runs notification-service (REST HTTP + SQS consumer + DynamoDB inbox).
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/consumer"
+	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/httpserver"
+	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/notifications"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"golang.org/x/sync/errgroup"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	if err := run(logger); err != nil {
+		logger.Error("notification-service stopped", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
+	queueURL := os.Getenv("NOTIFICATION_QUEUE_URL")
+	if queueURL == "" {
+		return errors.New("NOTIFICATION_QUEUE_URL is required")
+	}
+	table := os.Getenv("NOTIFICATIONS_TABLE")
+	if table == "" {
+		return errors.New("NOTIFICATIONS_TABLE is required")
+	}
+	// Pods can't look up their region from instance metadata, so it must be set.
+	if os.Getenv("AWS_REGION") == "" {
+		return errors.New("AWS_REGION is required")
+	}
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
+	// Credentials come from Pod Identity on AWS and from dummy values locally.
+	awsCfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return err
+	}
+
+	store := notifications.NewDynamoStore(dynamodb.NewFromConfig(awsCfg), table)
+
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           notifications.NewHandler(store, logger),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, notifications.NewEventHandler(store), logger)
+
+	logger.Info("notification-service listening",
+		"port", port,
+		"queue_url", queueURL,
+		"table", table,
+		"pid", os.Getpid(),
+	)
+	// If either part fails, the group stops the other and the process exits so Kubernetes restarts it.
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return events.Run(gctx) })
+	g.Go(func() error { return httpserver.Run(gctx, srv, 20*time.Second) })
+	if err := g.Wait(); err != nil {
+		return err
+	}
+	logger.Info("notification-service shut down cleanly")
+	return nil
+}
