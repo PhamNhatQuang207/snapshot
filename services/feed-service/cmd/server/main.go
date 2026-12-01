@@ -61,11 +61,12 @@ func run(logger *slog.Logger) error {
 	defer func() { _ = postConn.Close() }()
 
 	followers := feed.NewGRPCUserClient(userConn, feed.DefaultRPCTimeout)
+	_ = followers // used by the SQS consumer, added next
 	posts := feed.NewGRPCPostClient(postConn, feed.DefaultRPCTimeout)
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           feed.NewHandler(store, followers, posts, logger),
+		Handler:           feed.NewHandler(store, posts, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	logger.Info("feed-service listening",

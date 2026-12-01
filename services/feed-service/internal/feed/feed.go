@@ -26,7 +26,9 @@ type Post struct {
 // Store persists per-user feed post IDs.
 type Store interface {
 	Ping(ctx context.Context) error
-	PushToFeeds(ctx context.Context, userIDs []string, postID string, maxLen int) error
+	// AddToFeeds is safe to repeat, and calls may arrive in any order: each post appears once,
+	// ordered by createdAt.
+	AddToFeeds(ctx context.Context, userIDs []string, postID string, createdAt time.Time, maxLen int) error
 	ListPostIDs(ctx context.Context, userID string, limit int) ([]string, error)
 }
 
@@ -40,6 +42,8 @@ type PostHydrator interface {
 	GetPosts(ctx context.Context, postIDs []string) ([]Post, error)
 }
 
+// feedKey includes a version because Milestone 2A stored feeds as lists under "feed:<id>",
+// and Redis rejects sorted-set commands on a list.
 func feedKey(userID string) string {
-	return "feed:" + userID
+	return "feed:v2:" + userID
 }

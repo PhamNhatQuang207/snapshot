@@ -12,28 +12,23 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const maxBodyBytes = 16 << 10
-
 type handler struct {
-	store     Store
-	followers FollowerFetcher
-	posts     PostHydrator
-	logger    *slog.Logger
+	store  Store
+	posts  PostHydrator
+	logger *slog.Logger
 }
 
 // NewHandler returns the feed-service HTTP API, including health endpoints.
-func NewHandler(store Store, followers FollowerFetcher, posts PostHydrator, logger *slog.Logger) http.Handler {
+func NewHandler(store Store, posts PostHydrator, logger *slog.Logger) http.Handler {
 	h := &handler{
-		store:     store,
-		followers: followers,
-		posts:     posts,
-		logger:    logger,
+		store:  store,
+		posts:  posts,
+		logger: logger,
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
 	mux.HandleFunc("GET /api/feed", h.getFeed)
-	mux.HandleFunc("POST /api/feed/fanout", h.fanout)
 	return mux
 }
 
@@ -95,46 +90,6 @@ func (h *handler) getFeed(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string][]Post{"posts": ordered})
-}
-
-// fanout is a temporary Milestone 2A trigger called after creating a post;
-// Milestone 2B replaces this with an SNS/SQS event consumer.
-func (h *handler) fanout(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		AuthorID string `json:"author_id"`
-		PostID   string `json:"post_id"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
-		return
-	}
-	authorID := strings.TrimSpace(req.AuthorID)
-	postID := strings.TrimSpace(req.PostID)
-	if authorID == "" || postID == "" {
-		writeError(w, http.StatusBadRequest, "author_id and post_id are required")
-		return
-	}
-
-	followerIDs, err := h.followers.GetFollowers(r.Context(), authorID)
-	if err != nil {
-		switch {
-		case status.Code(err) == codes.InvalidArgument:
-			writeError(w, http.StatusBadRequest, "invalid author_id")
-		case isTimeoutErr(err):
-			h.logger.Warn("upstream user-service timed out", "err", err)
-			writeError(w, http.StatusGatewayTimeout, "upstream user-service timed out")
-		default:
-			h.logger.Error("upstream user-service failed", "err", err)
-			writeError(w, http.StatusBadGateway, "upstream user-service unavailable")
-		}
-		return
-	}
-
-	if err := h.store.PushToFeeds(r.Context(), followerIDs, postID, MaxFeedLen); err != nil {
-		h.internalError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]int{"fanned_out_to": len(followerIDs)})
 }
 
 func isTimeoutErr(err error) bool {

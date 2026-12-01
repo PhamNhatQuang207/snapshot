@@ -16,10 +16,19 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// feedAdd records one AddToFeeds call.
+type feedAdd struct {
+	userIDs   []string
+	postID    string
+	createdAt time.Time
+	maxLen    int
+}
+
 type fakeStore struct {
 	feeds   map[string][]string
+	adds    []feedAdd
 	pingErr error
-	pushErr error
+	addErr  error
 	listErr error
 }
 
@@ -29,17 +38,11 @@ func newFakeStore() *fakeStore {
 
 func (f *fakeStore) Ping(ctx context.Context) error { return f.pingErr }
 
-func (f *fakeStore) PushToFeeds(ctx context.Context, userIDs []string, postID string, maxLen int) error {
-	if f.pushErr != nil {
-		return f.pushErr
+func (f *fakeStore) AddToFeeds(ctx context.Context, userIDs []string, postID string, createdAt time.Time, maxLen int) error {
+	if f.addErr != nil {
+		return f.addErr
 	}
-	for _, uid := range userIDs {
-		cur := append([]string{postID}, f.feeds[uid]...)
-		if len(cur) > maxLen {
-			cur = cur[:maxLen]
-		}
-		f.feeds[uid] = cur
-	}
+	f.adds = append(f.adds, feedAdd{userIDs, postID, createdAt, maxLen})
 	return nil
 }
 
@@ -56,10 +59,12 @@ func (f *fakeStore) ListPostIDs(ctx context.Context, userID string, limit int) (
 
 type fakeFollowers struct {
 	byUser map[string][]string
+	called bool
 	err    error
 }
 
 func (f *fakeFollowers) GetFollowers(ctx context.Context, userID string) ([]string, error) {
+	f.called = true
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -86,8 +91,8 @@ func (f *fakePosts) GetPosts(ctx context.Context, postIDs []string) ([]Post, err
 	return out, nil
 }
 
-func newTestHandler(store Store, followers FollowerFetcher, posts PostHydrator) http.Handler {
-	return NewHandler(store, followers, posts, slog.New(slog.NewTextHandler(io.Discard, nil)))
+func newTestHandler(store Store, posts PostHydrator) http.Handler {
+	return NewHandler(store, posts, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func doReq(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -118,7 +123,7 @@ func assertStatus(t *testing.T, rec *httptest.ResponseRecorder, want int) {
 func TestHealthzAndReadyz(t *testing.T) {
 	fs := newFakeStore()
 	fs.pingErr = errors.New("redis down")
-	h := newTestHandler(fs, &fakeFollowers{}, &fakePosts{})
+	h := newTestHandler(fs, &fakePosts{})
 
 	rec := doReq(t, h, http.MethodGet, "/healthz", "")
 	assertStatus(t, rec, http.StatusOK)
@@ -133,7 +138,7 @@ func TestHealthzAndReadyz(t *testing.T) {
 
 func TestGetFeed_ValidationAndEmptyFeedSkipsHydration(t *testing.T) {
 	posts := &fakePosts{}
-	h := newTestHandler(newFakeStore(), &fakeFollowers{}, posts)
+	h := newTestHandler(newFakeStore(), posts)
 
 	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed", ""), http.StatusBadRequest)
 
@@ -157,7 +162,7 @@ func TestGetFeed_HydratesInOrderAndOmitsMissing(t *testing.T) {
 		"p1": {ID: "p1", AuthorID: "alice", Caption: "first", CreatedAt: now.Add(-time.Minute)},
 		"p2": {ID: "p2", AuthorID: "alice", Caption: "second", CreatedAt: now},
 	}}
-	h := newTestHandler(fs, &fakeFollowers{}, posts)
+	h := newTestHandler(fs, posts)
 
 	rec := doReq(t, h, http.MethodGet, "/api/feed?user_id=bob", "")
 	assertStatus(t, rec, http.StatusOK)
@@ -174,41 +179,15 @@ func TestGetFeed_UpstreamErrors(t *testing.T) {
 	fs.feeds["bob"] = []string{"p1"}
 
 	posts := &fakePosts{err: status.Error(codes.DeadlineExceeded, "timeout")}
-	h := newTestHandler(fs, &fakeFollowers{}, posts)
+	h := newTestHandler(fs, posts)
 	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed?user_id=bob", ""), http.StatusGatewayTimeout)
 
 	posts.err = status.Error(codes.Unavailable, "down")
 	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed?user_id=bob", ""), http.StatusBadGateway)
 }
 
-func TestFanout_SuccessAndErrorMapping(t *testing.T) {
-	fs := newFakeStore()
-	followers := &fakeFollowers{byUser: map[string][]string{
-		"alice": {"bob", "carol"},
-	}}
-	h := newTestHandler(fs, followers, &fakePosts{})
-
-	// Invalid inputs
-	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{`), http.StatusBadRequest)
-	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice"}`), http.StatusBadRequest)
-
-	// Happy path
-	rec := doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`)
-	assertStatus(t, rec, http.StatusOK)
-	if count := decodeJSON[map[string]int](t, rec)["fanned_out_to"]; count != 2 {
-		t.Fatalf("fanned_out_to = %d, want 2", count)
-	}
-	if len(fs.feeds["bob"]) != 1 || fs.feeds["bob"][0] != "p1" || fs.feeds["carol"][0] != "p1" {
-		t.Fatalf("unexpected feeds after fanout: %+v", fs.feeds)
-	}
-
-	// Upstream gRPC errors
-	followers.err = status.Error(codes.InvalidArgument, "bad author")
-	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`), http.StatusBadRequest)
-
-	followers.err = status.Error(codes.DeadlineExceeded, "slow")
-	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`), http.StatusGatewayTimeout)
-
-	followers.err = status.Error(codes.Unavailable, "down")
-	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`), http.StatusBadGateway)
+// The browser used to call this public endpoint. Feeds are now updated only by events.
+func TestFanout_IsRemoved(t *testing.T) {
+	h := newTestHandler(newFakeStore(), &fakePosts{})
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`), http.StatusNotFound)
 }

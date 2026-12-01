@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -34,28 +35,32 @@ func (s *RedisStore) Ping(ctx context.Context) error {
 	return s.client.Ping(ctx).Err()
 }
 
-// PushToFeeds prepends postID to each user's feed list and trims to maxLen in a single pipeline.
-func (s *RedisStore) PushToFeeds(ctx context.Context, userIDs []string, postID string, maxLen int) error {
+// AddToFeeds adds postID to each user's feed and keeps the newest maxLen posts, all in one pipeline.
+//
+// Each feed is a sorted set: the post ID is the member and its creation time is the score. Adding
+// a post again changes nothing, and a late post goes in its proper place. Scores are microseconds:
+// they match Postgres's precision, and a Redis score (a float64) holds them exactly.
+func (s *RedisStore) AddToFeeds(ctx context.Context, userIDs []string, postID string, createdAt time.Time, maxLen int) error {
 	if len(userIDs) == 0 {
 		return nil
 	}
 	pipe := s.client.Pipeline()
 	for _, uid := range userIDs {
 		key := feedKey(uid)
-		pipe.LPush(ctx, key, postID)
-		pipe.LTrim(ctx, key, 0, int64(maxLen-1))
+		pipe.ZAdd(ctx, key, redis.Z{Score: float64(createdAt.UnixMicro()), Member: postID})
+		pipe.ZRemRangeByRank(ctx, key, 0, int64(-(maxLen + 1))) // rank 0 is the oldest
 	}
 	if _, err := pipe.Exec(ctx); err != nil {
-		return fmt.Errorf("redis push pipeline: %w", err)
+		return fmt.Errorf("redis feed pipeline: %w", err)
 	}
 	return nil
 }
 
-// ListPostIDs returns up to limit newest post IDs from userID's feed.
+// ListPostIDs returns up to limit post IDs from userID's feed, newest first.
 func (s *RedisStore) ListPostIDs(ctx context.Context, userID string, limit int) ([]string, error) {
-	ids, err := s.client.LRange(ctx, feedKey(userID), 0, int64(limit-1)).Result()
+	ids, err := s.client.ZRevRange(ctx, feedKey(userID), 0, int64(limit-1)).Result()
 	if err != nil {
-		return nil, fmt.Errorf("redis lrange: %w", err)
+		return nil, fmt.Errorf("redis zrevrange: %w", err)
 	}
 	return ids, nil
 }

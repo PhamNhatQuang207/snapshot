@@ -297,7 +297,7 @@ func NewEventHandler(store Store, followers FollowerFetcher) func(ctx context.Co
 func NewHandler(store Store, posts PostHydrator, logger *slog.Logger) http.Handler // no longer needs followers
 ```
 
-- [ ] **Step 1:** Replace the Redis test with these, keeping the skip rule:
+- [x] **Step 1:** Replace the Redis test with these, keeping the skip rule:
 
 ```go
 func TestRedisStore_OrdersAndDeduplicates(t *testing.T) {
@@ -315,7 +315,7 @@ func TestRedisStore_OldListKeyDoesNotConflict(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2:** In `events_test.go`, write:
+- [x] **Step 2:** In `events_test.go`, write:
 
 | Test | Must assert |
 |---|---|
@@ -326,10 +326,10 @@ func TestRedisStore_OldListKeyDoesNotConflict(t *testing.T) {
 
 Replace `TestFanout_SuccessAndErrorMapping` with `TestFanout_IsRemoved`, which asserts that `POST /api/feed/fanout` returns `404`. Update the fake store and helper to the new signatures.
 
-- [ ] **Step 3:** Run `cd services/feed-service && go test ./internal/feed/`. Expected: FAIL (the new functions are undefined).
-- [ ] **Step 4:** Implement the changes. Change the key prefix to `feed:v2:`. In one pipeline, use `ZADD` (score = `createdAt.UnixMicro()`) and `ZREMRANGEBYRANK key 0 -(maxLen+1)` for each user. Read with `ZREVRANGE 0 limit-1`. Remove the fan-out route and handler, and any code that only they used. Update the `NewHandler` call in `main.go`. **Keep the user-service connection for Task 6; until then, use `_ = followers` so the code compiles.**
-- [ ] **Step 5:** Run `docker compose up -d --wait redis`, then `FEED_TEST_REDIS_ADDR=localhost:6379 go test -count=1 -v ./...` and `go vet ./...`. Expected: all PASS, 0 SKIP.
-- [ ] **Step 6:** Add `events/post-created.json` to both workflow `paths` lists. Update notes 11 (lists → sorted sets) and 13 (duplicates and order). Commit: `feat(feed-service): handle post events and remove the fan-out endpoint`.
+- [x] **Step 3:** Run `cd services/feed-service && go test ./internal/feed/`. Expected: FAIL (the new functions are undefined).
+- [x] **Step 4:** Implement the changes. Change the key prefix to `feed:v2:`. In one pipeline, use `ZADD` (score = `createdAt.UnixMicro()`) and `ZREMRANGEBYRANK key 0 -(maxLen+1)` for each user. Read with `ZREVRANGE 0 limit-1`. Remove the fan-out route and handler, and any code that only they used. Update the `NewHandler` call in `main.go`. **Keep the user-service connection for Task 6; until then, use `_ = followers` so the code compiles.**
+- [x] **Step 5:** Run `docker compose up -d --wait redis`, then `FEED_TEST_REDIS_ADDR=localhost:6379 go test -count=1 -v ./...` and `go vet ./...`. Expected: all PASS, 0 SKIP.
+- [x] **Step 6:** Add `events/post-created.json` to both workflow `paths` lists. Update notes 11 (lists → sorted sets) and 13 (duplicates and order). Commit: `feat(feed-service): handle post events and remove the fan-out endpoint`.
 
 ### Task 6: feed-service: read the queue
 
