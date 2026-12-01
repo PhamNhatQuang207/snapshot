@@ -606,7 +606,7 @@ func sortKey(createdAt time.Time, eventID string) string
 func NewHandler(store Store, logger *slog.Logger) http.Handler
 ```
 
-- [ ] **Step 1:** Write these store tests. `TestDynamoStore_Integration` skips unless `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT` is set, and creates and deletes its own uniquely named table:
+- [x] **Step 1:** Write these store tests. `TestDynamoStore_Integration` skips unless `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT` is set, and creates and deletes its own uniquely named table:
 
 ```go
 func TestSortKey_FixedWidth(t *testing.T) {
@@ -624,7 +624,7 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2:** Write these API tests:
+- [x] **Step 2:** Write these API tests:
 
 | Request | Must assert |
 |---|---|
@@ -634,10 +634,10 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 | Empty inbox, including a nil slice from the store | `200`, and the body contains `"notifications":[]` |
 | Store error | `503 {"error":"notifications unavailable"}`. The real error is logged but not returned. |
 
-- [ ] **Step 3:** Run `cd services/notification-service && go test ./...`. Expected: FAIL (the new names are undefined).
-- [ ] **Step 4:** Implement it. Format the sort key's time in UTC with the layout `2006-01-02T15:04:05.000000Z`. Each item has string attributes `user_id`, `sk`, `event_id`, `type`, `actor_id` and `created_at` (same time layout). `Add` uses `attribute_not_exists(user_id)` and treats `ConditionalCheckFailedException` as success. `List` queries by `user_id` with `ScanIndexForward=false` and the given limit. Use the pinned SDK versions.
-- [ ] **Step 5:** Run `docker compose up -d --wait moto`, then `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT=http://localhost:5000 go test -count=1 -v ./... && go vet ./...`. Use static dummy credentials in the integration test. Expected: all PASS, 0 SKIP.
-- [ ] **Step 6:** Update note 15 (why these keys suit this query). Commit: `feat(notification-service): add DynamoDB inbox and API`.
+- [x] **Step 3:** Run `cd services/notification-service && go test ./...`. Expected: FAIL (the new names are undefined).
+- [x] **Step 4:** Implement it. Format the sort key's time in UTC with the layout `2006-01-02T15:04:05.000000Z`. Each item has string attributes `user_id`, `sk`, `event_id`, `type`, `actor_id` and `created_at` (same time layout). `Add` uses `attribute_not_exists(user_id)` and treats `ConditionalCheckFailedException` as success. `List` queries by `user_id` with `ScanIndexForward=false` and the given limit. Use the pinned SDK versions.
+- [x] **Step 5:** Run `docker compose up -d --wait moto`, then `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT=http://localhost:5000 go test -count=1 -v ./... && go vet ./...`. Use static dummy credentials in the integration test. Expected: all PASS, 0 SKIP.
+- [x] **Step 6:** Update note 15 (why these keys suit this query). Commit: `feat(notification-service): add DynamoDB inbox and API`.
 
 ### Task 12: notification-service: read events and run the service
 

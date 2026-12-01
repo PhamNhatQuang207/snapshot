@@ -18,10 +18,16 @@
   - Publishing runs under `context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)` so a browser closing the tab right after the follow saves does not cancel the SNS call, while an SNS outage can add at most 2 seconds (including SDK retries) to `POST /api/users/{id}/follow`.
   - If SNS fails, user-service logs the error with `event_id` and `event_type` and still returns `204`—the follow already succeeded in Postgres.
 - **Contract check:** `events/user-followed.json` is tested by both user-service (publisher) and notification-service (consumer), and triggers CI for both services.
+- **DynamoDB inbox (`notification-service`):**
+  - **Keys follow the query:** the app asks "give me the newest 50 notifications for user X." So `user_id` is the **partition key** (keeps one person's inbox together on one logical partition) and `sk` (`<UTC time>#<event_id>`) is the **sort key** (sorts chronologically and prevents collisions if two follows happen in the same microsecond). Reading newest-first is a single `Query` on `user_id = :u` with `ScanIndexForward = false` and `Limit = 50`.
+  - **Fixed-width UTC timestamps:** Go's `RFC3339Nano` omits trailing zeros (`.5Z` vs `.500000Z`), and lexicographical sort treats `#` (ASCII 35) vs `0`–`9` (ASCII 48–57) differently when lengths vary. Formatting with `2006-01-02T15:04:05.000000Z` guarantees every timestamp is the same width in UTC, so string order matches time order.
+  - **Idempotent writes:** `PutItem` uses `ConditionExpression: attribute_not_exists(user_id)` (which DynamoDB evaluates against the full `(user_id, sk)` primary key) and treats `ConditionalCheckFailedException` as success. A repeated SQS message writes nothing twice and deletes cleanly.
+  - **Health checks:** `/healthz` and `/readyz` never call DynamoDB, so an AWS outage won't take both pods out of service or require extra IAM permissions.
 
 ## Interview talking points
 
 - "Why did you use an outbox for posts but direct SNS publishing for follows?" — Both solve different cost-of-loss trade-offs. Losing a post event breaks feeds permanently, so the outbox guarantees delivery. Losing a follow notification is minor (the follow row is safe in Postgres), and bounding the SNS call to 2 seconds with `context.WithoutCancel` keeps the API fast and resilient without building a second outbox.
+- "How did you design your DynamoDB keys?" — Starting from the access pattern ("newest 50 notifications for one user"): `user_id` as partition key and `<fixed-width UTC timestamp>#<event_id>` as sort key, queried with `ScanIndexForward=false` and `Limit=50`. Fixed-width microseconds avoid `RFC3339Nano` trailing-zero sorting bugs, and `attribute_not_exists(user_id)` makes SQS redelivery idempotent.
 
 ## How to tear down
 
