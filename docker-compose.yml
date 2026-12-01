@@ -25,6 +25,17 @@ services:
       timeout: 3s
       retries: 15
 
+  # Local stand-in for SNS, SQS and DynamoDB. It keeps data in memory only, so a restart clears it.
+  moto:
+    image: motoserver/moto:5.2.6
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 5000), 2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   user-service:
     build:
       context: .

@@ -7,8 +7,8 @@ Guidance for Claude Code (and other agents) working in this repo. Human-facing o
 A learning project. The owner is a fullstack engineer learning DevOps. Snapshot (a mini Instagram: Go microservices + React) exists to practise Terraform, EKS, GitOps, CI/CD and AWS. Breadth and understanding matter more than depth.
 
 - Design spec (binding): `docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md`
-- Current plan: `docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md`
-- Progress ledger: `.superpowers/sdd/2026-10-26-milestone-1-thin-slice/progress.md` (git-ignored)
+- Milestone 2B design (binding): `docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md`
+- Current plan: `docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md` (its checkboxes track progress)
 
 ## How to work with the owner
 

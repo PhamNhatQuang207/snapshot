@@ -101,10 +101,10 @@ Native, one step at a time, with **two extra independent reviews** besides the f
 - Produces: Compose service `moto` on host port 5000; a go/no-go decision on Moto.
 
 - [x] **Step 1:** Run `git switch -c milestone-2b`. If the approved plan is not committed yet, commit it as `docs(plan): add Milestone 2B plan`.
-- [ ] **Step 2:** Run `go version; docker version; terraform version; jq --version; yq --version; command -v tflint shellcheck`. At least `tflint` is missing. Ask before installing anything missing with Homebrew.
-- [ ] **Step 3:** In `CLAUDE.md`, add this milestone's design spec alongside the main one, point "Current plan" to this file, and say progress is tracked by its checkboxes. Remove the missing ledger line.
-- [ ] **Step 4:** Add `moto` to Compose with image `motoserver/moto:5.2.6`, ports `5000:5000`, and this health check: `["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 5000), 2)"]`. Run `docker compose up -d --wait moto`. Expected: healthy.
-- [ ] **Step 5:** Create the module at the pinned SDK versions and write the tests below. They skip unless `MOTO_ENDPOINT` is set. They use dummy credentials, the AWS SDK for Go v2 and uniquely named resources, and remove those resources in `t.Cleanup`. Queues use a 1-second visibility timeout.
+- [x] **Step 2:** Run `go version; docker version; terraform version; jq --version; yq --version; command -v tflint shellcheck`. At least `tflint` is missing. Ask before installing anything missing with Homebrew.
+- [x] **Step 3:** In `CLAUDE.md`, add this milestone's design spec alongside the main one, point "Current plan" to this file, and say progress is tracked by its checkboxes. Remove the missing ledger line.
+- [x] **Step 4:** Add `moto` to Compose with image `motoserver/moto:5.2.6`, ports `5000:5000`, and this health check: `["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 5000), 2)"]`. Run `docker compose up -d --wait moto`. Expected: healthy.
+- [x] **Step 5:** Create the module at the pinned SDK versions and write the tests below. They skip unless `MOTO_ENDPOINT` is set. They use dummy credentials, the AWS SDK for Go v2 and uniquely named resources, and remove those resources in `t.Cleanup`. Queues use a 1-second visibility timeout.
 
 | Test | Must assert |
 |---|---|
@@ -113,9 +113,9 @@ Native, one step at a time, with **two extra independent reviews** besides the f
 | `TestDeadLetterAfterFiveTries` | With `maxReceiveCount=5`, the message is received exactly 5 times without being deleted. The next receive is empty, and the DLQ contains the same body. |
 | `TestDynamoDBConditionAndOrder` | A second `PutItem` with `attribute_not_exists(user_id)` returns `*types.ConditionalCheckFailedException`. A query on string keys `user_id` + `sk` with `ScanIndexForward=false` returns `sk` values `c, b, a`. |
 
-- [ ] **Step 6:** Run `cd local/moto-check && MOTO_ENDPOINT=http://localhost:5000 go test -count=1 -v ./...`. Expected: 4 PASS and 0 SKIP.
-- [ ] **Step 7 (gate):** If a test still fails after you have ruled out mistakes in the test, **stop, show the output and ask the owner about LocalStack.** Do not weaken a test or sign up for anything.
-- [ ] **Step 8:** Start note 13 (what Moto proves and what it cannot). Commit: `test(local): prove Moto supports the 2B event flow`.
+- [x] **Step 6:** Run `cd local/moto-check && MOTO_ENDPOINT=http://localhost:5000 go test -count=1 -v ./...`. Expected: 4 PASS and 0 SKIP.
+- [x] **Step 7 (gate):** If a test still fails after you have ruled out mistakes in the test, **stop, show the output and ask the owner about LocalStack.** Do not weaken a test or sign up for anything.
+- [x] **Step 8:** Start note 13 (what Moto proves and what it cannot). Commit: `test(local): prove Moto supports the 2B event flow`.
 
 ### Task 2: Local messaging setup
 
