@@ -156,7 +156,11 @@ resource "helm_release" "argocd_apps" {
           helm = {
             releaseName = "post-service"
             valueFiles  = ["../../values/post-service.yaml"]
-            parameters  = [{ name = "targetGroupARN", value = aws_lb_target_group.post_service.arn }]
+            parameters = [
+              { name = "targetGroupARN", value = aws_lb_target_group.post_service.arn },
+              { name = "env.AWS_REGION", value = var.region },
+              { name = "env.EVENTS_TOPIC_ARN", value = aws_sns_topic.events.arn },
+            ]
           }
         }
         destination = { server = "https://kubernetes.default.svc", namespace = "snapshot" }
@@ -191,7 +195,11 @@ resource "helm_release" "argocd_apps" {
           helm = {
             releaseName = "feed-service"
             valueFiles  = ["../../values/feed-service.yaml"]
-            parameters  = [{ name = "targetGroupARN", value = aws_lb_target_group.feed_service.arn }]
+            parameters = [
+              { name = "targetGroupARN", value = aws_lb_target_group.feed_service.arn },
+              { name = "env.AWS_REGION", value = var.region },
+              { name = "env.FEED_QUEUE_URL", value = aws_sqs_queue.feed.url },
+            ]
           }
         }
         destination = { server = "https://kubernetes.default.svc", namespace = "snapshot" }
@@ -205,5 +213,17 @@ resource "helm_release" "argocd_apps" {
   # On destroy the apps go first, while the controllers that own their finalizers still run:
   # External Secrets must clear its ExternalSecret finalizer and the LB controller its
   # TargetGroupBinding finalizer, or the Argo CD app (and this uninstall) hangs forever.
-  depends_on = [helm_release.argo_cd, helm_release.external_secrets, helm_release.lb_controller]
+  #
+  # Pod Identity and messaging must also exist before the apps, and outlive them on destroy:
+  # - Pods get their Pod Identity settings only when they start. Without the link, they start
+  #   with no AWS permissions and need a restart.
+  # - An event published before its queue is subscribed is lost, even though SNS accepts it.
+  depends_on = [
+    helm_release.argo_cd,
+    helm_release.external_secrets,
+    helm_release.lb_controller,
+    module.service_pod_identity,
+    aws_sqs_queue_policy.feed,
+    aws_sns_topic_subscription.feed,
+  ]
 }

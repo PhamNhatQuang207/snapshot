@@ -31,6 +31,23 @@ check "EC2 instances" aws ec2 describe-instances --filters Name=tag:project,Valu
 check "Unattached EBS volumes" aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[].VolumeId' --output text
 check "CloudFront distributions" aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='snapshot'].Id" --output text
 
+# Idle topics, queues and tables cost little or nothing, but leftovers would make the next `make up` fail.
+check "SNS topics" aws sns list-topics --query "Topics[?contains(TopicArn, ':snapshot')].TopicArn" --output text
+check "DynamoDB tables" aws dynamodb list-tables --query "TableNames[?starts_with(@, 'snapshot')]" --output text
+
+list_queues() { aws sqs list-queues --queue-name-prefix snapshot --query 'QueueUrls' --output text; }
+# SQS can list a deleted queue for up to 60 seconds. Wait up to 110 seconds (12 checks, 10 seconds
+# apart); anything still listed after that is a real leftover. `check` reports any AWS error.
+for _ in $(seq 1 11); do
+  queues="$(list_queues 2>/dev/null)" || break
+  if [ -z "$queues" ] || [ "$queues" = "None" ]; then
+    break
+  fi
+  echo "waiting for deleted SQS queues to disappear..."
+  sleep 10
+done
+check "SQS queues" list_queues
+
 if [ "$found" -eq 0 ]; then
   echo "clean: nothing billable left"
 fi

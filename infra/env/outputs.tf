@@ -53,3 +53,20 @@ output "user_service_target_group_arn" {
 output "feed_service_target_group_arn" {
   value = aws_lb_target_group.feed_service.arn
 }
+
+output "events_topic_arn" {
+  value = aws_sns_topic.events.arn
+}
+
+output "feed_queue_url" {
+  value = aws_sqs_queue.feed.url
+}
+
+output "feed_dlq_url" {
+  value = aws_sqs_queue.feed_dlq.url
+}
+
+output "service_role_names" {
+  description = "IAM role of each service, used to check its permissions."
+  value       = { for name, identity in module.service_pod_identity : name => identity.iam_role_name }
+}

@@ -403,8 +403,8 @@ func (c *Consumer) Run(ctx context.Context) error
 **Interfaces:**
 - Produces: `aws_sns_topic.events`, `aws_sqs_queue.{feed,feed_dlq}`, `aws_sqs_queue_policy.feed`, `aws_sns_topic_subscription.feed`, `local.service_permissions`, `module.service_pod_identity`; outputs `events_topic_arn`, `feed_queue_url`, `feed_dlq_url`, `service_role_names`.
 
-- [ ] **Step 1:** In `messaging.tf`, create the topic, feed queue, DLQ, queue policy and subscription with the fixed settings. Set `sqs_managed_sse_enabled = true` on both queues. Leave the topic without a KMS key, and explain why in a comment. The queue policy allows `sqs:SendMessage` only from `sns.amazonaws.com`, only when `aws:SourceArn` equals the topic ARN. The subscription depends on the queue policy. **Nothing here depends on EKS**, so Terraform can create these resources early (SNS filter changes can take up to 15 minutes).
-- [ ] **Step 2:** Create `identity.tf`. Task 14 only adds entries to the map:
+- [x] **Step 1:** In `messaging.tf`, create the topic, feed queue, DLQ, queue policy and subscription with the fixed settings. Set `sqs_managed_sse_enabled = true` on both queues. Leave the topic without a KMS key, and explain why in a comment. The queue policy allows `sqs:SendMessage` only from `sns.amazonaws.com`, only when `aws:SourceArn` equals the topic ARN. The subscription depends on the queue policy. **Nothing here depends on EKS**, so Terraform can create these resources early (SNS filter changes can take up to 15 minutes).
+- [x] **Step 2:** Create `identity.tf`. Task 14 only adds entries to the map:
 
 ```hcl
 locals {
@@ -433,12 +433,12 @@ module "service_pod_identity" {
 }
 ```
 
-- [ ] **Step 3:** In `addons.tf`, add these Argo CD parameters:
+- [x] **Step 3:** In `addons.tf`, add these Argo CD parameters:
   - **post-service:** `env.AWS_REGION` and `env.EVENTS_TOPIC_ARN`
   - **feed-service:** `env.AWS_REGION` and `env.FEED_QUEUE_URL`
 
   Add `module.service_pod_identity`, the feed subscription and the feed queue policy to `argocd_apps.depends_on`. Explain both directions in a comment: they exist before the pods start, and are removed after the apps. Add the outputs; `service_role_names` is `{ for k, m in module.service_pod_identity : k => m.iam_role_name }`.
-- [ ] **Step 4:** Check Terraform without using AWS state, and check how the settings render:
+- [x] **Step 4:** Check Terraform without using AWS state, and check how the settings render:
 
 ```bash
 export TF_DATA_DIR="$(mktemp -d)"
@@ -453,7 +453,7 @@ helm template feed-service deploy/charts/service -f deploy/values/feed-service.y
 
 Expected: everything passes. All three settings appear, so the existing one was kept. If `tflint` is not installed, CI must pass before AWS session 1.
 
-- [ ] **Step 5:** Write `verify-clean_test.sh`. It puts fake `aws` and `sleep` commands first in `PATH` and asserts:
+- [x] **Step 5:** Write `verify-clean_test.sh`. It puts fake `aws` and `sleep` commands first in `PATH` and asserts:
 
 | Case | Expected |
 |---|---|
@@ -463,9 +463,9 @@ Expected: everything passes. All three settings appear, so the existing one was 
 | DynamoDB returns a `snapshot-notifications` table | `LEFT: DynamoDB tables`, exit 1 |
 | The SQS call fails | An `ERROR:` message, exit 2, and no `clean` message |
 
-- [ ] **Step 6:** Run `bash scripts/verify-clean_test.sh`. Expected: FAIL, because these checks do not exist yet.
-- [ ] **Step 7:** Add checks for topics (ARN contains `:snapshot`), queues (`--queue-name-prefix snapshot`) and tables (name starts with `snapshot`). Check queues up to 12 times, 10 s apart, because deleted ones can stay visible for 60 s. If one is still there after the last check, report it as `LEFT`. An AWS error must still exit with code 2. Run the test again. Expected: PASS.
-- [ ] **Step 8:** Write note 14, including the order of Pod Identity links and pods. Commit: `feat(infra): add feed messaging and per-service Pod Identity`.
+- [x] **Step 6:** Run `bash scripts/verify-clean_test.sh`. Expected: FAIL, because these checks do not exist yet.
+- [x] **Step 7:** Add checks for topics (ARN contains `:snapshot`), queues (`--queue-name-prefix snapshot`) and tables (name starts with `snapshot`). Check queues up to 12 times, 10 s apart, because deleted ones can stay visible for 60 s. If one is still there after the last check, report it as `LEFT`. An AWS error must still exit with code 2. Run the test again. Expected: PASS.
+- [x] **Step 8:** Write note 14, including the order of Pod Identity links and pods. Commit: `feat(infra): add feed messaging and per-service Pod Identity`.
 
 ### Task 9: AWS session 1
 
