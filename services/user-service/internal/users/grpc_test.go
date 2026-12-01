@@ -51,7 +51,7 @@ func TestGRPC_GetFollowers(t *testing.T) {
 	fs := newFakeStore()
 	alice, _ := fs.CreateUser(ctx, "alice", "Alice")
 	bob, _ := fs.CreateUser(ctx, "bob", "Bob")
-	_ = fs.Follow(ctx, bob.ID, alice.ID)
+	_, _, _ = fs.Follow(ctx, bob.ID, alice.ID)
 
 	conn, cleanup := startTestGRPC(t, fs)
 	defer cleanup()

@@ -32,7 +32,7 @@ type Store interface {
 	CreateUser(ctx context.Context, username, displayName string) (User, error)
 	GetUser(ctx context.Context, id string) (User, error)
 	ListUsers(ctx context.Context, limit int) ([]User, error)
-	Follow(ctx context.Context, followerID, followeeID string) error
+	Follow(ctx context.Context, followerID, followeeID string) (createdAt time.Time, created bool, err error)
 	Unfollow(ctx context.Context, followerID, followeeID string) error
 	ListFollowerIDs(ctx context.Context, userID string) ([]string, error)
 }

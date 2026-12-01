@@ -542,19 +542,19 @@ Follow(ctx context.Context, followerID, followeeID string) (createdAt time.Time,
 func NewHandler(store Store, publisher EventPublisher, logger *slog.Logger) http.Handler
 ```
 
-- [ ] **Step 1:** Extend `aws-setup.sh`, which must still be safe to rerun:
+- [x] **Step 1:** Extend `aws-setup.sh`, which must still be safe to rerun:
   - Create `snapshot-notification-dlq`, then `snapshot-notification` with the fixed settings, then its subscription filtered to `user.followed`.
   - Create `snapshot-audit` with 3600 s retention, no DLQ and an unfiltered subscription. Both new subscriptions use raw delivery.
   - Create a `PAY_PER_REQUEST` table with string keys `user_id` (HASH) and `sk` (RANGE), only if it does not exist. Wait until it is ready.
 
   Run it twice. Expected: both runs succeed. `laws` shows 3 subscriptions and 1 table.
-- [ ] **Step 2:** Create the example. Its time also has fewer than six decimal places:
+- [x] **Step 2:** Create the example. Its time also has fewer than six decimal places:
 
 ```json
 {"id":"c2a7e0d4-8b1f-4c39-b6a5-7e9d2f4a1b22","type":"user.followed","occurred_at":"2026-12-01T09:15:00.5Z","data":{"follower_id":"22222222-2222-2222-2222-222222222222","followee_id":"11111111-1111-1111-1111-111111111111"}}
 ```
 
-- [ ] **Step 3:** Write these tests:
+- [x] **Step 3:** Write these tests:
 
 | Test | Must assert |
 |---|---|
@@ -569,11 +569,11 @@ func NewHandler(store Store, publisher EventPublisher, logger *slog.Logger) http
 
 Extend the Postgres test. The first follow returns `created=true` and a non-zero time. Following again returns `false`. After an unfollow, following again returns `true`. The self-follow and unknown-user errors do not change.
 
-- [ ] **Step 4:** Run `cd services/user-service && go test ./internal/users/`. Expected: FAIL (the new names are undefined).
-- [ ] **Step 5:** Implement the changes. Add `RETURNING created_at` to the existing `ON CONFLICT DO NOTHING` insert. `pgx.ErrNoRows` means the follow already existed, so check for it **before** calling `mapPgError`. Publish under one 2 s limit on `context.WithoutCancel(r.Context())`. SDK retries use the same context, so they stay within the limit.
-- [ ] **Step 6:** In `main.go`, require `EVENTS_TOPIC_ARN` and `AWS_REGION`. In Compose, give user-service the local AWS values and topic ARN, and make it depend on `aws-setup`.
-- [ ] **Step 7:** Run `USERS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot?sslmode=disable' go test -count=1 -v ./... && go vet ./...`. Expected: all PASS, 0 SKIP.
-- [ ] **Step 8:** Add `events/user-followed.json` to both workflow `paths` lists. Start note 15 (direct publishing compared with the outbox). Commit: `feat(user-service): announce new follows`.
+- [x] **Step 4:** Run `cd services/user-service && go test ./internal/users/`. Expected: FAIL (the new names are undefined).
+- [x] **Step 5:** Implement the changes. Add `RETURNING created_at` to the existing `ON CONFLICT DO NOTHING` insert. `pgx.ErrNoRows` means the follow already existed, so check for it **before** calling `mapPgError`. Publish under one 2 s limit on `context.WithoutCancel(r.Context())`. SDK retries use the same context, so they stay within the limit.
+- [x] **Step 6:** In `main.go`, require `EVENTS_TOPIC_ARN` and `AWS_REGION`. In Compose, give user-service the local AWS values and topic ARN, and make it depend on `aws-setup`.
+- [x] **Step 7:** Run `USERS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot?sslmode=disable' go test -count=1 -v ./... && go vet ./...`. Expected: all PASS, 0 SKIP.
+- [x] **Step 8:** Add `events/user-followed.json` to both workflow `paths` lists. Start note 15 (direct publishing compared with the outbox). Commit: `feat(user-service): announce new follows`.
 
 ### Task 11: notification-service: inbox storage and API
 

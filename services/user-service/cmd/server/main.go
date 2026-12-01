@@ -13,6 +13,8 @@ import (
 
 	"github.com/PhamNhatQuang207/snapshot/services/user-service/internal/server"
 	"github.com/PhamNhatQuang207/snapshot/services/user-service/internal/users"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sns"
 	"google.golang.org/grpc"
 )
 
@@ -29,6 +31,14 @@ func run(logger *slog.Logger) error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+	topicARN := os.Getenv("EVENTS_TOPIC_ARN")
+	if topicARN == "" {
+		return errors.New("EVENTS_TOPIC_ARN is required")
+	}
+	// Pods can't look up their region from instance metadata, so it must be set.
+	if os.Getenv("AWS_REGION") == "" {
+		return errors.New("AWS_REGION is required")
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -40,6 +50,12 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+
+	// Credentials come from Pod Identity on AWS and from dummy values locally.
+	awsCfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return err
+	}
 
 	store, err := users.NewPostgresStore(ctx, databaseURL)
 	if err != nil {
@@ -54,9 +70,10 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
+	publisher := users.NewSNSPublisher(sns.NewFromConfig(awsCfg), topicARN)
 	httpSrv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           users.NewHandler(store, logger),
+		Handler:           users.NewHandler(store, publisher, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	grpcSrv := grpc.NewServer()

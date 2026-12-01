@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -122,23 +123,29 @@ func (s *PostgresStore) ListUsers(ctx context.Context, limit int) ([]User, error
 	return out, rows.Err()
 }
 
-// Follow creates a follower -> followee edge idempotently.
-func (s *PostgresStore) Follow(ctx context.Context, followerID, followeeID string) error {
+// Follow creates a follower -> followee edge idempotently and reports whether a new row was inserted.
+func (s *PostgresStore) Follow(ctx context.Context, followerID, followeeID string) (time.Time, bool, error) {
 	if followerID == followeeID {
-		return ErrSelfFollow
+		return time.Time{}, false, ErrSelfFollow
 	}
-	_, err := s.pool.Exec(ctx,
-		`INSERT INTO users.follows (follower_id, followee_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+	var createdAt time.Time
+	err := s.pool.QueryRow(ctx,
+		`INSERT INTO users.follows (follower_id, followee_id) VALUES ($1, $2)
+		 ON CONFLICT DO NOTHING RETURNING created_at`,
 		followerID, followeeID,
-	)
+	).Scan(&createdAt)
 	if err != nil {
+		// Check ErrNoRows before mapPgError: ON CONFLICT DO NOTHING returns 0 rows when already following.
+		if errors.Is(err, pgx.ErrNoRows) {
+			return time.Time{}, false, nil
+		}
 		mapped := mapPgError(err)
 		if errors.Is(mapped, ErrInvalidID) || errors.Is(mapped, ErrNotFound) || errors.Is(mapped, ErrSelfFollow) {
-			return mapped
+			return time.Time{}, false, mapped
 		}
-		return fmt.Errorf("follow: %w", mapped)
+		return time.Time{}, false, fmt.Errorf("follow: %w", mapped)
 	}
-	return nil
+	return createdAt, true, nil
 }
 
 // Unfollow deletes a follower -> followee edge idempotently.

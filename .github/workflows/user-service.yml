@@ -6,10 +6,10 @@ name: user-service
 
 on:
   pull_request:
-    paths: ["services/user-service/**", "gen/go/**", ".github/workflows/user-service.yml"]
+    paths: ["services/user-service/**", "gen/go/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
   push:
     branches: [main]
-    paths: ["services/user-service/**", "gen/go/**", ".github/workflows/user-service.yml"]
+    paths: ["services/user-service/**", "gen/go/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
 
 permissions:
   contents: read

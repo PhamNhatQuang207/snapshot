@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create Snapshot's local messaging resources in Moto. Safe to rerun, e.g. after Moto restarts.
+# Create Snapshot's local messaging and DynamoDB resources in Moto. Safe to rerun, e.g. after Moto restarts.
 # Runs inside the aws-setup Compose service, which supplies the local endpoint and dummy credentials.
 set -euo pipefail
 
@@ -34,9 +34,30 @@ subscribe() { # subscribe <queue arn> <attributes json>
 }
 
 feed_arn="$(consumer_queue snapshot-feed)"
+notif_arn="$(consumer_queue snapshot-notification)"
+audit_url="$(aws sqs create-queue --queue-name snapshot-audit \
+  --attributes MessageRetentionPeriod=3600 --query QueueUrl --output text)"
+audit_arn="$(queue_arn "$audit_url")"
 
 topic_arn="$(aws sns create-topic --name snapshot-events --query TopicArn --output text)"
 subscribe "$feed_arn" \
   '{"RawMessageDelivery":"true","FilterPolicy":"{\"event_type\":[\"post.created\"]}"}'
+subscribe "$notif_arn" \
+  '{"RawMessageDelivery":"true","FilterPolicy":"{\"event_type\":[\"user.followed\"]}"}'
+subscribe "$audit_arn" '{"RawMessageDelivery":"true"}'
+
+if ! aws dynamodb describe-table --table-name snapshot-notifications >/dev/null 2>&1; then
+  aws dynamodb create-table \
+    --table-name snapshot-notifications \
+    --billing-mode PAY_PER_REQUEST \
+    --attribute-definitions \
+      AttributeName=user_id,AttributeType=S \
+      AttributeName=sk,AttributeType=S \
+    --key-schema \
+      AttributeName=user_id,KeyType=HASH \
+      AttributeName=sk,KeyType=RANGE \
+    >/dev/null
+fi
+aws dynamodb wait table-exists --table-name snapshot-notifications
 
 echo "local AWS ready"

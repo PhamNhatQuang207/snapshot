@@ -1,23 +1,31 @@
 package users
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/google/uuid"
 )
 
-const maxBodyBytes = 16 << 10
+const (
+	maxBodyBytes   = 16 << 10
+	publishTimeout = 2 * time.Second
+)
 
 type handler struct {
-	store  Store
-	logger *slog.Logger
+	store     Store
+	publisher EventPublisher
+	logger    *slog.Logger
 }
 
 // NewHandler returns the user-service HTTP API, including health endpoints.
-func NewHandler(store Store, logger *slog.Logger) http.Handler {
-	h := &handler{store: store, logger: logger}
+func NewHandler(store Store, publisher EventPublisher, logger *slog.Logger) http.Handler {
+	h := &handler{store: store, publisher: publisher, logger: logger}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
@@ -142,9 +150,21 @@ func (h *handler) follow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "follower_id is required")
 		return
 	}
-	if err := h.store.Follow(r.Context(), followerID, followeeID); err != nil {
+	createdAt, created, err := h.store.Follow(r.Context(), followerID, followeeID)
+	if err != nil {
 		h.writeFollowError(w, r, err)
 		return
+	}
+	if created {
+		event := NewUserFollowed(uuid.NewString(), followerID, followeeID, createdAt)
+		// Decouple from client disconnect after the DB commit, bounded to 2s total including SDK retries.
+		pubCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), publishTimeout)
+		defer cancel()
+		if err := h.publisher.Publish(pubCtx, event); err != nil {
+			h.logger.Error("publish follow event failed", "event_id", event.ID, "event_type", event.Type, "err", err)
+		} else {
+			h.logger.Info("follow event published", "event_id", event.ID, "event_type", event.Type)
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

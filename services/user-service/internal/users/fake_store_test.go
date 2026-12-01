@@ -7,15 +7,17 @@ import (
 )
 
 type fakeStore struct {
-	users   []User
-	follows map[string]map[string]bool // followeeID -> set of followerIDs
-	pingErr error
-	err     error
+	users      []User
+	follows    map[string]map[string]bool // followeeID -> set of followerIDs
+	followTime time.Time
+	pingErr    error
+	err        error
 }
 
 func newFakeStore() *fakeStore {
 	return &fakeStore{
-		follows: make(map[string]map[string]bool),
+		follows:    make(map[string]map[string]bool),
+		followTime: time.Date(2026, 12, 1, 9, 15, 0, 500000000, time.UTC),
 	}
 }
 
@@ -66,27 +68,30 @@ func (f *fakeStore) ListUsers(ctx context.Context, limit int) ([]User, error) {
 	return out, nil
 }
 
-func (f *fakeStore) Follow(ctx context.Context, followerID, followeeID string) error {
+func (f *fakeStore) Follow(ctx context.Context, followerID, followeeID string) (time.Time, bool, error) {
 	if f.err != nil {
-		return f.err
+		return time.Time{}, false, f.err
 	}
 	if followerID == followeeID {
-		return ErrSelfFollow
+		return time.Time{}, false, ErrSelfFollow
 	}
 	if followerID == "bad-uuid" || followeeID == "bad-uuid" {
-		return ErrInvalidID
+		return time.Time{}, false, ErrInvalidID
 	}
 	if _, err := f.GetUser(ctx, followerID); err != nil {
-		return err
+		return time.Time{}, false, err
 	}
 	if _, err := f.GetUser(ctx, followeeID); err != nil {
-		return err
+		return time.Time{}, false, err
 	}
 	if f.follows[followeeID] == nil {
 		f.follows[followeeID] = make(map[string]bool)
 	}
+	if f.follows[followeeID][followerID] {
+		return time.Time{}, false, nil
+	}
 	f.follows[followeeID][followerID] = true
-	return nil
+	return f.followTime, true, nil
 }
 
 func (f *fakeStore) Unfollow(ctx context.Context, followerID, followeeID string) error {

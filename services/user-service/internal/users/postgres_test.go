@@ -45,16 +45,25 @@ func TestPostgresStore_UsersFollowsAndMigrateTwice(t *testing.T) {
 	if _, err := store.CreateUser(ctx, "alice", "Alice 2"); !errors.Is(err, ErrUsernameTaken) {
 		t.Fatalf("duplicate username err = %v, want ErrUsernameTaken", err)
 	}
-	if err := store.Follow(ctx, alice.ID, alice.ID); !errors.Is(err, ErrSelfFollow) {
+	if _, _, err := store.Follow(ctx, alice.ID, alice.ID); !errors.Is(err, ErrSelfFollow) {
 		t.Fatalf("self follow err = %v, want ErrSelfFollow", err)
 	}
+	if _, _, err := store.Follow(ctx, bob.ID, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown followee err = %v, want ErrNotFound", err)
+	}
 
-	// Idempotent follow
-	if err := store.Follow(ctx, bob.ID, alice.ID); err != nil {
+	// First follow returns created=true and a non-zero timestamp; second returns created=false.
+	createdAt, created, err := store.Follow(ctx, bob.ID, alice.ID)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Follow(ctx, bob.ID, alice.ID); err != nil {
+	if !created || createdAt.IsZero() {
+		t.Fatalf("first follow = (%v, %v), want (non-zero, true)", createdAt, created)
+	}
+	if _, created, err := store.Follow(ctx, bob.ID, alice.ID); err != nil {
 		t.Fatal(err)
+	} else if created {
+		t.Fatal("duplicate follow returned created=true, want false")
 	}
 
 	// Postgres reports this error while the rows are being read, not when the query starts.
@@ -79,5 +88,14 @@ func TestPostgresStore_UsersFollowsAndMigrateTwice(t *testing.T) {
 	}
 	if len(followers) != 0 {
 		t.Fatalf("followers after unfollow = %v, want []", followers)
+	}
+
+	// Re-following after unfollow creates a new follow row and returns created=true.
+	recreatedAt, recreated, err := store.Follow(ctx, bob.ID, alice.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !recreated || recreatedAt.IsZero() {
+		t.Fatalf("re-follow = (%v, %v), want (non-zero, true)", recreatedAt, recreated)
 	}
 }

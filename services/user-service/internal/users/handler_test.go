@@ -1,6 +1,8 @@
 package users
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,10 +11,29 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 )
 
+type fakePublisher struct {
+	events   []Event
+	contexts []context.Context
+	err      error
+	fn       func(ctx context.Context, e Event) error
+}
+
+func (f *fakePublisher) Publish(ctx context.Context, e Event) error {
+	f.events = append(f.events, e)
+	f.contexts = append(f.contexts, ctx)
+	if f.fn != nil {
+		return f.fn(ctx, e)
+	}
+	return f.err
+}
+
 func newTestHandler(store Store) http.Handler {
-	return NewHandler(store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return NewHandler(store, &fakePublisher{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func doReq(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -167,5 +188,155 @@ func TestFollowAndUnfollow(t *testing.T) {
 	ids = decodeJSON[map[string][]string](t, rec)["follower_ids"]
 	if len(ids) != 0 {
 		t.Fatalf("followers after unfollow = %v, want []", ids)
+	}
+}
+
+func TestFollow_PublishesOnlyNewFollows(t *testing.T) {
+	fs := newFakeStore()
+	pub := &fakePublisher{}
+	h := NewHandler(fs, pub, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	alice, _ := fs.CreateUser(context.Background(), "alice", "Alice")
+	bob, _ := fs.CreateUser(context.Background(), "bob", "Bob")
+
+	// First follow -> publishes 1 event
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+bob.ID+`"}`), http.StatusNoContent)
+	// Duplicate follow -> no new event
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+bob.ID+`"}`), http.StatusNoContent)
+
+	if len(pub.events) != 1 {
+		t.Fatalf("events count = %d, want 1", len(pub.events))
+	}
+	ev := pub.events[0]
+	if _, err := uuid.Parse(ev.ID); err != nil {
+		t.Errorf("event ID %q is not a valid UUID: %v", ev.ID, err)
+	}
+	if ev.Type != EventUserFollowed || ev.Data.FollowerID != bob.ID || ev.Data.FolloweeID != alice.ID {
+		t.Errorf("unexpected event: %+v", ev)
+	}
+	if !ev.OccurredAt.Equal(fs.followTime) {
+		t.Errorf("occurred_at = %v, want %v", ev.OccurredAt, fs.followTime)
+	}
+
+	// Unfollow then follow again -> second event with a different ID
+	assertStatus(t, doReq(t, h, http.MethodDelete, "/api/users/"+alice.ID+"/follow?follower_id="+bob.ID, ""), http.StatusNoContent)
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+bob.ID+`"}`), http.StatusNoContent)
+
+	if len(pub.events) != 2 {
+		t.Fatalf("events count = %d, want 2", len(pub.events))
+	}
+	if pub.events[1].ID == "" || pub.events[1].ID == ev.ID {
+		t.Errorf("second event ID = %q, want a new distinct UUID from %q", pub.events[1].ID, ev.ID)
+	}
+}
+
+func TestFollow_RejectedFollowPublishesNothing(t *testing.T) {
+	fs := newFakeStore()
+	pub := &fakePublisher{}
+	h := NewHandler(fs, pub, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	alice, _ := fs.CreateUser(context.Background(), "alice", "Alice")
+	bob, _ := fs.CreateUser(context.Background(), "bob", "Bob")
+
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+alice.ID+`"}`), http.StatusBadRequest)
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/users/unknown/follow", `{"follower_id":"`+bob.ID+`"}`), http.StatusNotFound)
+	if len(pub.events) != 0 {
+		t.Fatalf("published %d events, want 0", len(pub.events))
+	}
+}
+
+func TestFollow_PublishFailureStillReturns204(t *testing.T) {
+	fs := newFakeStore()
+	pub := &fakePublisher{err: errors.New("sns down")}
+	var logs bytes.Buffer
+	h := NewHandler(fs, pub, slog.New(slog.NewJSONHandler(&logs, nil)))
+	alice, _ := fs.CreateUser(context.Background(), "alice", "Alice")
+	bob, _ := fs.CreateUser(context.Background(), "bob", "Bob")
+
+	rec := doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+bob.ID+`"}`)
+	assertStatus(t, rec, http.StatusNoContent)
+
+	if len(pub.events) != 1 {
+		t.Fatalf("published %d events, want 1", len(pub.events))
+	}
+	if !fs.follows[alice.ID][bob.ID] {
+		t.Fatal("follow was not persisted in store")
+	}
+	out := logs.String()
+	if !strings.Contains(out, `"event_id":"`+pub.events[0].ID+`"`) || !strings.Contains(out, `"event_type":"user.followed"`) {
+		t.Errorf("error log missing event_id/event_type: %s", out)
+	}
+}
+
+func TestFollow_LogsPublishedEvent(t *testing.T) {
+	fs := newFakeStore()
+	pub := &fakePublisher{}
+	var logs bytes.Buffer
+	h := NewHandler(fs, pub, slog.New(slog.NewJSONHandler(&logs, nil)))
+	alice, _ := fs.CreateUser(context.Background(), "alice", "Alice")
+	bob, _ := fs.CreateUser(context.Background(), "bob", "Bob")
+
+	assertStatus(t, doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+bob.ID+`"}`), http.StatusNoContent)
+	out := logs.String()
+	if !strings.Contains(out, `"event_id":"`+pub.events[0].ID+`"`) || !strings.Contains(out, `"event_type":"user.followed"`) {
+		t.Errorf("success log missing event_id/event_type: %s", out)
+	}
+}
+
+func TestFollow_PublishSurvivesDisconnect(t *testing.T) {
+	fs := newFakeStore()
+	var (
+		called   bool
+		pubErr   error
+		deadline time.Time
+		hasDL    bool
+	)
+	pub := &fakePublisher{
+		fn: func(ctx context.Context, _ Event) error {
+			called = true
+			pubErr = ctx.Err()
+			deadline, hasDL = ctx.Deadline()
+			return nil
+		},
+	}
+	h := NewHandler(fs, pub, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	alice, _ := fs.CreateUser(context.Background(), "alice", "Alice")
+	bob, _ := fs.CreateUser(context.Background(), "bob", "Bob")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodPost, "/api/users/"+alice.ID+"/follow", strings.NewReader(`{"follower_id":"`+bob.ID+`"}`)).WithContext(ctx)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	assertStatus(t, rec, http.StatusNoContent)
+
+	if !called {
+		t.Fatal("publisher was not called")
+	}
+	if pubErr != nil {
+		t.Errorf("publisher ctx.Err() = %v, want nil", pubErr)
+	}
+	if !hasDL || time.Until(deadline) > 2*time.Second || time.Until(deadline) <= 0 {
+		t.Errorf("publisher deadline = (%v, %v), want within (0, 2s]", time.Until(deadline), hasDL)
+	}
+}
+
+func TestFollow_SlowPublishIsBounded(t *testing.T) {
+	fs := newFakeStore()
+	pub := &fakePublisher{
+		fn: func(ctx context.Context, _ Event) error {
+			<-ctx.Done()
+			return ctx.Err()
+		},
+	}
+	h := NewHandler(fs, pub, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	alice, _ := fs.CreateUser(context.Background(), "alice", "Alice")
+	bob, _ := fs.CreateUser(context.Background(), "bob", "Bob")
+
+	start := time.Now()
+	rec := doReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", `{"follower_id":"`+bob.ID+`"}`)
+	elapsed := time.Since(start)
+	assertStatus(t, rec, http.StatusNoContent)
+	if elapsed >= 3*time.Second {
+		t.Fatalf("follow took %v, want under 3s", elapsed)
 	}
 }
