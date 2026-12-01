@@ -490,21 +490,21 @@ rm -rf "$plan_dir"
 
 Expected: no changes or destroys, because the environment is down. Compare every planned role and queue policy with §8. Some ARNs will not be known yet; Step 6 checks the real ones.
 
-- [ ] **Step 5:** **ASK** to apply, stating the expected cost, then run `make up`. It makes its own plan, so do not change any code after the Step 4 review. Expected: it finishes, and the seed script confirms that all 5 posts reached Bob's feed. If seeding fails, rerunning `make up` skips it. **A successful rerun does not prove that events work**; check the feed separately.
-- [ ] **Step 6:** Prove permissions:
+- [x] **Step 5:** **ASK** to apply, stating the expected cost, then run `make up`. It makes its own plan, so do not change any code after the Step 4 review. Expected: it finishes, and the seed script confirms that all 5 posts reached Bob's feed. If seeding fails, rerunning `make up` skips it. **A successful rerun does not prove that events work**; check the feed separately.
+- [x] **Step 6:** Prove permissions:
   - For each role in `terraform -chdir=infra/env output -json service_role_names`, run `aws iam list-attached-role-policies` and `aws iam list-role-policies`. Read each attached policy with `get-policy` and `get-policy-version`. Expected: only the §8 actions, on exact ARNs.
   - Check the feed queue's real policy. Expected: only this SNS topic can send.
   - Check the **names** of the environment variables in the post and feed pods (`kubectl -n snapshot get pods -o json | jq -r '.items[].spec.containers[].env[]?.name' | sort -u`). Expected: `AWS_CONTAINER_CREDENTIALS_FULL_URI` is there, and `AWS_ACCESS_KEY_ID` is not. Check that the two secrets loaded by `envFrom` have no AWS key names either, without printing their values.
-- [ ] **Step 7:** Through CloudFront, post in the UI as Alice. Expected: it reaches Bob's feed, and the browser makes no fan-out request. Find the same `event_id` in the post-service and feed-service logs.
-- [ ] **Step 8 (outage exercise):** Do this **before** the bad-author demo. Explain that the users API will be down, then:
+- [x] **Step 7:** Through CloudFront, post in the UI as Alice. Expected: it reaches Bob's feed, and the browser makes no fan-out request. Find the same `event_id` in the post-service and feed-service logs.
+- [x] **Step 8 (outage exercise):** Do this **before** the bad-author demo. Explain that the users API will be down, then:
   1. Save the IDs of Alice and Bob. Run `yq -i '.replicas = 0' deploy/values/user-service.yaml`, and commit it as `chore(exercise): stop user-service`. Save the commit's SHA after any rebase. **ASK**, then push.
   2. Run `kubectl -n argocd annotate application user-service argocd.argoproj.io/refresh=normal --overwrite`. Wait until user-service has no pods.
   3. Post as Alice using the API. Wait about 3 minutes, until the feed DLQ contains that post's event. Inspect it with `--visibility-timeout 0`.
   4. Run `git revert --no-commit <saved-sha>`, and commit it as `chore(exercise): restore user-service`. **ASK**, then push. Refresh Argo CD and wait for `kubectl -n snapshot rollout status deploy/user-service`. Both user-service pods must be ready.
   5. Get both queue ARNs. Run `aws sqs start-message-move-task --source-arn <feed-dlq-arn> --destination-arn <feed-queue-arn>`. Check `list-message-move-tasks` until it reports `COMPLETED`. Expected: the post reaches Bob's feed, and the DLQ is empty.
-- [ ] **Step 9:** Post as `not-a-real-id`. Expected: after about 3 minutes, the feed DLQ contains that event. Explain why a redrive would not fix it.
-- [ ] **Step 10:** Save the key results without account secrets. **ASK** to destroy, then run `make down`, followed by `make verify-clean`. Expected: `clean: nothing billable left`. Report the remaining credits; billing data can be delayed.
-- [ ] **Step 11:** Add the results to notes 13 and 14. Commit: `docs(learn): record first-half AWS results`.
+- [x] **Step 9:** Post as `not-a-real-id`. Expected: after about 3 minutes, the feed DLQ contains that event. Explain why a redrive would not fix it.
+- [x] **Step 10:** Save the key results without account secrets. **ASK** to destroy, then run `make down`, followed by `make verify-clean`. Expected: `clean: nothing billable left`. Report the remaining credits; billing data can be delayed.
+- [x] **Step 11:** Add the results to notes 13 and 14. Commit: `docs(learn): record first-half AWS results`.
 
 ---
 

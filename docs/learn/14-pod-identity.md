@@ -35,6 +35,20 @@
 
 **What we can test, and where:** Moto can't check any of this. We review the planned permissions in Terraform before each AWS session, then check the real roles and queue policies once it's running.
 
+### What we checked on AWS (session 1, 2026-12-01)
+
+We checked the real permissions after setup, because the plan couldn't show their final ARNs:
+
+| Check | Result |
+|---|---|
+| post-service role | Only `sns:Publish`, on the exact `snapshot-events` ARN. No inline policies. |
+| feed-service role | Only `sqs:ReceiveMessage` and `sqs:DeleteMessage`, on the exact `snapshot-feed` ARN. No inline policies. |
+| Feed queue policy | Only SNS can send, and only when `aws:SourceArn` is our topic |
+| All 4 post-service and feed-service pods | All had `AWS_CONTAINER_CREDENTIALS_FULL_URI` on their first start, with no restarts. That fits creating the links before the pods. |
+| Access keys | No AWS key names in the pod settings or loaded secrets. We checked only the names, so no secret values were shown. |
+| Real publishing and reading | Both worked using these roles |
+| Teardown | `make down` removed all 112 resources in about 13 minutes, and `verify-clean` found nothing left. A separate check found no leftover service roles or policies, only the permanent CI role. |
+
 ## Interview talking points
 
 - "How do your pods get AWS permissions?" — With EKS Pod Identity. Each service account is linked to its own least-privilege role, and the SDK gets short-lived credentials automatically. We don't store access keys.

@@ -84,6 +84,33 @@ cd services/post-service && \
 
 **The bad-author test also found a bug.** user-service returned an internal error instead of saying the ID was invalid. Postgres reports this error while rows are being read (`rows.Err()`), but the code only checked for it when the query started. The fake database in the tests hid the problem, so the new test uses real Postgres.
 
+### First-half results on AWS (session 1, 2026-12-01)
+
+| Test | Result |
+|---|---|
+| Seed script | All 5 posts reached Bob's feed through real SNS and SQS |
+| Post from a real browser through CloudFront | No fan-out request, and the post reached Bob's feed. feed-service logged the event as handled **37 ms** after post-service logged it as published, with the same `event_id`. |
+| user-service stopped through Git | The users API returned `503`, but creating and viewing posts still worked. A **good** message failed 5 times, exactly 30 seconds apart, then moved to the DLQ. |
+| user-service restored, then the message moved back | Restoring user-service didn't deliver the message. Moving it back did: the post was in Bob's feed once, in the right place by time. |
+| Post from `not-a-real-id` | Failed 5 times with `invalid user_id`, then moved to the DLQ. Moving it back wouldn't help, because the ID would still be invalid. |
+
+**We stopped user-service through Git because Argo CD undoes manual changes.** With self-heal on, it would reverse a `kubectl scale` to match Git. We pushed `replicas: 0`, then reverted that commit.
+
+**A pod can be ready before other services have reconnected.** After we moved the message back, it failed three more times and worked on the fourth of its five tries. feed-service took more than 75 seconds to reach user-service again, even though both pods were ready and the users API was working.
+
+- **What we saw:** each failed call returned `Unavailable: no children to pick from`, which means gRPC had no addresses to use.
+- **Likely cause (from grpc-go v1.85.0's code, not confirmed by the logs):** a headless Service with no ready pods has no addresses. After each failed update, gRPC's DNS resolver waits longer before trying again: about 1 second at first, then up to about 2 minutes. During the outage of about 9 minutes, those waits had time to grow. Each feed-service pod has its own timer, and CoreDNS can also cache answers for up to 30 seconds.
+- **What to do:** before moving messages back, check that **each consumer can reach the service that failed**. Ready pods alone don't prove that. Moving messages back too soon can use up their tries again. In a normal rolling update this is much less likely, because some pods stay ready.
+
+To move messages from the DLQ back to the main queue:
+
+```bash
+aws sqs start-message-move-task --source-arn <dlq-arn> --destination-arn <queue-arn>
+aws sqs list-message-move-tasks --source-arn <dlq-arn>   # wait for COMPLETED, then check the app too
+```
+
+`COMPLETED` means only that the messages were moved. It doesn't mean they were handled.
+
 ## Interview talking points
 
 - "How do you test AWS code locally?" — First, I check that the simulator supports the exact behaviour we rely on, using the same SDK as the services. I test the application flow against it, then test IAM and networking on real AWS.
@@ -98,6 +125,8 @@ cd services/post-service && \
 - "How do you choose a visibility timeout?" — It has to be longer than the slowest normal handling time, including any wait in a batch. If it's too short, two workers handle the same message. If it's too long, retries after a crash are slow.
 
 - "When is a message in a DLQ safe to retry?" — Only after fixing what made it fail. If a service was down, moving the message back works once the service recovers. If the message itself is bad, it will fail again.
+
+- "Tell me about an incident you learned from." — In a practice outage, I stopped a service. A good message failed five times in two minutes and went to the DLQ. After restoring the service, I moved the message back, but it failed three more times and almost used up its tries again. The pods were ready, but the consumer hadn't reconnected. gRPC's DNS retry delay was the likely cause. Now I check that consumers can reach the service before moving messages back, not just that its pods are ready.
 
 ## How to tear down
 
