@@ -474,8 +474,8 @@ Expected: everything passes. All three settings appear, so the existing one was 
 
 Run `export AWS_PROFILE=quang-son-free-acc AWS_REGION=ap-southeast-1` first. **Each step marked ASK needs a separate yes. If anything fails after `make up`, the environment is still costing credits: tell the owner, then ask whether to fix it or run `make down`.**
 
-- [ ] **Step 1:** Run the full test suite for each changed service, the frontend tests and the Terraform checks. Run `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
-- [ ] **Review gate (extra review 1):** Have a fresh reviewer check everything from the branch's starting commit to `HEAD`. Follow the Execution section. Do not push until this is done.
+- [x] **Step 1:** Run the full test suite for each changed service, the frontend tests and the Terraform checks. Run `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
+- [x] **Review gate (extra review 1):** Have a fresh reviewer check everything from the branch's starting commit to `HEAD`. Follow the Execution section. Do not push until this is done.
 - [ ] **Step 2:** Check that the account is still on the Free plan and how many credits remain. Look up current regional prices and tell the owner the expected session cost. Run `git fetch origin && git rebase origin/main`, then show the commits to be pushed. **ASK** to push, then push.
 - [ ] **Step 3:** Save the pushed SHA. Wait for every triggered workflow to pass (`gh run list -R PhamNhatQuang207/snapshot --commit <sha>`). Run `git fetch origin && git rebase origin/main`. Check that `deploy/values/{post,feed,user}-service.yaml` all have the SHA's first 12 characters as their image tag (user-service is included because of the invalid-ID fix). **Do not continue until they do.**
 - [ ] **Step 4:** Review the real plan in a private folder outside the repo. Plans contain secrets, so do not print sensitive values or the raw JSON, and always delete the folder afterwards:
@@ -490,7 +490,7 @@ rm -rf "$plan_dir"
 
 Expected: no changes or destroys, because the environment is down. Compare every planned role and queue policy with §8. Some ARNs will not be known yet; Step 6 checks the real ones.
 
-- [ ] **Step 5:** **ASK** to apply, stating the expected cost, then run `make up`. It makes its own plan, so do not change any code after the Step 4 review. Expected: it finishes, and the seed script confirms that all 5 posts reached Bob's feed.
+- [ ] **Step 5:** **ASK** to apply, stating the expected cost, then run `make up`. It makes its own plan, so do not change any code after the Step 4 review. Expected: it finishes, and the seed script confirms that all 5 posts reached Bob's feed. If seeding fails, rerunning `make up` skips it. **A successful rerun does not prove that events work**; check the feed separately.
 - [ ] **Step 6:** Prove permissions:
   - For each role in `terraform -chdir=infra/env output -json service_role_names`, run `aws iam list-attached-role-policies` and `aws iam list-role-policies`. Read each attached policy with `get-policy` and `get-policy-version`. Expected: only the §8 actions, on exact ARNs.
   - Check the feed queue's real policy. Expected: only this SNS topic can send.
@@ -658,6 +658,7 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 | `TestEventHandler_RejectsBadEvents` | Returns an error and makes 0 store calls for `{`, `post.created`, or a missing `id`, `occurred_at`, `follower_id` or `followee_id` |
 
 - [ ] **Step 2:** Run `go test ./internal/notifications/ -run EventHandler`. Expected: FAIL (`NewEventHandler` is undefined). Implement it and run the test again. Expected: PASS.
+- [ ] **Extra check (from review 1):** Test that `DynamoStore.Add` stops soon after its context deadline when a local server never replies. The consumer's time limits depend on this.
 - [ ] **Step 3:** Copy both packages and their tests from feed-service, changing only import paths if needed. In `main.go`, require `NOTIFICATION_QUEUE_URL`, `NOTIFICATIONS_TABLE` and `AWS_REGION`, and default `PORT` to 8080. Run the consumer and HTTP server in one errgroup, with the same 5 s header timeout and 20 s shutdown limit as feed-service. Run `go vet ./... && go test ./...`. Expected: PASS.
 - [ ] **Step 4:** Add the remaining files:
   - **Dockerfile:** follow feed-service's, but remove `gen/go` because this service does not use gRPC. Keep the repo root as the build context.

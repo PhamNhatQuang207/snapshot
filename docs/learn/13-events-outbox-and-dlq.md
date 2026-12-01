@@ -40,6 +40,7 @@
 - **Contract check:** post-service builds its event in a test and compares it with `events/post-created.json`. feed-service's tests use the same file. Changing it triggers CI.
 - **Reading the queue (`consumer.Consumer`):** runs inside each feed-service pod. Long polling waits up to 20 seconds for a message, so there are fewer empty responses to pay for. A message is deleted **only after** it has been handled.
 - **One message at a time:** SQS starts a message's visibility timeout when it's received. In a batch, that time could run out while a message waited behind the others, so another pod might handle it too. Handling takes at most 10 seconds and deleting at most 5, well under the 30-second timeout.
+- **Time limits work only if the libraries obey them.** By default, go-redis ignores the context's deadline while reading and writing. An independent review found that slow Redis replies could stretch handling to about 21 seconds. Our own test gave an unresponsive Redis call a 0.2-second limit, but it took 5 seconds to stop. `ContextTimeoutEnabled: true` fixes this, and that test now checks it.
 - **Consumer shutdown:** SIGTERM ends a long poll immediately, but a message that is already being handled is finished and deleted. If a pod is killed before that, SQS delivers the message again.
 - **Handling an event (`feed.NewEventHandler`):** checks the event, gets the author's followers over gRPC, then updates their Redis feeds. A malformed or unexpected event returns an error instead of being ignored, so it ends up in the DLQ where we can see it.
 - **Repeats and late events:** each feed is a sorted set (note 11), so a repeated event changes nothing and a late one goes in its proper place. Operations that are safe to repeat are called **idempotent**.
@@ -93,6 +94,7 @@ cd services/post-service && \
 
 - "SQS can deliver a message twice. How do you handle that?" — I make the work idempotent, so doing it again has the same result. Here, adding the same post ID to a sorted set changes nothing, so feeds don't need a separate list of handled messages.
 
+- "You set a timeout, but a call still hangs. Why?" — The library might ignore the context's deadline, or use its own timeouts and retries. I test it against a server that never replies. A fake dependency can't show this, because it doesn't use the real library.
 - "How do you choose a visibility timeout?" — It has to be longer than the slowest normal handling time, including any wait in a batch. If it's too short, two workers handle the same message. If it's too long, retries after a crash are slow.
 
 - "When is a message in a DLQ safe to retry?" — Only after fixing what made it fail. If a service was down, moving the message back works once the service recovers. If the message itself is bad, it will fail again.

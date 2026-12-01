@@ -25,7 +25,7 @@ A calm, personal moment-sharing circle focused on chronological feeds from peopl
 
 ## Capabilities and Constraints
 
-- **Must preserve:** creating profiles (`POST /api/users`), switching active user (`GET /api/users`), following/unfollowing (`POST`/`DELETE /api/users/{id}/follow`, `GET /api/users/{id}/followers`), publishing posts (`POST /api/posts` + temporary fan-out trigger `POST /api/feed/fanout` when acting as a user), and viewing both All Posts (`GET /api/posts`) and Home Feed (`GET /api/feed?user_id=...`).
+- **Must preserve:** creating profiles (`POST /api/users`), switching active user (`GET /api/users`), following/unfollowing (`POST`/`DELETE /api/users/{id}/follow`, `GET /api/users/{id}/followers`), publishing posts (`POST /api/posts`; events update followers' feeds in the background, so the browser must never trigger fan-out), and viewing both All Posts (`GET /api/posts`) and Home Feed (`GET /api/feed?user_id=...`).
 - **Caption limit:** 1–2,200 characters.
 - **API contract:** Keep `frontend/src/api.ts` endpoints and payloads compatible with the running Go microservices (`user-service`, `post-service`, `feed-service`).
 - **Voice & terminology:** 100% consumer-facing language — zero DevOps, Kubernetes, Redis, gRPC, or fan-out jargon visible in the UI.

@@ -18,6 +18,9 @@ type RedisStore struct {
 func NewRedisStore(addr string, useTLS bool) *RedisStore {
 	opts := &redis.Options{
 		Addr: addr,
+		// By default, go-redis ignores the context's deadline while reading and writing. A slow
+		// Redis could then run past the consumer's 10-second limit and delay shutdown.
+		ContextTimeoutEnabled: true,
 	}
 	if useTLS {
 		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
