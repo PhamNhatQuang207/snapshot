@@ -351,7 +351,7 @@ func New(client SQSAPI, queueURL string, handle Handler, logger *slog.Logger) *C
 func (c *Consumer) Run(ctx context.Context) error
 ```
 
-- [ ] **Step 1:** Write these tests. The fake SQS client returns scripted results, then blocks until `ctx` is cancelled. Set the unexported `retryDelay` field to 10 ms:
+- [x] **Step 1:** Write these tests. The fake SQS client returns scripted results, then blocks until `ctx` is cancelled. Set the unexported `retryDelay` field to 10 ms:
 
 | Test | Must assert |
 |---|---|
@@ -362,11 +362,11 @@ func (c *Consumer) Run(ctx context.Context) error
 | `TestConsumer_CancelsLongPoll` | `Run` returns nil within 1 s of being cancelled during a receive |
 | `TestConsumer_LogsEventIDAndType` | Success, handler-failure and delete-failure logs contain `event_id` and `event_type`. A malformed body is logged with its SQS `message_id` and does not cause a panic. |
 
-- [ ] **Step 2:** Run `go test ./internal/consumer/`. Expected: FAIL (the package has no implementation yet).
-- [ ] **Step 3:** Implement the consumer. Handle one message at a time, so none waits behind another in a batch. Give the handler 10 s and the delete 5 s, both based on `context.WithoutCancel(ctx)`. That is 15 s at most, below both the 30 s visibility timeout and the 20 s shutdown limit. `retryDelay` defaults to 2 s and applies after receive errors. Before handling, read only `id` and `type` from the body for the logs.
-- [ ] **Step 4:** Run the Step 2 command again. Expected: PASS.
-- [ ] **Step 5:** In `main.go`, require `FEED_QUEUE_URL` and `AWS_REGION`. Run the consumer and HTTP server in one errgroup. In Compose, give feed-service the local AWS values and queue URL, and make it depend on `aws-setup`.
-- [ ] **Step 6:** Run `go vet ./... && go test ./... && docker compose up -d --build && docker compose logs feed-service`. Expected: PASS; the service is running, with no repeated errors. Update note 13. Commit: `feat(feed-service): consume post events from SQS`.
+- [x] **Step 2:** Run `go test ./internal/consumer/`. Expected: FAIL (the package has no implementation yet).
+- [x] **Step 3:** Implement the consumer. Handle one message at a time, so none waits behind another in a batch. Give the handler 10 s and the delete 5 s, both based on `context.WithoutCancel(ctx)`. That is 15 s at most, below both the 30 s visibility timeout and the 20 s shutdown limit. `retryDelay` defaults to 2 s and applies after receive errors. Before handling, read only `id` and `type` from the body for the logs.
+- [x] **Step 4:** Run the Step 2 command again. Expected: PASS.
+- [x] **Step 5:** In `main.go`, require `FEED_QUEUE_URL` and `AWS_REGION`. Run the consumer and HTTP server in one errgroup. In Compose, give feed-service the local AWS values and queue URL, and make it depend on `aws-setup`.
+- [x] **Step 6:** Run `go vet ./... && go test ./... && docker compose up -d --build && docker compose logs feed-service`. Expected: PASS; the service is running, with no repeated errors. Update note 13. Commit: `feat(feed-service): consume post events from SQS`.
 
 ### Task 7: Switch the UI and seed script, then prove the first half locally
 

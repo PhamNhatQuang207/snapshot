@@ -11,8 +11,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/consumer"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/feed"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/httpserver"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"golang.org/x/sync/errgroup"
 )
 
 func main() {
@@ -36,6 +40,14 @@ func run(logger *slog.Logger) error {
 	if postGRPCAddr == "" {
 		return errors.New("POST_GRPC_ADDR is required")
 	}
+	queueURL := os.Getenv("FEED_QUEUE_URL")
+	if queueURL == "" {
+		return errors.New("FEED_QUEUE_URL is required")
+	}
+	// Pods can't look up their region from instance metadata, so it must be set.
+	if os.Getenv("AWS_REGION") == "" {
+		return errors.New("AWS_REGION is required")
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -44,6 +56,12 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+
+	// Credentials come from Pod Identity on AWS and from dummy values locally.
+	awsCfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return err
+	}
 
 	store := feed.NewRedisStore(redisAddr, useTLS)
 	defer func() { _ = store.Close() }()
@@ -61,7 +79,6 @@ func run(logger *slog.Logger) error {
 	defer func() { _ = postConn.Close() }()
 
 	followers := feed.NewGRPCUserClient(userConn, feed.DefaultRPCTimeout)
-	_ = followers // used by the SQS consumer, added next
 	posts := feed.NewGRPCPostClient(postConn, feed.DefaultRPCTimeout)
 
 	srv := &http.Server{
@@ -69,15 +86,23 @@ func run(logger *slog.Logger) error {
 		Handler:           feed.NewHandler(store, posts, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, feed.NewEventHandler(store, followers), logger)
+
 	logger.Info("feed-service listening",
 		"port", port,
 		"redis_addr", redisAddr,
 		"redis_tls", useTLS,
 		"user_grpc", userGRPCAddr,
 		"post_grpc", postGRPCAddr,
+		"queue_url", queueURL,
 		"pid", os.Getpid(),
 	)
-	if err := httpserver.Run(ctx, srv, 20*time.Second); err != nil {
+	// If either part fails, the group stops the other and the process exits, so Kubernetes restarts
+	// it. Wait returns only after both have stopped, so Redis and gRPC stay open while they finish.
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return events.Run(gctx) })
+	g.Go(func() error { return httpserver.Run(gctx, srv, 20*time.Second) })
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	logger.Info("feed-service shut down cleanly")

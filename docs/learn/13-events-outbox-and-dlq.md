@@ -38,6 +38,9 @@
 - **Same event on every retry:** the event's ID and JSON are saved once as text. A crash after publishing but before the commit sends it again, and the matching ID lets a consumer recognise the repeat.
 - **Shutdown:** a send that has already started can finish, for up to 10 seconds (5 for the publish itself).
 - **Contract check:** post-service builds its event in a test and compares it with `events/post-created.json`. feed-service's tests use the same file. Changing it triggers CI.
+- **Reading the queue (`consumer.Consumer`):** runs inside each feed-service pod. Long polling waits up to 20 seconds for a message, so there are fewer empty responses to pay for. A message is deleted **only after** it has been handled.
+- **One message at a time:** SQS starts a message's visibility timeout when it's received. In a batch, that time could run out while a message waited behind the others, so another pod might handle it too. Handling takes at most 10 seconds and deleting at most 5, well under the 30-second timeout.
+- **Consumer shutdown:** SIGTERM ends a long poll immediately, but a message that is already being handled is finished and deleted. If a pod is killed before that, SQS delivers the message again.
 - **Handling an event (`feed.NewEventHandler`):** checks the event, gets the author's followers over gRPC, then updates their Redis feeds. A malformed or unexpected event returns an error instead of being ignored, so it ends up in the DLQ where we can see it.
 - **Repeats and late events:** each feed is a sorted set (note 11), so a repeated event changes nothing and a late one goes in its proper place. Operations that are safe to repeat are called **idempotent**.
 - **Cleanup:** nothing deletes sent rows because `make down` wipes the database. Production would delete them regularly in small batches, or use partitions and drop old ones.
@@ -74,6 +77,8 @@ cd services/post-service && \
 - "How do several pods share the outbox?" — They use `FOR UPDATE SKIP LOCKED`. Each pod locks a different row instead of waiting for the others.
 
 - "SQS can deliver a message twice. How do you handle that?" — I make the work idempotent, so doing it again has the same result. Here, adding the same post ID to a sorted set changes nothing, so feeds don't need a separate list of handled messages.
+
+- "How do you choose a visibility timeout?" — It has to be longer than the slowest normal handling time, including any wait in a batch. If it's too short, two workers handle the same message. If it's too long, retries after a crash are slow.
 
 ## How to tear down
 

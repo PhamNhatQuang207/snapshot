@@ -97,12 +97,20 @@ services:
       REDIS_ADDR: redis:6379
       USER_GRPC_ADDR: user-service:9090
       POST_GRPC_ADDR: post-service:9090
+      # Dummy AWS values, written out so the host's credentials are never used.
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      FEED_QUEUE_URL: http://moto:5000/123456789012/snapshot-feed
       PORT: "8080"
     ports:
       - "8082:8080"
     depends_on:
       redis:
         condition: service_healthy
+      aws-setup:
+        condition: service_completed_successfully
       user-service:
         condition: service_started
       post-service:
