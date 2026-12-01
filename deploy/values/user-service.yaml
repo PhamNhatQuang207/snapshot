@@ -9,4 +9,3 @@ grpc:
   enabled: true
   port: 9090
   probe: true
-replicas: 0
