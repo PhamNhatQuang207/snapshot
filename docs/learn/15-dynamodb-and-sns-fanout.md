@@ -29,6 +29,11 @@
 - **SNS fan-out (`snapshot-audit`):**
   - `snapshot-events` fans out to `snapshot-feed` (filter `post.created`), `snapshot-notification` (filter `user.followed`), and `snapshot-audit` (no filter, 1-hour retention, no DLQ). Every event arrives in both its service queue and the audit queue.
 - **No login yet:** there is no authentication yet, so anyone who can reach the site can act as any user and read anyone's notifications. This is acceptable for demo data until Cognito is added.
+- **AWS wiring (`infra/env/` & `infra/bootstrap/`):**
+  - `infra/bootstrap/variables.tf` adds the `notification-service` ECR repository (which also grants CI push access automatically).
+  - `infra/env/messaging.tf` adds `snapshot-notification` + `snapshot-notification-dlq` (visibility 30 s, `maxReceiveCount` 5, retention 4 days / 14 days), `snapshot-audit` (retention 1 hour, unfiltered subscription, no DLQ), queue policies restricting `sqs:SendMessage` to `sns.amazonaws.com` with `aws:SourceArn = snapshot-events`, and the `PAY_PER_REQUEST` DynamoDB table `snapshot-notifications` (`deletion_protection_enabled = false`).
+  - `infra/env/edge.tf` adds target group `snapshot-notification-service` and ALB listener rule priority 40 for `/api/notifications` and `/api/notifications/*`.
+  - `infra/env/addons.tf` passes `AWS_REGION` + `EVENTS_TOPIC_ARN` to `user-service`, adds the `notification-service` Argo CD app with `AWS_REGION`, `NOTIFICATION_QUEUE_URL`, and `NOTIFICATIONS_TABLE`, and puts all queue policies, subscriptions, Pod Identity links, and DynamoDB table in `argocd_apps.depends_on`.
 
 ### Second-half results on the local stack (2026-12-01)
 
@@ -50,3 +55,4 @@
 ## How to tear down
 
 - Locally, `docker compose stop moto` clears the Moto topic, queues, subscriptions and DynamoDB table.
+- On AWS, `make down` destroys the Argo CD apps first (so finalizers and pods stop cleanly), then removes the Pod Identity roles/links, queues, subscriptions, topic, and DynamoDB table (`deletion_protection_enabled = false`). `make verify-clean` checks for leftover `snapshot` topics, queues (polling up to 2 minutes for SQS's 60 s deletion visibility delay), and tables. Only the bootstrap ECR repository and pushed images remain between sessions.

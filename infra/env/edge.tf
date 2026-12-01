@@ -154,6 +154,36 @@ resource "aws_lb_listener_rule" "feed_service" {
   }
 }
 
+resource "aws_lb_target_group" "notification_service" {
+  name                 = "${var.name}-notification-service"
+  target_type          = "ip"
+  port                 = 8080
+  protocol             = "HTTP"
+  vpc_id               = module.vpc.vpc_id
+  deregistration_delay = 15
+
+  health_check {
+    path    = "/readyz"
+    matcher = "200"
+  }
+}
+
+resource "aws_lb_listener_rule" "notification_service" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 40
+
+  condition {
+    path_pattern {
+      values = ["/api/notifications", "/api/notifications/*"]
+    }
+  }
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.notification_service.arn
+  }
+}
+
 # --- S3 web bucket -------------------------------------------------------------
 
 resource "aws_s3_bucket" "web" {

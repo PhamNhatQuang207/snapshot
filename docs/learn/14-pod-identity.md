@@ -21,7 +21,10 @@
 | Service | Allowed actions | On |
 |---|---|---|
 | post-service | `sns:Publish` | `snapshot-events` topic |
+| user-service | `sns:Publish` | `snapshot-events` topic |
 | feed-service | `sqs:ReceiveMessage`, `sqs:DeleteMessage` | `snapshot-feed` queue |
+| notification-service | `sqs:ReceiveMessage`, `sqs:DeleteMessage` | `snapshot-notification` queue |
+| notification-service | `dynamodb:PutItem`, `dynamodb:Query` | `snapshot-notifications` table |
 
 1. The shared Helm chart gives each service its own service account in the `snapshot` namespace.
 2. Terraform links that service account to the role.

@@ -5,7 +5,12 @@
 locals {
   service_permissions = {
     post-service = [{ actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] }]
+    user-service = [{ actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] }]
     feed-service = [{ actions = ["sqs:ReceiveMessage", "sqs:DeleteMessage"], resources = [aws_sqs_queue.feed.arn] }]
+    notification-service = [
+      { actions = ["sqs:ReceiveMessage", "sqs:DeleteMessage"], resources = [aws_sqs_queue.notification.arn] },
+      { actions = ["dynamodb:PutItem", "dynamodb:Query"], resources = [aws_dynamodb_table.notifications.arn] },
+    ]
   }
 }
 

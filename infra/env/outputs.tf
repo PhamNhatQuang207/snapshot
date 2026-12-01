@@ -54,6 +54,10 @@ output "feed_service_target_group_arn" {
   value = aws_lb_target_group.feed_service.arn
 }
 
+output "notification_service_target_group_arn" {
+  value = aws_lb_target_group.notification_service.arn
+}
+
 output "events_topic_arn" {
   value = aws_sns_topic.events.arn
 }
@@ -64,6 +68,22 @@ output "feed_queue_url" {
 
 output "feed_dlq_url" {
   value = aws_sqs_queue.feed_dlq.url
+}
+
+output "notification_queue_url" {
+  value = aws_sqs_queue.notification.url
+}
+
+output "notification_dlq_url" {
+  value = aws_sqs_queue.notification_dlq.url
+}
+
+output "audit_queue_url" {
+  value = aws_sqs_queue.audit.url
+}
+
+output "notifications_table" {
+  value = aws_dynamodb_table.notifications.name
 }
 
 output "service_role_names" {

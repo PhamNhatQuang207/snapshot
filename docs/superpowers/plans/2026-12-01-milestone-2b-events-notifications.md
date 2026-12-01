@@ -726,9 +726,9 @@ In `App.test.tsx`, add `opens the Notifications tab`. With a profile selected, c
 - Consumes: Task 8's Terraform names.
 - Produces: `aws_sqs_queue.{notification,notification_dlq,audit}`, `aws_sqs_queue_policy.{notification,audit}`, `aws_sns_topic_subscription.{notification,audit}`, `aws_dynamodb_table.notifications`, `aws_lb_target_group.notification_service`; outputs `notification_queue_url`, `notification_dlq_url`, `audit_queue_url`, `notifications_table`, `notification_service_target_group_arn`.
 
-- [ ] **Step 1:** Add `notification-service` to the default `ecr_repositories` list. **Do not apply it yet.**
-- [ ] **Step 2:** Add the notification queue and its DLQ, the audit queue, queue policies and subscriptions. Follow the pattern and fixed values from Task 8. The audit queue keeps messages for 3600 s and has no DLQ or filter. Add the `PAY_PER_REQUEST` table with string keys `user_id` and `sk`, and `deletion_protection_enabled = false`. None of these resources depends on EKS.
-- [ ] **Step 3:** Add exactly these entries to `service_permissions`:
+- [x] **Step 1:** Add `notification-service` to the default `ecr_repositories` list. **Do not apply it yet.**
+- [x] **Step 2:** Add the notification queue and its DLQ, the audit queue, queue policies and subscriptions. Follow the pattern and fixed values from Task 8. The audit queue keeps messages for 3600 s and has no DLQ or filter. Add the `PAY_PER_REQUEST` table with string keys `user_id` and `sk`, and `deletion_protection_enabled = false`. None of these resources depends on EKS.
+- [x] **Step 3:** Add exactly these entries to `service_permissions`:
 
 ```hcl
 user-service = [{ actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] }]
@@ -738,11 +738,11 @@ notification-service = [
 ]
 ```
 
-- [ ] **Step 4:** In `edge.tf`, copy the feed-service target group and rule. Name the target group `snapshot-notification-service`, which is within the 32-character limit. Route `/api/notifications` and `/api/notifications/*` with priority 40.
-- [ ] **Step 5:** In `addons.tf`, give user-service `env.AWS_REGION` and `env.EVENTS_TOPIC_ARN`. Copy the feed-service app as `notification-service` with its own values file and target group ARN, plus `env.AWS_REGION`, `env.NOTIFICATION_QUEUE_URL` and `env.NOTIFICATIONS_TABLE`. Add the new subscriptions, queue policies and table to `argocd_apps.depends_on`. Add the outputs.
-- [ ] **Step 6:** In `up.sh`, add notification-service to the Argo CD wait. Also require `200` from `/api/notifications?user_id=probe` in the API wait. Update the Terraform progress message.
-- [ ] **Step 7:** Repeat Task 8 Step 4's Terraform checks for `infra/env`, using a fresh temporary `TF_DATA_DIR`. Use another for `infra/bootstrap`. Run `bash -n scripts/up.sh`, `shellcheck scripts/up.sh` (with the same exception as Task 7) and `bash scripts/verify-clean_test.sh`. Expected: all PASS.
-- [ ] **Step 8:** Update notes 14 and 15. Commit: `feat(infra): add notification-service, its inbox table and the audit queue`.
+- [x] **Step 4:** In `edge.tf`, copy the feed-service target group and rule. Name the target group `snapshot-notification-service`, which is within the 32-character limit. Route `/api/notifications` and `/api/notifications/*` with priority 40.
+- [x] **Step 5:** In `addons.tf`, give user-service `env.AWS_REGION` and `env.EVENTS_TOPIC_ARN`. Copy the feed-service app as `notification-service` with its own values file and target group ARN, plus `env.AWS_REGION`, `env.NOTIFICATION_QUEUE_URL` and `env.NOTIFICATIONS_TABLE`. Add the new subscriptions, queue policies and table to `argocd_apps.depends_on`. Add the outputs.
+- [x] **Step 6:** In `up.sh`, add notification-service to the Argo CD wait. Also require `200` from `/api/notifications?user_id=probe` in the API wait. Update the Terraform progress message.
+- [x] **Step 7:** Repeat Task 8 Step 4's Terraform checks for `infra/env`, using a fresh temporary `TF_DATA_DIR`. Use another for `infra/bootstrap`. Run `bash -n scripts/up.sh`, `shellcheck scripts/up.sh` (with the same exception as Task 7) and `bash scripts/verify-clean_test.sh`. Expected: all PASS.
+- [x] **Step 8:** Update notes 14 and 15. Commit: `feat(infra): add notification-service, its inbox table and the audit queue`.
 
 ### Task 15: AWS session 2
 

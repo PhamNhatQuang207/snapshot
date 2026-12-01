@@ -17,5 +17,5 @@ variable "github_repo" {
 variable "ecr_repositories" {
   description = "One ECR repository per deployable image."
   type        = list(string)
-  default     = ["post-service", "user-service", "feed-service"]
+  default     = ["post-service", "user-service", "feed-service", "notification-service"]
 }

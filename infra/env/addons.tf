@@ -178,7 +178,11 @@ resource "helm_release" "argocd_apps" {
           helm = {
             releaseName = "user-service"
             valueFiles  = ["../../values/user-service.yaml"]
-            parameters  = [{ name = "targetGroupARN", value = aws_lb_target_group.user_service.arn }]
+            parameters = [
+              { name = "targetGroupARN", value = aws_lb_target_group.user_service.arn },
+              { name = "env.AWS_REGION", value = var.region },
+              { name = "env.EVENTS_TOPIC_ARN", value = aws_sns_topic.events.arn },
+            ]
           }
         }
         destination = { server = "https://kubernetes.default.svc", namespace = "snapshot" }
@@ -207,6 +211,28 @@ resource "helm_release" "argocd_apps" {
           managedNamespaceMetadata = { labels = { "elbv2.k8s.aws/pod-readiness-gate-inject" = "enabled" } }
         })
       })
+
+      notification-service = merge(local.argocd_app_defaults, {
+        source = {
+          repoURL        = var.github_repo_url
+          targetRevision = "main"
+          path           = "deploy/charts/service"
+          helm = {
+            releaseName = "notification-service"
+            valueFiles  = ["../../values/notification-service.yaml"]
+            parameters = [
+              { name = "targetGroupARN", value = aws_lb_target_group.notification_service.arn },
+              { name = "env.AWS_REGION", value = var.region },
+              { name = "env.NOTIFICATION_QUEUE_URL", value = aws_sqs_queue.notification.url },
+              { name = "env.NOTIFICATIONS_TABLE", value = aws_dynamodb_table.notifications.name },
+            ]
+          }
+        }
+        destination = { server = "https://kubernetes.default.svc", namespace = "snapshot" }
+        syncPolicy = merge(local.argocd_app_defaults.syncPolicy, {
+          managedNamespaceMetadata = { labels = { "elbv2.k8s.aws/pod-readiness-gate-inject" = "enabled" } }
+        })
+      })
     }
   })]
 
@@ -214,7 +240,7 @@ resource "helm_release" "argocd_apps" {
   # External Secrets must clear its ExternalSecret finalizer and the LB controller its
   # TargetGroupBinding finalizer, or the Argo CD app (and this uninstall) hangs forever.
   #
-  # Pod Identity and messaging must also exist before the apps, and outlive them on destroy:
+  # Pod Identity, messaging and DynamoDB must also exist before the apps, and outlive them on destroy:
   # - Pods get their Pod Identity settings only when they start. Without the link, they start
   #   with no AWS permissions and need a restart.
   # - An event published before its queue is subscribed is lost, even though SNS accepts it.
@@ -225,5 +251,10 @@ resource "helm_release" "argocd_apps" {
     module.service_pod_identity,
     aws_sqs_queue_policy.feed,
     aws_sns_topic_subscription.feed,
+    aws_sqs_queue_policy.notification,
+    aws_sns_topic_subscription.notification,
+    aws_sqs_queue_policy.audit,
+    aws_sns_topic_subscription.audit,
+    aws_dynamodb_table.notifications,
   ]
 }
