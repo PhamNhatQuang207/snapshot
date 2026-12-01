@@ -57,6 +57,11 @@ func TestPostgresStore_UsersFollowsAndMigrateTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Postgres reports this error while the rows are being read, not when the query starts.
+	if _, err := store.ListFollowerIDs(ctx, "not-a-uuid"); !errors.Is(err, ErrInvalidID) {
+		t.Fatalf("ListFollowerIDs invalid uuid err = %v, want ErrInvalidID", err)
+	}
+
 	followers, err := store.ListFollowerIDs(ctx, alice.ID)
 	if err != nil {
 		t.Fatal(err)

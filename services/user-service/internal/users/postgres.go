@@ -180,5 +180,12 @@ func (s *PostgresStore) ListFollowerIDs(ctx context.Context, userID string) ([]s
 		}
 		ids = append(ids, id)
 	}
-	return ids, rows.Err()
+	if err := rows.Err(); err != nil {
+		mapped := mapPgError(err)
+		if errors.Is(mapped, ErrInvalidID) {
+			return nil, ErrInvalidID
+		}
+		return nil, fmt.Errorf("list followers: %w", mapped)
+	}
+	return ids, nil
 }
