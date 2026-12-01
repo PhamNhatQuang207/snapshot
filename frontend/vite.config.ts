@@ -11,6 +11,7 @@ export default defineConfig({
     proxy: {
       '/api/users': 'http://localhost:8081',
       '/api/feed': 'http://localhost:8082',
+      '/api/notifications': 'http://localhost:8083',
       '/api/posts': 'http://localhost:8080',
     },
   },

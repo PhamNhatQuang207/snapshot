@@ -60,4 +60,20 @@ if [ "$feed_ready" -ne 1 ]; then
   echo "seed failed: not all posts reached bob's feed within 2 minutes" >&2
   exit 1
 fi
+
+# Notifications also arrive asynchronously via SNS and SQS; failed requests count as attempts.
+notif_ready=0
+for _ in $(seq 1 60); do
+  inbox="$(curl -fsS --max-time 10 "$base/api/notifications?user_id=$alice_id" 2>/dev/null || true)"
+  if jq -e --arg bob "$bob_id" '.notifications[]? | select(.type == "user.followed" and .actor_id == $bob)' <<<"$inbox" >/dev/null 2>&1; then
+    notif_ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$notif_ready" -ne 1 ]; then
+  echo "seed failed: alice's notification did not arrive within 2 minutes" >&2
+  exit 1
+fi
+
 echo "seeded 2 users (bob follows alice) and ${#captions[@]} posts"

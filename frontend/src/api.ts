@@ -12,6 +12,13 @@ export type Post = {
   created_at: string
 }
 
+export type Notification = {
+  id: string
+  type: string
+  actor_id: string
+  created_at: string
+}
+
 // Relative paths: same origin locally (Vite proxy) and in AWS (CloudFront routes /api/*).
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init)
@@ -78,4 +85,11 @@ export async function getFeed(userId: string): Promise<Post[]> {
     `/api/feed?user_id=${encodeURIComponent(userId)}`,
   )
   return posts ?? []
+}
+
+export async function listNotifications(userId: string): Promise<Notification[]> {
+  const { notifications } = await request<{ notifications: Notification[] }>(
+    `/api/notifications?user_id=${encodeURIComponent(userId)}`,
+  )
+  return notifications ?? []
 }

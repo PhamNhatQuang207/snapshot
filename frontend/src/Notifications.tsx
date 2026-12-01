@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { listNotifications, type Notification, type User } from './api'
+import { getAvatarStyle, getInitials } from './avatar'
+import { timeAgo } from './time'
+
+type InboxState = {
+  forUserId: string
+  items: Notification[]
+  loading: boolean
+  error: string | null
+}
+
+function BellEmptyIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 10a5.5 5.5 0 1 1 11 0c0 4.5 2 6.5 2 6.5h-15s2-2 2-6.5Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path d="M10 19.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export default function Notifications({
+  userId,
+  users,
+  onChooseProfile,
+}: {
+  userId: string
+  users: User[]
+  onChooseProfile: () => void
+}) {
+  const [inbox, setInbox] = useState<InboxState>({
+    forUserId: userId,
+    items: [],
+    loading: Boolean(userId),
+    error: null,
+  })
+  const requestIdRef = useRef(0)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      requestIdRef.current += 1
+    }
+  }, [])
+
+  const usersById = useMemo(() => {
+    const map: Record<string, User> = {}
+    for (const u of users) {
+      map[u.id] = u
+    }
+    return map
+  }, [users])
+
+  const loadInbox = useCallback((targetUserId: string) => {
+    if (!targetUserId) {
+      requestIdRef.current += 1
+      setInbox({ forUserId: '', items: [], loading: false, error: null })
+      return
+    }
+    const reqId = ++requestIdRef.current
+    setInbox((prev) => ({
+      forUserId: targetUserId,
+      items: prev.forUserId === targetUserId ? prev.items : [],
+      loading: true,
+      error: null,
+    }))
+    listNotifications(targetUserId)
+      .then((list) => {
+        if (!mountedRef.current || reqId !== requestIdRef.current) return
+        setInbox({ forUserId: targetUserId, items: list, loading: false, error: null })
+      })
+      .catch((err: Error) => {
+        if (!mountedRef.current || reqId !== requestIdRef.current) return
+        setInbox({ forUserId: targetUserId, items: [], loading: false, error: err.message })
+      })
+  }, [])
+
+  useEffect(() => {
+    loadInbox(userId)
+  }, [userId, loadInbox])
+
+  if (!userId) {
+    return (
+      <div className="stage-empty-wrap">
+        <div className="stage-card stage-empty">
+          <span className="empty-icon">
+            <BellEmptyIcon />
+          </span>
+          <h2>Your Notifications</h2>
+          <p className="muted">Choose or create a profile to see who followed you.</p>
+          <div className="empty-actions">
+            <button type="button" className="btn-primary" onClick={onChooseProfile}>
+              Choose profile
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Never render stale items from another profile even for a single frame during rerender.
+  const isCurrentUser = inbox.forUserId === userId
+  const visibleItems = isCurrentUser ? inbox.items : []
+  const visibleError = isCurrentUser ? inbox.error : null
+  const isLoading = !isCurrentUser || inbox.loading
+
+  return (
+    <section className="notifications-wrap" aria-label="Notifications">
+      <div className="notifications-card">
+        <header className="notifications-head">
+          <h2>Notifications</h2>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => loadInbox(userId)}
+          >
+            Refresh notifications
+          </button>
+        </header>
+
+        {visibleError && (
+          <div className="banner banner-error" role="alert">
+            {visibleError}
+          </div>
+        )}
+
+        {!isLoading && !visibleError && visibleItems.length === 0 ? (
+          <div className="notifications-empty">
+            <span className="empty-icon">
+              <BellEmptyIcon />
+            </span>
+            <p className="muted">No notifications yet</p>
+          </div>
+        ) : visibleItems.length > 0 ? (
+          <ul className="notifications-list">
+            {visibleItems.map((n) => {
+              const actor = usersById[n.actor_id]
+              const actorName = actor ? actor.display_name || actor.username : 'Someone'
+              return (
+                <li key={n.id} className="notification-row">
+                  <span
+                    className="avatar avatar-md"
+                    style={getAvatarStyle(n.actor_id || n.id)}
+                    aria-hidden="true"
+                  >
+                    {getInitials(actorName)}
+                  </span>
+                  <div className="notification-body">
+                    <span className="notification-text">{`${actorName} followed you`}</span>
+                    <time className="mono notification-time" dateTime={n.created_at}>
+                      {timeAgo(n.created_at)}
+                    </time>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="muted small-note">Loading notifications...</p>
+        )}
+      </div>
+    </section>
+  )
+}

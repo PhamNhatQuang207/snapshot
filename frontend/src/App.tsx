@@ -12,27 +12,18 @@ import {
   type User,
 } from './api'
 import { getAvatarStyle, getInitials, getStageBackdrop } from './avatar'
+import Notifications from './Notifications'
+import { timeAgo } from './time'
 
 const MAX_CAPTION = 2200
 const MAX_VISIBLE_DOTS = 7
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-
-function timeAgo(iso: string): string {
-  const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
-  if (Math.abs(seconds) < 60) return relative.format(seconds, 'second')
-  const minutes = Math.round(seconds / 60)
-  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (Math.abs(hours) < 24) return relative.format(hours, 'hour')
-  return relative.format(Math.round(hours / 24), 'day')
-}
 
 function formatFrameIndex(index: number, total: number): string {
   const pad = total >= 10 ? 2 : 2
   return `${String(index + 1).padStart(pad, '0')} / ${String(total).padStart(pad, '0')}`
 }
 
-type FeedTab = 'all' | 'home'
+type FeedTab = 'all' | 'home' | 'notifications'
 
 function BrandMark() {
   return (
@@ -72,6 +63,20 @@ function HomeIcon() {
         strokeLinejoin="round"
       />
       <path d="M9.5 20.5v-6h5v6" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function BellIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 10a5.5 5.5 0 1 1 11 0c0 4.5 2 6.5 2 6.5h-15s2-2 2-6.5Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path d="M10 19.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   )
 }
@@ -251,7 +256,7 @@ export default function App() {
   }, [tab, currentUserId])
 
   const activeUser = currentUserId ? usersById[currentUserId] : undefined
-  const displayedPosts = tab === 'home' ? (currentUserId ? homePosts : []) : posts
+  const displayedPosts = tab === 'all' ? posts : tab === 'home' ? (currentUserId ? homePosts : []) : []
   const clampedSlide = displayedPosts.length === 0 ? 0 : Math.min(activeSlide, displayedPosts.length - 1)
   const otherUsers = users.filter((u) => u.id !== currentUserId)
   const nearLimit = caption.length >= 1900
@@ -416,6 +421,19 @@ export default function App() {
               </span>
             )}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'notifications'}
+            className={tab === 'notifications' ? 'nav-tab nav-tab-active' : 'nav-tab'}
+            onClick={() => {
+              setTab('notifications')
+              setActiveSlide(0)
+            }}
+          >
+            <BellIcon />
+            <span>Notifications</span>
+          </button>
         </div>
 
         <div className="nav-footer">
@@ -462,7 +480,14 @@ export default function App() {
       </nav>
 
       <main className="stage-column">
-        {tab === 'home' && !currentUserId ? (
+        {tab === 'notifications' ? (
+          <Notifications
+            key={currentUserId}
+            userId={currentUserId}
+            users={users}
+            onChooseProfile={() => openProfilePicker()}
+          />
+        ) : tab === 'home' && !currentUserId ? (
           <div className="stage-empty-wrap">
             <div className="stage-card stage-empty">
               <span className="empty-icon">

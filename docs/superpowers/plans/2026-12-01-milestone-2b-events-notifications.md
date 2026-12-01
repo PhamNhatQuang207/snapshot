@@ -686,7 +686,7 @@ export function timeAgo(iso: string): string // moved unchanged to time.ts
 export default function Notifications(props: { userId: string; users: User[]; onChooseProfile: () => void })
 ```
 
-- [ ] **Step 1:** Write these component tests:
+- [x] **Step 1:** Write these component tests:
 
 | Test | Must assert |
 |---|---|
@@ -700,11 +700,11 @@ export default function Notifications(props: { userId: string; users: User[]; on
 
 In `App.test.tsx`, add `opens the Notifications tab`. With a profile selected, click the tab. The inbox appears, the tab has `aria-selected="true"`, and the post list is hidden. Return to All Posts, and the posts are visible again.
 
-- [ ] **Step 2:** Run `cd frontend && npm test -- --run`. Expected: FAIL (the component and tab do not exist).
-- [ ] **Step 3:** Implement the UI. Move `timeAgo`, and add `'notifications'` to `FeedTab`. Show the panel only while its tab is open, so opening the tab loads it. Key `Notifications` by the selected user's ID so React resets its state when that changes. Responses from an unmounted panel or an older request must be ignored. Use `displayedPosts = []` on this tab so the post keyboard controls do nothing. Reuse the existing button, empty-state, avatar and banner styles. Check that all three tabs fit on mobile. Proxy `/api/notifications` to `http://localhost:8083` in Vite.
-- [ ] **Step 4:** Run `npm test -- --run && npm run build`. Expected: PASS.
-- [ ] **Step 5:** In `seed.sh`, after the feed check, check Alice's inbox every 2 s, up to 60 times, for a `user.followed` notification with Bob's ID as `actor_id`. If time runs out, print `seed failed: alice's notification did not arrive within 2 minutes` to stderr and exit with code 1. Failed requests count as attempts. Repeat Task 7 Step 5.
-- [ ] **Step 6:** **ASK** before clearing the local demo data again. Rebuild the stack and run the seed script through Vite. Expected: success. Then prove each case:
+- [x] **Step 2:** Run `cd frontend && npm test -- --run`. Expected: FAIL (the component and tab do not exist).
+- [x] **Step 3:** Implement the UI. Move `timeAgo`, and add `'notifications'` to `FeedTab`. Show the panel only while its tab is open, so opening the tab loads it. Key `Notifications` by the selected user's ID so React resets its state when that changes. Responses from an unmounted panel or an older request must be ignored. Use `displayedPosts = []` on this tab so the post keyboard controls do nothing. Reuse the existing button, empty-state, avatar and banner styles. Check that all three tabs fit on mobile. Proxy `/api/notifications` to `http://localhost:8083` in Vite.
+- [x] **Step 4:** Run `npm test -- --run && npm run build`. Expected: PASS.
+- [x] **Step 5:** In `seed.sh`, after the feed check, check Alice's inbox every 2 s, up to 60 times, for a `user.followed` notification with Bob's ID as `actor_id`. If time runs out, print `seed failed: alice's notification did not arrive within 2 minutes` to stderr and exit with code 1. Failed requests count as attempts. Repeat Task 7 Step 5.
+- [x] **Step 6:** **ASK** before clearing the local demo data again. Rebuild the stack and run the seed script through Vite. Expected: success. Then prove each case:
 
 | Case | Expected |
 |---|---|
@@ -715,7 +715,7 @@ In `App.test.tsx`, add `opens the Notifications tab`. With a profile selected, c
 | Send `not-json` straight to `snapshot-notification` using `laws`, and wait about 3 minutes | It reaches `snapshot-notification-dlq`, and later follows still work |
 | Check the tab at phone width and with the keyboard | It is usable, with no overlap |
 
-- [ ] **Step 7:** Update note 15, including that **anyone can read anyone's inbox until Cognito**. Commit: `feat(frontend): add a notifications inbox`.
+- [x] **Step 7:** Update note 15, including that **anyone can read anyone's inbox until Cognito**. Commit: `feat(frontend): add a notifications inbox`.
 
 ### Task 14: AWS setup for the second half
 

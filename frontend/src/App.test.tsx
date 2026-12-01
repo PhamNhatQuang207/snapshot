@@ -176,3 +176,45 @@ test('publishes as a profile without calling fan-out', async () => {
   expect((await screen.findByRole('status')).textContent).toBe('Published')
   expect(fetchMock.mock.calls.filter(([url]) => url.includes('/fanout'))).toEqual([])
 })
+
+test('opens the Notifications tab', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url === '/api/posts') {
+        return jsonResponse(200, { posts: [{ id: 'p-1', caption: 'visible on all posts', created_at: now }] })
+      }
+      if (url === '/api/users') {
+        return jsonResponse(200, {
+          users: [
+            { id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now },
+            { id: 'u-bob', username: 'bob', display_name: 'Bob', created_at: now },
+          ],
+        })
+      }
+      if (url.endsWith('/followers')) {
+        return jsonResponse(200, { follower_ids: [] })
+      }
+      if (url === '/api/notifications?user_id=u-alice') {
+        return jsonResponse(200, {
+          notifications: [{ id: 'n-1', type: 'user.followed', actor_id: 'u-bob', created_at: now }],
+        })
+      }
+      return jsonResponse(404, { error: 'not found' })
+    }),
+  )
+
+  render(<App />)
+  await screen.findByText('visible on all posts')
+  await userEvent.selectOptions(screen.getByLabelText('Acting as'), 'u-alice')
+
+  const notifTab = screen.getByRole('tab', { name: 'Notifications' })
+  await userEvent.click(notifTab)
+
+  expect(notifTab).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByText('Bob followed you')).toBeInTheDocument()
+  expect(screen.queryByText('visible on all posts')).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('tab', { name: /All Posts/ }))
+  expect(await screen.findByText('visible on all posts')).toBeInTheDocument()
+})

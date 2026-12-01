@@ -28,6 +28,19 @@
   - `TestDynamoStore_AddStopsAtDeadline` proved against an unresponsive local HTTP server that `DynamoStore.Add` stops promptly at its 200 ms context deadline (under 1 s total), so the consumer's timeout holds with the real AWS SDK v2 client.
 - **SNS fan-out (`snapshot-audit`):**
   - `snapshot-events` fans out to `snapshot-feed` (filter `post.created`), `snapshot-notification` (filter `user.followed`), and `snapshot-audit` (no filter, 1-hour retention, no DLQ). Every event arrives in both its service queue and the audit queue.
+- **No login yet:** there is no authentication yet, so anyone who can reach the site can act as any user and read anyone's notifications. This is acceptable for demo data until Cognito is added.
+
+### Second-half results on the local stack (2026-12-01)
+
+| Test | Result |
+|---|---|
+| `scripts/seed.sh` through Vite | Seeded Bob following Alice and 5 posts; waited until both Bob's feed and Alice's notification arrived |
+| Alice's Notifications tab | Showed `Bob followed you` |
+| Chi created and followed Alice, then refreshed | `Chi followed you` appeared above `Bob followed you` |
+| Chi followed Alice again without unfollowing | Returned `204`, inbox count stayed 2 (no duplicate event published) |
+| Chi unfollowed and followed again | Old notification stayed and a new one appeared (count became 3) |
+| `not-json` sent directly to `snapshot-notification` | Failed 5 times (~3 minutes) and moved to `snapshot-notification-dlq`; later follow from Dan still arrived (count became 4) |
+| Phone width (`375x812`) & keyboard | All 3 tabs and `Refresh notifications` worked by keyboard with no overlap or horizontal overflow |
 
 ## Interview talking points
 
