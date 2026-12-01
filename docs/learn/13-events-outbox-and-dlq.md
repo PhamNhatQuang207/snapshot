@@ -23,6 +23,15 @@
   cd local/moto-check && MOTO_ENDPOINT=http://localhost:5000 go test -count=1 -v ./...
   ```
 
+- `local/aws-setup.sh` creates the `snapshot-events` topic, the `snapshot-feed` queue, its DLQ and the subscription. Compose runs it as a one-shot `aws-setup` container. It is safe to rerun, and refuses to run against anything except Moto.
+- **Order matters.** SNS accepts an event even when no queue is subscribed, and that event is then lost. Services that publish wait for `aws-setup` to finish. After a Moto restart, stop the publishers, run `docker compose run --rm aws-setup`, then start them again.
+
+| Queue setting | Value | Why |
+|---|---|---|
+| Visibility timeout | 30 seconds | Enough time to handle one message, but short enough to retry soon |
+| Tries before the DLQ | 5 | Handles brief failures without retrying a bad message forever |
+| Retention | 4 days (DLQ: 14 days) | Moving a message to a standard DLQ doesn't reset its age, so the DLQ must keep messages for longer |
+
 | Proven with Moto (2026-12-01, 4 of 4 passed) | Needs real AWS |
 |---|---|
 | SNS filters by `event_type`, and raw delivery keeps the JSON unchanged | IAM permissions and Pod Identity |

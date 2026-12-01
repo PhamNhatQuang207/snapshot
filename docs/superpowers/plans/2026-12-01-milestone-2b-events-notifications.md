@@ -127,9 +127,9 @@ Native, one step at a time, with **two extra independent reviews** besides the f
 - Consumes: `moto`.
 - Produces: one-shot Compose service `aws-setup`. Publishers depend on it with `condition: service_completed_successfully`.
 
-- [ ] **Step 1:** Add `aws-setup`: image `amazon/aws-cli:2.42.4`, entrypoint `["/bin/bash", "/aws-setup.sh"]`, the script mounted read-only, the local AWS values, and `depends_on: moto: condition: service_healthy`. Run `docker compose run --rm aws-setup`. Expected: FAIL, because the script does not exist yet. If Docker created an empty `local/aws-setup.sh` directory, remove it with `rmdir`.
-- [ ] **Step 2:** Write `aws-setup.sh` with `set -euo pipefail`. Create `snapshot-feed-dlq`, then `snapshot-feed` with the fixed settings and redrive policy, then the topic, then the subscription. Set raw delivery and the filter `{"event_type":["post.created"]}` as part of the `subscribe` call. Print `local AWS ready` last. It must be safe to rerun.
-- [ ] **Step 3:** Run it twice, then check the result:
+- [x] **Step 1:** Add `aws-setup`: image `amazon/aws-cli:2.42.4`, entrypoint `["/bin/bash", "/aws-setup.sh"]`, the script mounted read-only, the local AWS values, and `depends_on: moto: condition: service_healthy`. Run `docker compose run --rm aws-setup`. Expected: FAIL, because the script does not exist yet. If Docker created an empty `local/aws-setup.sh` directory, remove it with `rmdir`.
+- [x] **Step 2:** Write `aws-setup.sh` with `set -euo pipefail`. Create `snapshot-feed-dlq`, then `snapshot-feed` with the fixed settings and redrive policy, then the topic, then the subscription. Set raw delivery and the filter `{"event_type":["post.created"]}` as part of the `subscribe` call. Print `local AWS ready` last. It must be safe to rerun.
+- [x] **Step 3:** Run it twice, then check the result:
 
 ```bash
 docker compose run --rm aws-setup && docker compose run --rm aws-setup
@@ -141,7 +141,7 @@ laws sqs get-queue-attributes --queue-url http://localhost:5000/123456789012/sna
 
 Expected: `local AWS ready` twice, 1 subscription, visibility `30`, retention `345600`, and a redrive policy with `maxReceiveCount` 5. Use this `laws` helper for **all** local AWS commands below so none of them can reach the real account.
 
-- [ ] **Step 4:** Update note 13. Commit: `feat(local): add repeatable SNS and SQS setup`.
+- [x] **Step 4:** Update note 13. Commit: `feat(local): add repeatable SNS and SQS setup`.
 
 ### Task 3: post-service: save the post and event together
 

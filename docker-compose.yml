@@ -36,6 +36,23 @@ services:
       timeout: 3s
       retries: 15
 
+  # Creates the topic, queues and subscriptions in Moto, then exits. Services that publish events
+  # wait for it: an event published before its queue is subscribed is lost.
+  # After a Moto restart: stop the publishers, run `docker compose run --rm aws-setup`, then start them.
+  aws-setup:
+    image: amazon/aws-cli:2.42.4
+    entrypoint: ["/bin/bash", "/aws-setup.sh"]
+    environment: # dummy values, written out so the host's AWS credentials are never used
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    volumes:
+      - ./local/aws-setup.sh:/aws-setup.sh:ro
+    depends_on:
+      moto:
+        condition: service_healthy
+
   user-service:
     build:
       context: .
