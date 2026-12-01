@@ -275,6 +275,7 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (displayedPosts.length === 0) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return
       if (e.key === 'ArrowDown') {
@@ -287,7 +288,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [clampedSlide, scrollToSlide])
+  }, [clampedSlide, displayedPosts.length, scrollToSlide])
 
   function onStreamScroll(e: UIEvent<HTMLUListElement>) {
     const el = e.currentTarget

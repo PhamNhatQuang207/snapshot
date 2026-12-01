@@ -751,8 +751,8 @@ notification-service = [
 
 The setup, approval and failure rules from Task 9 apply.
 
-- [ ] **Step 1:** Run every service's tests, the frontend tests and build, the Terraform checks and `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
-- [ ] **Review gate (extra review 2):** Have a fresh reviewer check everything since AWS session 1's code push, including how it works with the first half. Follow the Execution section. Do not apply the bootstrap change or push until this is done.
+- [x] **Step 1:** Run every service's tests, the frontend tests and build, the Terraform checks and `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
+- [x] **Review gate (extra review 2):** Have a fresh reviewer check everything since AWS session 1's code push, including how it works with the first half. Follow the Execution section. Do not apply the bootstrap change or push until this is done.
 - [ ] **Step 2:** Check the plan type and remaining credits. Look up current prices, including ECR storage, and tell the owner the expected cost.
 - [ ] **Step 3 (bootstrap first):** Create a private temporary folder outside the repo. Run `terraform -chdir=infra/bootstrap init -input=false`, then save a bootstrap plan in that folder. Expected: 2 to add (ECR repository and lifecycle policy), 1 to change (CI's push policy) and 0 to destroy. **If it differs, stop.** Show the plan summary, **ASK** to apply, and apply that **saved** plan. Delete the folder, whether or not the apply happened.
 - [ ] **Step 4:** Rebase on `origin/main` and show the commits. **ASK** to push, then push. As in Task 9 Step 3, wait for every workflow to pass, then rebase. Check that `deploy/values/{user,notification}-service.yaml` both have the pushed SHA's first 12 characters as their image tag.

@@ -162,9 +162,9 @@ export default function Notifications({
               )
             })}
           </ul>
-        ) : (
+        ) : isLoading ? (
           <p className="muted small-note">Loading notifications...</p>
-        )}
+        ) : null}
       </div>
     </section>
   )

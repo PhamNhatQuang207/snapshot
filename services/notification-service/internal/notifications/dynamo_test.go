@@ -134,15 +134,32 @@ func TestDynamoStore_Integration(t *testing.T) {
 }
 
 type fakeDynamo struct {
-	err error
+	err       error
+	putInputs []*dynamodb.PutItemInput
+	putErrs   []error
+	queryIn   *dynamodb.QueryInput
+	queryOut  *dynamodb.QueryOutput
 }
 
-func (f *fakeDynamo) PutItem(context.Context, *dynamodb.PutItemInput, ...func(*dynamodb.Options)) (*dynamodb.PutItemOutput, error) {
-	return nil, f.err
+func (f *fakeDynamo) PutItem(_ context.Context, in *dynamodb.PutItemInput, _ ...func(*dynamodb.Options)) (*dynamodb.PutItemOutput, error) {
+	f.putInputs = append(f.putInputs, in)
+	if len(f.putErrs) > 0 {
+		err := f.putErrs[0]
+		f.putErrs = f.putErrs[1:]
+		return nil, err
+	}
+	return &dynamodb.PutItemOutput{}, f.err
 }
 
-func (f *fakeDynamo) Query(context.Context, *dynamodb.QueryInput, ...func(*dynamodb.Options)) (*dynamodb.QueryOutput, error) {
-	return nil, f.err
+func (f *fakeDynamo) Query(_ context.Context, in *dynamodb.QueryInput, _ ...func(*dynamodb.Options)) (*dynamodb.QueryOutput, error) {
+	f.queryIn = in
+	if f.err != nil {
+		return nil, f.err
+	}
+	if f.queryOut != nil {
+		return f.queryOut, nil
+	}
+	return &dynamodb.QueryOutput{}, nil
 }
 
 func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
@@ -154,6 +171,62 @@ func TestDynamoStore_ReturnsOtherErrors(t *testing.T) {
 	}
 	if _, err := store.List(context.Background(), "alice", 50); !errors.Is(err, boom) {
 		t.Errorf("List err = %v, want %v", err, boom)
+	}
+}
+
+func TestDynamoStore_UnitPutDuplicateAndQuery(t *testing.T) {
+	ts := time.Date(2026, 12, 1, 9, 15, 0, 500000000, time.FixedZone("UTC+7", 7*60*60))
+	fake := &fakeDynamo{
+		putErrs: []error{nil, &types.ConditionalCheckFailedException{Message: aws.String("exists")}},
+		queryOut: &dynamodb.QueryOutput{
+			Items: []map[string]types.AttributeValue{
+				{
+					"user_id":    &types.AttributeValueMemberS{Value: "alice"},
+					"sk":         &types.AttributeValueMemberS{Value: "2026-12-01T02:15:00.500000Z#e1"},
+					"event_id":   &types.AttributeValueMemberS{Value: "e1"},
+					"type":       &types.AttributeValueMemberS{Value: "user.followed"},
+					"actor_id":   &types.AttributeValueMemberS{Value: "bob"},
+					"created_at": &types.AttributeValueMemberS{Value: "2026-12-01T02:15:00.500000Z"},
+				},
+			},
+		},
+	}
+	store := NewDynamoStore(fake, "snapshot-notifications")
+
+	n := Notification{ID: "e1", Type: "user.followed", ActorID: "bob", CreatedAt: ts}
+	if err := store.Add(context.Background(), "alice", n); err != nil {
+		t.Fatalf("first Add: %v", err)
+	}
+	if err := store.Add(context.Background(), "alice", n); err != nil {
+		t.Fatalf("duplicate Add should succeed cleanly, got: %v", err)
+	}
+
+	if len(fake.putInputs) != 2 {
+		t.Fatalf("putInputs = %d, want 2", len(fake.putInputs))
+	}
+	in := fake.putInputs[0]
+	if aws.ToString(in.ConditionExpression) != "attribute_not_exists(user_id)" {
+		t.Errorf("ConditionExpression = %q, want attribute_not_exists(user_id)", aws.ToString(in.ConditionExpression))
+	}
+	if got := in.Item["sk"].(*types.AttributeValueMemberS).Value; got != "2026-12-01T02:15:00.500000Z#e1" {
+		t.Errorf("sk = %q, want 2026-12-01T02:15:00.500000Z#e1", got)
+	}
+	if got := in.Item["created_at"].(*types.AttributeValueMemberS).Value; got != "2026-12-01T02:15:00.500000Z" {
+		t.Errorf("created_at = %q, want 2026-12-01T02:15:00.500000Z", got)
+	}
+
+	got, err := store.List(context.Background(), "alice", 50)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if aws.ToBool(fake.queryIn.ScanIndexForward) {
+		t.Error("ScanIndexForward = true, want false")
+	}
+	if aws.ToInt32(fake.queryIn.Limit) != 50 {
+		t.Errorf("Limit = %d, want 50", aws.ToInt32(fake.queryIn.Limit))
+	}
+	if len(got) != 1 || got[0].ID != "e1" || got[0].ActorID != "bob" || !got[0].CreatedAt.Equal(ts) {
+		t.Fatalf("decoded items = %+v, want e1 from bob at %v", got, ts)
 	}
 }
 

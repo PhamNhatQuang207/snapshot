@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import type { User } from './api'
@@ -133,6 +133,7 @@ test('shows an error and can retry', async () => {
 
   render(<Notifications userId="u-alice" users={users} onChooseProfile={() => {}} />)
   expect(await screen.findByRole('alert')).toHaveTextContent('notifications unavailable')
+  expect(screen.queryByText('Loading notifications...')).not.toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('button', { name: 'Refresh notifications' }))
   expect(await screen.findByText('Bob followed you')).toBeInTheDocument()
@@ -172,7 +173,9 @@ test("never shows another profile's inbox", async () => {
   expect(await screen.findByText('Alice followed you')).toBeInTheDocument()
 
   aliceInitial.resolve(jsonResponse(200, { notifications: [{ id: 'a1', type: 'user.followed', actor_id: 'u-chi', created_at: now }] }))
-  await Promise.resolve()
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0))
+  })
   expect(screen.queryByText('Chi followed you')).not.toBeInTheDocument()
   expect(screen.getByText('Alice followed you')).toBeInTheDocument()
 
@@ -189,7 +192,9 @@ test("never shows another profile's inbox", async () => {
   expect(await screen.findByText('Alice followed you')).toBeInTheDocument()
 
   aliceRefresh.resolve(jsonResponse(200, { notifications: [{ id: 'a2', type: 'user.followed', actor_id: 'u-chi', created_at: now }] }))
-  await Promise.resolve()
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0))
+  })
   expect(screen.queryByText('Chi followed you')).not.toBeInTheDocument()
   expect(screen.getByText('Alice followed you')).toBeInTheDocument()
 })
