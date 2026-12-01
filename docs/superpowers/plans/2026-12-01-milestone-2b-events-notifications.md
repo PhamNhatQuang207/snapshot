@@ -753,12 +753,12 @@ The setup, approval and failure rules from Task 9 apply.
 
 - [x] **Step 1:** Run every service's tests, the frontend tests and build, the Terraform checks and `make verify-clean`. Expected: all PASS, and `clean: nothing billable left`.
 - [x] **Review gate (extra review 2):** Have a fresh reviewer check everything since AWS session 1's code push, including how it works with the first half. Follow the Execution section. Do not apply the bootstrap change or push until this is done.
-- [ ] **Step 2:** Check the plan type and remaining credits. Look up current prices, including ECR storage, and tell the owner the expected cost.
-- [ ] **Step 3 (bootstrap first):** Create a private temporary folder outside the repo. Run `terraform -chdir=infra/bootstrap init -input=false`, then save a bootstrap plan in that folder. Expected: 2 to add (ECR repository and lifecycle policy), 1 to change (CI's push policy) and 0 to destroy. **If it differs, stop.** Show the plan summary, **ASK** to apply, and apply that **saved** plan. Delete the folder, whether or not the apply happened.
-- [ ] **Step 4:** Rebase on `origin/main` and show the commits. **ASK** to push, then push. As in Task 9 Step 3, wait for every workflow to pass, then rebase. Check that `deploy/values/{user,notification}-service.yaml` both have the pushed SHA's first 12 characters as their image tag.
-- [ ] **Step 5:** Review the environment plan as in Task 9 Step 4, but add `aws_dynamodb` and `dynamodb:` to the search. Check all four service roles and all three queue policies against §8. Expected: no changes or destroys. **ASK** to apply, then run `make up`. Expected: the seed script confirms both Bob's feed and Alice's notification.
-- [ ] **Step 6:** Repeat Task 9 Step 6 for all four roles, all three queue policies and the pods of all four services. user-service, post-service and feed-service load secrets with `envFrom`, so check those key names too. Expected: only the §8 permissions, and no AWS access keys.
-- [ ] **Step 7:** Through CloudFront, create a **new** user and follow Alice. Her inbox shows the new notification after a refresh. Save its ID as `event_id`, then look for it in the audit queue:
+- [x] **Step 2:** Check the plan type and remaining credits. Look up current prices, including ECR storage, and tell the owner the expected cost.
+- [x] **Step 3 (bootstrap first):** Create a private temporary folder outside the repo. Run `terraform -chdir=infra/bootstrap init -input=false`, then save a bootstrap plan in that folder. Expected: 2 to add (ECR repository and lifecycle policy), 1 to change (CI's push policy) and 0 to destroy. **If it differs, stop.** Show the plan summary, **ASK** to apply, and apply that **saved** plan. Delete the folder, whether or not the apply happened.
+- [x] **Step 4:** Rebase on `origin/main` and show the commits. **ASK** to push, then push. As in Task 9 Step 3, wait for every workflow to pass, then rebase. Check that `deploy/values/{user,notification}-service.yaml` both have the pushed SHA's first 12 characters as their image tag.
+- [x] **Step 5:** Review the environment plan as in Task 9 Step 4, but add `aws_dynamodb` and `dynamodb:` to the search. Check all four service roles and all three queue policies against §8. Expected: no changes or destroys. **ASK** to apply, then run `make up`. Expected: the seed script confirms both Bob's feed and Alice's notification.
+- [x] **Step 6:** Repeat Task 9 Step 6 for all four roles, all three queue policies and the pods of all four services. user-service, post-service and feed-service load secrets with `envFrom`, so check those key names too. Expected: only the §8 permissions, and no AWS access keys.
+- [x] **Step 7:** Through CloudFront, create a **new** user and follow Alice. Her inbox shows the new notification after a refresh. Save its ID as `event_id`, then look for it in the audit queue:
 
 ```bash
 audit_url="$(terraform -chdir=infra/env output -raw audit_queue_url)"
@@ -770,9 +770,9 @@ done | jq -r '.[]? | fromjson | select(.id == "'"$event_id"'") | "\(.type) \(.id
 
 Expected: one line, `user.followed <event_id>`. SQS may not return every message on each call, so repeat the command if needed. This shows that the event in Alice's inbox also reached the audit queue. Find the same ID in the user-service and notification-service logs.
 
-- [ ] **Step 8:** Repeat Task 9 Step 7 to show that the first half still works.
-- [ ] **Step 9:** Save the key results. **ASK** to destroy, then run `make down` and `make verify-clean`. Expected: `clean: nothing billable left`. Report the remaining credits, then explain that only the bootstrap layer remains, including its new ECR repository and stored images.
-- [ ] **Step 10:** Add the results to notes 14 and 15. Commit: `docs(learn): record second-half AWS results`.
+- [x] **Step 8:** Repeat Task 9 Step 7 to show that the first half still works.
+- [x] **Step 9:** Save the key results. **ASK** to destroy, then run `make down` and `make verify-clean`. Expected: `clean: nothing billable left`. Report the remaining credits, then explain that only the bootstrap layer remains, including its new ECR repository and stored images.
+- [x] **Step 10:** Add the results to notes 14 and 15. Commit: `docs(learn): record second-half AWS results`.
 
 ### Task 16: Wrap up
 

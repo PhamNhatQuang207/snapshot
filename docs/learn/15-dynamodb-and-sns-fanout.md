@@ -48,6 +48,16 @@
 | `not-json` sent directly to `snapshot-notification` | Failed 5 times (~3 minutes) and moved to `snapshot-notification-dlq`; later follow from Dan still arrived (count became 4) |
 | Phone width (`375x812`) & keyboard | All 3 tabs and `Refresh notifications` worked by keyboard with no overlap or horizontal overflow |
 
+### Second-half results on AWS (session 2, 2026-12-01)
+
+| Test | Result |
+|---|---|
+| `make up` + `scripts/seed.sh` | Applied in ~14m32s (`130 added`). Seed confirmed both Bob's Home Feed (5 posts) and Alice's Notifications inbox (`Bob followed you`) through CloudFront. |
+| Follow flow through CloudFront + audit queue | Created `Charlie`, followed `@alice` -> Alice's Notifications tab showed `Charlie followed you`. The same `event_id` (`d7f5f08e-5f04-4606-9447-02a73becf6b6`) appeared in `snapshot-audit` (`user.followed`), `user-service` logs, and `notification-service` logs (**40 ms** later). |
+| First-half post flow through CloudFront | Alice posted `"Hello from AWS session 2"` (`post_id = b5c26e10-9bb4-42cf-a1c2-871de90918f2`) with zero `/fanout` browser requests; it reached Bob's feed (`01 / 06`). The same `event_id` (`8e73c85e-508b-478f-8f37-0de7b58a1532`) appeared in `snapshot-audit`, `post-service` logs, and `feed-service` logs (**33 ms** later). |
+| Extended `post.created` fan-out via Pub/Sub + gRPC `GetFollowers` | Alice posted `"New post notification live on AWS"` (`post_id = cf5690ae-fb9b-431c-bf2b-8f1770f7ac1e`) -> both Bob and Charlie saw `Alice shared a new moment` at the top of their Notifications tab on CloudFront. The same `event_id` (`7f95f4bb-5820-401b-aefc-8cc30c4c08d1`) reached all 3 queues/consumers: `post-service` -> `feed-service` (**39 ms**), `notification-service` (**87 ms**, calling `user-service` gRPC `GetFollowers`), and `snapshot-audit`. |
+| Teardown & credits | `make down` destroyed all 130 resources in ~12.5 minutes and `make verify-clean` printed `clean: nothing billable left`. `aws freetier get-account-plan-state` reported `187.58 USD` remaining (AWS billing updates lag behind usage). Only `infra/bootstrap` remains (state bucket, `snapshot-github-actions` OIDC role, 4 ECR repos + stored images). |
+
 ## Interview talking points
 
 - "Why did you use an outbox for posts but direct SNS publishing for follows?" — Both solve different cost-of-loss trade-offs. Losing a post event breaks feeds permanently, so the outbox guarantees delivery. Losing a follow notification is minor (the follow row is safe in Postgres), and bounding the SNS call to 2 seconds with `context.WithoutCancel` keeps the API fast and resilient without building a second outbox.

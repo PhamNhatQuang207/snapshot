@@ -34,7 +34,7 @@
 
 **Region:** EKS limits access to instance metadata, so pods can't use it to look up their region. Terraform passes `AWS_REGION` through Argo CD, along with the topic ARN or queue URL. None of these are secrets.
 
-**`infra/env/messaging.tf`** lets SNS send to the feed queue, but only when `aws:SourceArn` is our topic. Without that condition, SNS could deliver messages from **someone else's** topic. This is called the **confused deputy** problem: a trusted service is tricked into acting for the wrong person.
+**`infra/env/messaging.tf`** lets SNS send to all three subscribed queues (`snapshot-feed`, `snapshot-notification`, and `snapshot-audit`), but only when `aws:SourceArn` is our topic. Without that condition, SNS could deliver messages from **someone else's** topic. This is called the **confused deputy** problem: a trusted service is tricked into acting for the wrong person.
 
 **What we can test, and where:** Moto can't check any of this. We review the planned permissions in Terraform before each AWS session, then check the real roles and queue policies once it's running.
 
@@ -51,6 +51,20 @@ We checked the real permissions after setup, because the plan couldn't show thei
 | Access keys | No AWS key names in the pod settings or loaded secrets. We checked only the names, so no secret values were shown. |
 | Real publishing and reading | Both worked using these roles |
 | Teardown | `make down` removed all 112 resources in about 13 minutes, and `verify-clean` found nothing left. A separate check found no leftover service roles or policies, only the permanent CI role. |
+
+### What we checked on AWS (session 2, 2026-12-01)
+
+| Check | Result |
+|---|---|
+| `post-service` role | 0 inline policies; 1 custom attached policy allowing only `sns:Publish` on the exact `snapshot-events` ARN. |
+| `user-service` role | 0 inline policies; 1 custom attached policy allowing only `sns:Publish` on the exact `snapshot-events` ARN. |
+| `feed-service` role | 0 inline policies; 1 custom attached policy allowing only `sqs:ReceiveMessage` and `sqs:DeleteMessage` on the exact `snapshot-feed` ARN. |
+| `notification-service` role | 0 inline policies; 1 custom attached policy allowing only `sqs:ReceiveMessage` and `sqs:DeleteMessage` on `snapshot-notification`, plus `dynamodb:PutItem` and `dynamodb:Query` on `snapshot-notifications` (exact ARNs, no `*`). |
+| All 3 queue policies (`snapshot-feed`, `snapshot-notification`, `snapshot-audit`) | Only `sns.amazonaws.com` may call `sqs:SendMessage`, conditioned on `aws:SourceArn = arn:aws:sns:ap-southeast-1:668302078083:snapshot-events`. |
+| All 8 pods (2 per service) | All `Running 1/1` with `0` restarts on first start, and all had `AWS_CONTAINER_CREDENTIALS_FULL_URI` injected. |
+| Access keys | Zero `AWS_ACCESS_KEY_ID` or `AWS_SECRET_ACCESS_KEY` entries in pod env or loaded secrets (`user-service-db`, `post-service-db`, `feed-service-redis` checked by key name only). |
+| Real AWS traffic | `user.followed` and `post.created` publishing, SQS receiving/deleting across queues, and DynamoDB writes/queries all succeeded using these roles. |
+| Teardown | `make down` destroyed all 130 resources in ~12.5 minutes, `make verify-clean` printed `clean: nothing billable left`, and listing `snapshot-*` IAM roles showed only the permanent CI role `snapshot-github-actions`. |
 
 ## Interview talking points
 
