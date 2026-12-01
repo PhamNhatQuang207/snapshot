@@ -29,6 +29,7 @@
 - **SNS fan-out (`snapshot-audit` & multi-consumer `post.created`):**
   - `snapshot-events` fans out to `snapshot-feed` (filter `post.created`), `snapshot-notification` (filter `user.followed`, `post.created`), and `snapshot-audit` (no filter, 1-hour retention, no DLQ). One `post.created` event is delivered to **three** queues at once: `snapshot-feed`, `snapshot-notification`, and `snapshot-audit`.
   - When `notification-service` receives `post.created`, the event only carries `post_id` and `author_id` (not the follower list). So `notification-service` calls `user-service` over gRPC (`GetFollowers`, 2 s timeout) to fetch the recipients and writes one DynamoDB notification per follower ("Events announce; gRPC answers questions").
+  - Publishers still start only after all subscriptions and queue policies are created (`aws-setup` locally, Terraform `depends_on` for `argocd_apps`), because an event published to SNS before a subscription exists—or whose SNS → SQS delivery fails when there is no subscription DLQ—is never delivered to that queue.
 - **No login yet:** there is no authentication yet, so anyone who can reach the site can act as any user and read anyone's notifications. This is acceptable for demo data until Cognito is added.
 - **AWS wiring (`infra/env/` & `infra/bootstrap/`):**
   - `infra/bootstrap/variables.tf` adds the `notification-service` ECR repository (which also grants CI push access automatically).
@@ -66,4 +67,4 @@
 ## How to tear down
 
 - Locally, `docker compose stop moto` clears the Moto topic, queues, subscriptions and DynamoDB table.
-- On AWS, `make down` destroys the Argo CD apps first (so finalizers and pods stop cleanly), then removes the Pod Identity roles/links, queues, subscriptions, topic, and DynamoDB table (`deletion_protection_enabled = false`). `make verify-clean` checks for leftover `snapshot` topics, queues (polling up to 2 minutes for SQS's 60 s deletion visibility delay), and tables. Only the bootstrap ECR repository and pushed images remain between sessions.
+- On AWS, `make down` destroys the Argo CD apps first (so finalizers and pods stop cleanly), then removes the Pod Identity roles/links, queues, subscriptions, topic, and DynamoDB table (`deletion_protection_enabled = false`). `make verify-clean` checks for leftover `snapshot` topics, queues (polling up to 2 minutes for SQS's 60 s deletion visibility delay), and tables. Only `infra/bootstrap` (S3 state bucket, GitHub OIDC role, all 4 ECR repositories and their stored images) remains between sessions.

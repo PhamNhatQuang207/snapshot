@@ -1,69 +1,79 @@
 # Snapshot
 
-A mini photo-sharing app (Go microservices + React) built to learn the DevOps stack used at big tech companies: Terraform, Kubernetes (EKS), GitOps, CI/CD, and AWS.
+A mini photo-sharing app (four Go microservices + React) built to learn the DevOps stack used at big tech companies: Terraform, Kubernetes (EKS), GitOps, CI/CD, and AWS.
 
 The app is deliberately small. The interesting part is everything around it: how it is built, shipped, run, and torn down.
 
 ## Status
 
-Milestone 1 (thin slice: one service end to end on AWS) is complete.
+| Milestone | Scope | Status |
+|---|---|---|
+| **Milestone 1** | Thin slice: `post-service`, React frontend, VPC, EKS, RDS, Secrets Manager, ALB, CloudFront, Helm, Argo CD, GitHub Actions, `make up` / `make down` | ✅ Complete |
+| **Milestone 2A** | `user-service`, `feed-service`, internal gRPC (`proto/` + `buf`), headless Kubernetes Services, ElastiCache Redis | ✅ Complete |
+| **Milestone 2B** | Event-driven fan-out & notifications: transactional outbox, SNS (`snapshot-events`), SQS + DLQs + `snapshot-audit`, EKS Pod Identity, DynamoDB (`snapshot-notifications`), `notification-service`, Moto local stack | ✅ Complete |
 
-| | Task |
-|---|---|
-| ✅ | 1. Tooling check and EKS availability probe |
-| ✅ | 2. post-service HTTP API |
-| ✅ | 3. Postgres store, container, local compose |
-| ✅ | 4. Minimal React frontend |
-| ✅ | 5. GitHub repo and Terraform bootstrap layer |
-| ✅ | 6. Network (VPC) and Kubernetes cluster (EKS) |
-| ✅ | 7. Database (RDS), secrets, cluster add-ons |
-| ✅ | 8. Load balancer, CloudFront, web bucket |
-| ✅ | 9. Helm chart and Argo CD |
-| ✅ | 10. CI/CD pipelines (GitHub Actions) |
-| ✅ | 11. One-command `make up` / `make down`, seed data, teardown check |
-
-Later milestones: user, feed and notification services with gRPC between them, photo uploads to S3, SNS/SQS events, observability, Ansible. See the design doc.
+Remaining milestones on the roadmap: Cognito authentication (before photos), photo uploads to S3 + thumbnail Lambda, Horizontal Pod Autoscaler (HPA), observability (Prometheus, Grafana, Loki, Tempo/OTel), and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
 
 ## How it runs on AWS
 
 ```
-Browser ──HTTPS──> CloudFront ─┬─ /*      → S3 web bucket (React build, private)
-                               └─ /api/*  → ALB (CloudFront-only) → post-service pods (EKS) → RDS Postgres
-                                                                    ↑ DB URL from Secrets Manager via External Secrets
-git push → GitHub Actions (test, Trivy scan, image → ECR, bump tag in Git) → Argo CD syncs the cluster from Git
+Browser ──HTTPS──> CloudFront ─┬─ /*                   → S3 web bucket (React build, private via OAC)
+                               └─ /api/*               → ALB (HTTP, CloudFront prefix list only)
+                                    ├─ /api/posts*         → post-service pods (EKS)  ──> RDS Postgres (`posts` + outbox)
+                                    ├─ /api/users*         → user-service pods (EKS)  ──> RDS Postgres (`users`)
+                                    ├─ /api/feed*          → feed-service pods (EKS)  ──> ElastiCache Redis
+                                    └─ /api/notifications* → notification-service pods ─> DynamoDB (`snapshot-notifications`)
+
+Async & internal paths inside EKS / AWS (pod credentials via EKS Pod Identity, DB/Redis creds via External Secrets):
+  post-service ──outbox relay──┐
+                               ├─> SNS `snapshot-events` ─┬─ post.created               ──> SQS `snapshot-feed` (+ DLQ) ──> feed-service
+  user-service ──direct────────┘                          ├─ user.followed, post.created ─> SQS `snapshot-notification` (+ DLQ) ──> notification-service
+                                                          └─ unfiltered                 ──> SQS `snapshot-audit` (1h, inspect via AWS CLI)
+  feed-service ──gRPC (:9090, headless Services)──> user-service (`GetFollowers`) & post-service (`GetPosts`)
+  notification-service ──gRPC (:9090, headless)───> user-service (`GetFollowers` on `post.created`)
+
+CI/CD: git push → GitHub Actions (unit/lint/buf, Trivy scan, image → ECR, bump tag in Git) → Argo CD syncs EKS from Git
 ```
 
-Diagrams (open in a browser): [architecture](.archify/architecture-snapshot-20261026-101243/snapshot.html) · [delivery flow](.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html)
+Diagrams (open in a browser; note that these Milestone 1 / 2A `.archify` diagrams are out of date and do not yet show `notification-service`, SNS/SQS/DLQs, DynamoDB, or Pod Identity):
+[architecture](.archify/architecture-snapshot-20261026-101243/snapshot.html) · [EKS internals](.archify/architecture-eks-internals-20261130-205351/eks-internals.html) · [delivery flow](.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html)
 
 ## Session routine
 
-Prerequisites: AWS CLI logged in, Terraform ≥ 1.10, kubectl, Helm, Docker, Go 1.27, Node 24 (nvm), jq.
+Prerequisites: AWS CLI logged in, Terraform ≥ 1.10, kubectl, Helm, Docker, Go 1.27, Node 24 (`nvm`), `jq`, `buf`.
 
 ```bash
-make bootstrap   # once: state bucket, ECR, GitHub CI role (kept)
-make up          # start a session: ~25 min, prints https://dxxxx.cloudfront.net with 5 demo posts
-make down        # end a session: destroy everything, then verify nothing billable is left
+make bootstrap   # once: state bucket, 4 ECR repos, GitHub CI role (kept)
+make up          # start a session: ~15-25 min, prints https://dxxxx.cloudfront.net + seeds demo data
+make down        # end a session: destroy infra/env, then verify nothing billable is left
 make verify-clean
 ```
 
-The env costs about $0.30/hour while up (from credits). Always `make down` when you stop. See [note 08](docs/learn/08-session-routine.md) and [note 09](docs/learn/09-teardown.md).
+The env costs about $0.26–$0.35/hour while up (from credits). Always `make down` when you stop. See [note 08](docs/learn/08-session-routine.md) and [note 09](docs/learn/09-teardown.md).
 
 ## Repository layout
 
 ```
-services/post-service/   Go microservice: create and list posts (Postgres)
-frontend/                React + Vite + TypeScript page
-infra/bootstrap/         Terraform, created once and kept: state bucket, ECR, GitHub OIDC role
-infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, add-ons, ALB, CloudFront, Argo CD
+proto/                   Protobuf contracts (`snapshot.proto`) linted/generated via buf
+gen/go/                  Generated Go gRPC stubs (`make proto`)
+events/                  Shared JSON event contracts (`post-created.json`, `user-followed.json`)
+services/post-service/   Posts HTTP API + gRPC (`GetPosts`), Postgres + transactional outbox → SNS
+services/user-service/   Users & follows HTTP API + gRPC (`GetFollowers`), Postgres → direct SNS
+services/feed-service/   Home feed HTTP API + SQS consumer (`snapshot-feed`) + gRPC clients → Redis
+services/notification-service/  Notifications HTTP API + SQS consumer (`snapshot-notification`) + gRPC client → DynamoDB
+frontend/                React 19 + Vite + TypeScript UI (Home Feed, All Posts, Notifications)
+local/                   `aws-setup.sh` (Moto topic/queues/DynamoDB setup) & `moto-check/` SDK proof tests
+infra/bootstrap/         Terraform, created once and kept: state bucket, 4 ECR repos, GitHub OIDC role
+infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, Pod Identity, ALB, CloudFront, Argo CD
 deploy/charts/service/   Shared Helm chart for every Go service
 deploy/values/           Per-service values (CI bumps image.tag here; Argo CD deploys it)
-deploy/platform/         Cluster-wide objects (ClusterSecretStore), synced by Argo CD
-scripts/                 up.sh, seed.sh, verify-clean.sh, push-image.sh, deploy-frontend.sh
-.github/workflows/       CI/CD: post-service, frontend, terraform
+deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by Argo CD
+scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `push-image.sh`, `deploy-frontend.sh`
+.github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, proto, frontend, terraform
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
-docs/learn/              Learning notes, one per topic
-docs/superpowers/        Design spec and implementation plan
-.archify/                Architecture and delivery-flow diagrams (open the .html files)
+docs/learn/              Learning notes 00–15, one per topic
+docs/superpowers/        Design specs and implementation plans
+.archify/                Architecture and delivery-flow HTML diagrams (Milestone 1 / 2A)
 ```
 
 ## Run locally
@@ -71,29 +81,50 @@ docs/superpowers/        Design spec and implementation plan
 Requirements: Docker, Go 1.27, Node 24 (`nvm use` in `frontend/`).
 
 ```bash
-# API + Postgres (Postgres is published on host port 5433)
-docker compose up --build
+# Postgres (port 5433) + Redis (6379) + Moto (5000) + aws-setup + all 4 Go services (8080-8083)
+docker compose up -d --build
 
-# Frontend dev server (proxies /api to localhost:8080)
+# Seed demo users (Alice, Bob), follow, 5 posts, and wait for feed + notification delivery
+./scripts/seed.sh http://localhost:5173
+
+# Frontend dev server (proxies /api/posts -> 8080, /api/users -> 8081, /api/feed -> 8082, /api/notifications -> 8083)
 cd frontend && npm install && npm run dev
 ```
 
-Open the URL Vite prints and create a post.
+Open the URL Vite prints to view Home Feed, All Posts, and Notifications. Note: Moto keeps state in memory, so if you restart `moto`, stop publishers (`post-service`, `user-service`), run `docker compose run --rm aws-setup`, and start them again.
 
 ## Tests
 
 ```bash
-# Go unit tests
-cd services/post-service && go test ./...
+# Go unit tests across all four services
+for svc in post-service user-service feed-service notification-service; do
+  (cd "services/$svc" && go vet ./... && go test ./...)
+done
 
-# Go integration test against the compose Postgres
-docker compose up -d postgres
-cd services/post-service && \
-  POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot?sslmode=disable' \
-  go test ./internal/posts/ -run Postgres -v
+# Go integration tests against local Postgres, Redis, and Moto
+docker compose up -d --wait postgres redis moto
+docker compose exec -T postgres psql -U app -d snapshot -c 'CREATE DATABASE snapshot_test'  # once
 
-# Frontend
-cd frontend && npm test
+POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' \
+  go test -C services/post-service -count=1 ./internal/posts/
+
+USERS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' \
+  go test -C services/user-service -count=1 ./internal/users/
+
+FEED_TEST_REDIS_ADDR='localhost:6379' \
+  go test -C services/feed-service -count=1 ./internal/feed/
+
+NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT='http://localhost:5000' \
+  go test -C services/notification-service -count=1 ./internal/notifications/
+
+# Moto AWS SDK behaviour check (SNS filter/raw delivery, long poll, DLQ after 5 tries, DynamoDB query)
+MOTO_ENDPOINT=http://localhost:5000 go test -C local/moto-check -count=1 -v ./...
+
+# Frontend unit & component tests + production build
+cd frontend && npm test -- --run && npm run build
+
+# Verify clean AWS check script logic
+bash scripts/verify-clean_test.sh
 ```
 
 ## AWS
@@ -101,14 +132,14 @@ cd frontend && npm test
 Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotional credits, so:
 
 - Only free-tier-eligible EC2 types launch. EKS nodes are `c7i-flex.large` / `m7i-flex.large` spot.
-- The `env` layer costs about $0.30/hour while running: `make up` at the start of a session, **`make down` at the end**. `terraform -chdir=infra/env output cloudfront_domain` prints the app's URL (it changes every `make up`).
+- The `env` layer costs about $0.26–$0.35/hour while running: `make up` at the start of a session, **`make down` at the end**. `terraform -chdir=infra/env output cloudfront_domain` prints the app's URL (it changes every `make up`).
 
-`infra/bootstrap` stays up permanently and costs pennies. Never commit Terraform plan or state files: they contain secrets.
+`infra/bootstrap` stays up permanently and costs pennies (S3 state bucket, 4 ECR repositories with stored images, GitHub OIDC role). Never commit Terraform plan or state files: they contain secrets.
 
 ## Releasing
 
-- **Automatic:** push to `main`. GitHub Actions tests and scans the change; for post-service it pushes the image to ECR and commits the new tag to `deploy/values/post-service.yaml`, and Argo CD rolls it out. The frontend is uploaded to S3. When the env is down, the image and tag are still recorded and get deployed on the next `apply`.
-- **Manual image:** `make push SERVICE=post-service` builds and pushes an image tagged with the current commit.
+- **Automatic:** push to `main`. GitHub Actions runs path-filtered workflows for each changed Go service (`post-service`, `user-service`, `feed-service`, `notification-service`), `proto` (`buf lint`/`breaking` and generated-code freshness), `terraform` (`fmt`, `validate`, `tflint`), and `frontend`. Each service workflow runs tests, scans the image with Trivy, pushes it to ECR, and commits the new SHA tag to `deploy/values/<service>.yaml` so Argo CD rolls it out. When the env is down, the tags still update in Git and deploy on the next `make up`.
+- **Manual image:** `make push SERVICE=<service>` (e.g. `post-service`, `user-service`, `feed-service`, `notification-service`) builds and pushes an image tagged with the current commit.
 - AWS access from CI uses GitHub OIDC (no stored keys), limited to `main` of this repo.
 - **Argo CD UI:** `kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:443`, user `admin`, password from `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
 
@@ -124,6 +155,15 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [07 · CI/CD with GitHub Actions](docs/learn/07-ci-cd-github-actions.md)
 - [08 · Session routine](docs/learn/08-session-routine.md)
 - [09 · Teardown](docs/learn/09-teardown.md)
+- [10 · Protobuf, gRPC, and Buf](docs/learn/10-protobuf-grpc-and-buf.md)
+- [11 · Redis and Feed Fan-Out](docs/learn/11-redis-and-feed-fanout.md)
+- [12 · gRPC Load Balancing on Kubernetes and AWS ElastiCache Redis](docs/learn/12-grpc-on-kubernetes-and-elasticache.md)
+- [13 · Events, the Outbox and Dead-Letter Queues](docs/learn/13-events-outbox-and-dlq.md)
+- [14 · EKS Pod Identity: AWS Permissions Without Keys](docs/learn/14-pod-identity.md)
+- [15 · DynamoDB and SNS Fan-Out](docs/learn/15-dynamodb-and-sns-fanout.md)
 
-Design: [`docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md`](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
-Plan: [`docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md`](docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md)
+Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
+[Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·
+Plans: [Milestone 1](docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md) ·
+[Milestone 2A](docs/superpowers/plans/2026-11-29-milestone-2a-grpc-redis.md) ·
+[Milestone 2B](docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md)

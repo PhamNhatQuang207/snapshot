@@ -25,8 +25,9 @@
   cd local/moto-check && MOTO_ENDPOINT=http://localhost:5000 go test -count=1 -v ./...
   ```
 
-- `local/aws-setup.sh` creates the `snapshot-events` topic, the `snapshot-feed` queue, its DLQ and the subscription. Compose runs it as a one-shot `aws-setup` container. It is safe to rerun, and refuses to run against anything except Moto.
-- **Order matters.** SNS accepts an event even when no queue is subscribed, and that event is then lost. Services that publish wait for `aws-setup` to finish. After a Moto restart, stop the publishers, run `docker compose run --rm aws-setup`, then start them again.
+- `local/aws-setup.sh` creates the `snapshot-events` topic, the `snapshot-feed` queue, its DLQ and the subscription (and later in the milestone adds `snapshot-notification`, `snapshot-notification-dlq`, `snapshot-audit`, and the `snapshot-notifications` DynamoDB table, covered in note 15). Compose runs it as a one-shot `aws-setup` container. It is safe to rerun, and refuses to run against anything except Moto.
+- **Order matters.** SNS accepts an event even when no queue is subscribed, and that event is then lost. Services that publish wait for `aws-setup` to finish locally (and in Terraform, `argocd_apps` depends on the queues, queue policies, and subscriptions). After a Moto restart, stop the publishers, run `docker compose run --rm aws-setup`, then start them again.
+- **SNS → SQS delivery vs. consumer DLQs.** Our DLQs (`snapshot-feed-dlq`, `snapshot-notification-dlq`) only catch failures *after* a message has already landed in SQS and a consumer fails 5 times. If SNS itself cannot deliver to a queue (for example due to a misconfigured queue policy or a deleted queue), SNS retries briefly and then drops the message unless that **SNS subscription** has its own subscription DLQ (`redrive_policy`). We skip subscription DLQs in 2B and prove SNS → SQS delivery end-to-end on AWS instead.
 
 - **Saving (`posts.Create`):** one transaction inserts the post and a row in `posts.outbox`. If either insert fails, neither is saved. Posts without an author get no row.
 - **Sending (`posts.SendNext`):** locks one due row with `FOR UPDATE SKIP LOCKED`, publishes it, then marks it as sent. A second pod **skips** the locked row and takes the next one. If publishing fails, the row moves back 5 seconds so the others can still go.

@@ -8,7 +8,9 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 
 - Design spec (binding): `docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md`
 - Milestone 2B design (binding): `docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md`
-- Current plan: `docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md` (its checkboxes track progress)
+- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications)
+- Remaining milestones (Milestone 1 roadmap): Cognito authentication (before photos), photo uploads + thumbnail Lambda, HPA, observability, Ansible. Agree on order before starting the next milestone.
+- Latest plan: `docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md` (its checkboxes track progress)
 
 ## How to work with the owner
 
@@ -32,19 +34,29 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 ## Layout and commands
 
 ```
-services/post-service/   Go 1.27, stdlib net/http, slog, pgx/v5; distroless image
-frontend/                React 19 + Vite + TS + Vitest; Node 24 (.nvmrc)
-infra/bootstrap/         kept: S3 state bucket, ECR, GitHub OIDC role
-infra/env/               disposable: VPC + EKS (RDS, ALB, CloudFront next)
-docker-compose.yml       local Postgres (host port 5433) + post-service (8080)
+proto/, gen/go/                 Protobuf contracts (`buf`) & generated Go gRPC stubs
+events/                         Shared JSON event contracts (`post-created.json`, `user-followed.json`)
+local/                          Moto setup script (`aws-setup.sh`) & AWS SDK check (`moto-check/`)
+services/post-service/          Go 1.27, HTTP (8080) + gRPC (9090), pgx/v5, outbox → SNS; distroless image
+services/user-service/          Go 1.27, HTTP (8081 host) + gRPC (9090), pgx/v5, direct SNS; distroless image
+services/feed-service/          Go 1.27, HTTP (8082 host), Redis feeds, SQS consumer, gRPC clients; distroless image
+services/notification-service/  Go 1.27, HTTP (8083 host), DynamoDB inbox, SQS consumer, gRPC client; distroless image
+frontend/                       React 19 + Vite + TS + Vitest; Node 24 (.nvmrc)
+infra/bootstrap/                kept: S3 state bucket, 4 ECR repos, GitHub OIDC role
+infra/env/                      disposable: VPC, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQ, DynamoDB, Pod Identity, ALB, CloudFront, Argo CD
+docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `aws-setup` + all 4 services (8080–8083)
 ```
 
 | Task | Command |
 |---|---|
-| Go tests | `cd services/post-service && go test ./...` |
-| Go integration test | `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot?sslmode=disable' go test ./internal/posts/ -run Postgres` |
-| Frontend tests | `cd frontend && npm test` |
-| Local stack | `docker compose up --build` |
+| Go unit tests (all services) | `for s in post-service user-service feed-service notification-service; do (cd services/$s && go vet ./... && go test ./...); done` |
+| Postgres tests (`post-service` / `user-service`) | `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' go test -C services/post-service -count=1 ./internal/posts/` (and `USERS_TEST_DATABASE_URL` for `user-service`) |
+| Redis tests (`feed-service`) | `FEED_TEST_REDIS_ADDR='localhost:6379' go test -C services/feed-service -count=1 ./internal/feed/` |
+| DynamoDB tests (`notification-service`, Moto) | `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT='http://localhost:5000' go test -C services/notification-service -count=1 ./internal/notifications/` |
+| Moto AWS SDK checks | `MOTO_ENDPOINT=http://localhost:5000 go test -C local/moto-check -count=1 -v ./...` |
+| Frontend tests & build | `cd frontend && npm test -- --run && npm run build` |
+| Local stack & seed | `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173` |
+| AWS session up / down / verify | `make up`, `make down`, `make verify-clean` |
 | Terraform checks | `terraform fmt -check && terraform validate && tflint` (inside the layer dir) |
 | Kube access | `aws eks update-kubeconfig --name snapshot --region ap-southeast-1` |
 
@@ -52,7 +64,7 @@ docker-compose.yml       local Postgres (host port 5433) + post-service (8080)
 
 - TDD: write the failing test first, watch it fail, then implement.
 - Go: small `internal/` packages, interfaces at the consumer, `/healthz` (liveness) vs `/readyz` (readiness), graceful shutdown on SIGTERM.
-- APIs: REST/JSON for the browser (port 8080); gRPC between services (port 9090, internal only, contracts in `proto/` via buf). gRPC starts in Milestone 2.
+- APIs: REST/JSON for the browser (port 8080); gRPC between services (port 9090, internal headless ClusterIP only, contracts in `proto/` via buf; served by `post-service` and `user-service`).
 - Images: `linux/amd64` for AWS. The Dockerfile cross-compiles with `--platform=$BUILDPLATFORM` and `GOARCH=$TARGETARCH`.
 - Terraform: pin module versions (`terraform-aws-modules/vpc ~> 6.7`, `eks ~> 21.29`), S3 backend with `use_lockfile`, short comments explaining *why*.
 - Keep teardown clean: no resources that survive `destroy` and collide on the next `apply` (e.g. no custom KMS key or control-plane log group).

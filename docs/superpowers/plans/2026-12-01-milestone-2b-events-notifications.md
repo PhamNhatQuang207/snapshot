@@ -779,15 +779,15 @@ Expected: one line, `user.followed <event_id>`. SQS may not return every message
 **Files:**
 - Modify: `README.md`, `CLAUDE.md`, `docs/learn/00-overview.md`, notes 13–15, this plan
 
-- [ ] **Step 1:** Update the README's status, AWS flow, layout, local setup, tests and release steps for all four services, Moto and events. Note that the linked architecture diagram does not include them if it is still out of date.
-- [ ] **Step 2:** Update the services, local stack, test commands and milestone status in `CLAUDE.md`. Add notes 13–15 to `00-overview.md` if it lists the notes.
-- [ ] **Step 3:** Check that notes 13–15 use the exact headings and explain:
+- [x] **Step 1:** Update the README's status, AWS flow, layout, local setup, tests and release steps for all four services, Moto and events. Note that the linked architecture diagram does not include them if it is still out of date.
+- [x] **Step 2:** Update the services, local stack, test commands and milestone status in `CLAUDE.md`. Add notes 13–15 to `00-overview.md` if it lists the notes.
+- [x] **Step 3:** Check that notes 13–15 use the exact headings and explain:
   - why follows do not use an outbox
   - that nothing cleans up sent outbox rows, and what production would do
   - that an SNS → SQS delivery can fail without a subscription DLQ
   - that inboxes are public until Cognito
   - why publishers wait for subscriptions
-- [ ] **Step 4:** Check each §2 goal and each row of the §9 proof table against saved results. Report anything that was not proven. Do not tick it.
-- [ ] **Final review:** Have a fresh reviewer check the whole branch, from its starting commit to `HEAD`. Follow the Execution section. If a fix changes anything already proven on AWS, tell the owner what needs testing again and **ASK** before starting another AWS session.
-- [ ] **Step 5:** Commit: `docs: complete Milestone 2B`. Show the commits that have not been pushed, then **ASK** before pushing. The environment is down, so this push must not run `make up`.
+- [x] **Step 4:** Check each §2 goal and each row of the §9 proof table against saved results. Report anything that was not proven. Do not tick it.
+- [x] **Final review:** Have a fresh reviewer check the whole branch, from its starting commit to `HEAD`. Follow the Execution section. If a fix changes anything already proven on AWS, tell the owner what needs testing again and **ASK** before starting another AWS session.
+- [x] **Step 5:** Commit: `docs: complete Milestone 2B`. Show the commits that have not been pushed, then **ASK** before pushing. The environment is down, so this push must not run `make up`.
 - [ ] **Step 6:** Ask the owner to choose the order of the remaining milestones, using the Milestone 1 roadmap (Cognito before photos, plus HPA). Do not start the next milestone.
