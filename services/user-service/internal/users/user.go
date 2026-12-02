@@ -10,7 +10,8 @@ import (
 )
 
 const (
-	// MaxUsernameLen is Cognito's username limit, in bytes. Usernames come only from login tokens.
+	// MaxUsernameLen is Cognito's username limit, in characters (runes), not bytes: a Vietnamese
+	// name takes up to 3 bytes a letter. Usernames come only from login tokens.
 	MaxUsernameLen = 128
 	// MaxDisplayNameRunes bounds display names in Unicode runes.
 	MaxDisplayNameRunes = 64
@@ -52,7 +53,7 @@ var (
 // checks here are trimming and the length limits.
 func ProfileFromToken(tokenUsername string) (username, displayName string, err error) {
 	username = strings.TrimSpace(tokenUsername)
-	if username == "" || len(username) > MaxUsernameLen {
+	if username == "" || utf8.RuneCountInString(username) > MaxUsernameLen {
 		return "", "", errUsernameBad
 	}
 	displayName = username

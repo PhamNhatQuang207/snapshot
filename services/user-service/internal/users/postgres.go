@@ -75,15 +75,22 @@ func mapPgError(err error) error {
 }
 
 // EnsureUser creates the profile for id unless it already exists, then returns the stored one.
-// ON CONFLICT (id) makes concurrent first calls for the same user safe; a username held by a
-// different id fails the UNIQUE constraint and returns ErrUsernameTaken.
+// Two first calls for the same user at the same instant (two tabs) can both try the INSERT:
+// ON CONFLICT (id) doesn't cover the second one, which trips the UNIQUE(username) index instead.
+// So a username clash is only "taken" if no row exists for this id; otherwise the other call won.
 func (s *PostgresStore) EnsureUser(ctx context.Context, id, username, displayName string) (User, error) {
 	if _, err := s.pool.Exec(ctx,
 		`INSERT INTO users.users (id, username, display_name) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING`,
 		id, username, displayName,
 	); err != nil {
 		mapped := mapPgError(err)
-		if errors.Is(mapped, ErrUsernameTaken) || errors.Is(mapped, ErrInvalidID) {
+		if errors.Is(mapped, ErrUsernameTaken) {
+			if u, getErr := s.GetUser(ctx, id); getErr == nil {
+				return u, nil
+			}
+			return User{}, ErrUsernameTaken
+		}
+		if errors.Is(mapped, ErrInvalidID) {
 			return User{}, mapped
 		}
 		return User{}, fmt.Errorf("insert user: %w", mapped)

@@ -3,6 +3,7 @@ package users
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"sync"
@@ -147,6 +148,8 @@ func TestEnsureUser_Idempotent(t *testing.T) {
 	}
 }
 
+// Two tabs of a brand-new user call /api/me at the same instant: every call must get the
+// profile, none a 409. A start barrier makes the inserts truly overlap; 50 new users make it reliable.
 func TestEnsureUser_ConcurrentSameID(t *testing.T) {
 	store := testStore(t)
 	ctx := context.Background()
@@ -155,25 +158,51 @@ func TestEnsureUser_ConcurrentSameID(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var wg sync.WaitGroup
-	errs := make(chan error, 10)
-	for i := 0; i < 10; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if _, err := store.EnsureUser(ctx, bobID, "bob", "bob"); err != nil {
-				errs <- err
-			}
-		}()
-	}
-	wg.Wait()
-	close(errs)
-	for err := range errs {
-		t.Errorf("concurrent EnsureUser: %v", err)
+	const users, callers = 50, 8
+	for u := 0; u < users; u++ {
+		id := fmt.Sprintf("00000000-0000-4000-8000-%012d", u)
+		name := fmt.Sprintf("racer%d", u)
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		errs := make(chan error, callers)
+		for i := 0; i < callers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				got, err := store.EnsureUser(ctx, id, name, name)
+				if err == nil && got.ID != id {
+					err = fmt.Errorf("got user %s, want %s", got.ID, id)
+				}
+				if err != nil {
+					errs <- err
+				}
+			}()
+		}
+		close(start)
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			t.Fatalf("user %d: concurrent EnsureUser: %v", u, err)
+		}
 	}
 	var n int
-	if err := store.pool.QueryRow(ctx, "SELECT count(*) FROM users.users").Scan(&n); err != nil || n != 1 {
-		t.Fatalf("rows = %d, err = %v, want 1", n, err)
+	if err := store.pool.QueryRow(ctx, "SELECT count(*) FROM users.users").Scan(&n); err != nil || n != users {
+		t.Fatalf("rows = %d, err = %v, want %d", n, err, users)
+	}
+}
+
+// The database limit counts characters like Cognito does, not bytes.
+func TestEnsureUser_128CharacterNonASCIIName(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	freshSchema(t, store)
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	name := strings.Repeat("ệ", 128) // 384 bytes
+	if _, err := store.EnsureUser(ctx, aliceID, name, strings.Repeat("ệ", 64)); err != nil {
+		t.Fatalf("128-character name: %v", err)
 	}
 }
 

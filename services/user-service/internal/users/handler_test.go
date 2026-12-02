@@ -155,7 +155,7 @@ func TestMe_SecondCallReturnsSameProfile(t *testing.T) {
 func TestMe_UsernameRules(t *testing.T) {
 	cases := []struct {
 		name, username, wantUsername, wantDisplay string
-		wantStatus                                 int
+		wantStatus                                int
 	}{
 		{"capitals kept", "Quang", "Quang", "Quang", http.StatusOK},
 		{"symbols kept", "quang@home", "quang@home", "quang@home", http.StatusOK},
@@ -163,6 +163,9 @@ func TestMe_UsernameRules(t *testing.T) {
 		{"128 bytes", strings.Repeat("a", 128), strings.Repeat("a", 128), strings.Repeat("a", 64), http.StatusOK},
 		{"display cut to 64 runes", strings.Repeat("é", 60) + "abcdefgh", strings.Repeat("é", 60) + "abcdefgh", strings.Repeat("é", 60) + "abcd", http.StatusOK}, // 128 bytes, 68 runes
 		{"129 bytes", strings.Repeat("a", 129), "", "", http.StatusUnprocessableEntity},
+		// Cognito counts characters, not bytes: a 128-letter Vietnamese name is 384 bytes and must work.
+		{"128 Vietnamese characters", strings.Repeat("ệ", 128), strings.Repeat("ệ", 128), strings.Repeat("ệ", 64), http.StatusOK},
+		{"129 Vietnamese characters", strings.Repeat("ệ", 129), "", "", http.StatusUnprocessableEntity},
 		{"whitespace only", "   ", "", "", http.StatusUnprocessableEntity},
 		{"missing", "", "", "", http.StatusUnprocessableEntity},
 	}

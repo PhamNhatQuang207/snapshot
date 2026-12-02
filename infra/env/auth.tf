@@ -76,9 +76,10 @@ resource "aws_cognito_user_pool_client" "web" {
   callback_urls                        = ["https://${aws_cloudfront_distribution.this.domain_name}/"]
   logout_urls                          = ["https://${aws_cloudfront_distribution.this.domain_name}/"]
 
-  # Refresh tokens for silent renewal; ADMIN_USER_PASSWORD_AUTH only lets callers with IAM
-  # credentials (the seed script) log in with a password. No other password flow is enabled.
-  explicit_auth_flows = ["ALLOW_REFRESH_TOKEN_AUTH", "ALLOW_ADMIN_USER_PASSWORD_AUTH"]
+  # USER_SRP_AUTH: the login page's username + password sign-in (SRP proves the password without
+  # sending it). REFRESH_TOKEN_AUTH: silent renewal. ADMIN_USER_PASSWORD_AUTH: only callers with
+  # IAM credentials (the seed script). The plain-password USER_PASSWORD_AUTH stays off.
+  explicit_auth_flows = ["ALLOW_USER_SRP_AUTH", "ALLOW_REFRESH_TOKEN_AUTH", "ALLOW_ADMIN_USER_PASSWORD_AUTH"]
 
   # "Wrong password" and "no such user" look the same, so the login page can't be used to
   # find out who has an account.
