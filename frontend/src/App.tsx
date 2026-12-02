@@ -229,12 +229,40 @@ export default function App() {
       })
   }, [])
 
-  useEffect(() => {
-    listPosts()
-      .then(setPosts)
-      .catch((e: Error) => setComposerError(e.message))
-    refreshUsers()
+  const loadAllPosts = useCallback(async () => {
+    try {
+      setComposerError(null)
+      const list = await listPosts()
+      setPosts(list)
+      refreshUsers()
+      setActiveSlide(0)
+      if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
+        streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
+      }
+    } catch (err) {
+      setComposerError((err as Error).message)
+    }
   }, [refreshUsers])
+
+  useEffect(() => {
+    if (tab !== 'all') {
+      return
+    }
+    let cancelled = false
+    listPosts()
+      .then((list) => {
+        if (!cancelled) {
+          setPosts(list)
+        }
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setComposerError(e.message)
+      })
+    refreshUsers()
+    return () => {
+      cancelled = true
+    }
+  }, [tab, refreshUsers])
 
   // Sync which profiles the active user follows whenever the active user or list changes.
   useEffect(() => {
@@ -434,8 +462,12 @@ export default function App() {
             aria-selected={tab === 'all'}
             className={tab === 'all' ? 'nav-tab nav-tab-active' : 'nav-tab'}
             onClick={() => {
-              setTab('all')
-              setActiveSlide(0)
+              if (tab === 'all') {
+                void loadAllPosts()
+              } else {
+                setTab('all')
+                setActiveSlide(0)
+              }
             }}
           >
             <StreamIcon />
@@ -707,13 +739,13 @@ export default function App() {
                         <ArrowDownIcon />
                       </button>
 
-                      {tab === 'home' && currentUserId && (
+                      {(tab === 'all' || (tab === 'home' && currentUserId)) && (
                         <button
                           type="button"
                           className="rail-btn"
                           aria-label="Refresh"
-                          title="Refresh Home Feed"
-                          onClick={() => void loadHomeFeed(currentUserId)}
+                          title={tab === 'home' ? 'Refresh Home Feed' : 'Refresh All Posts'}
+                          onClick={() => void (tab === 'home' ? loadHomeFeed(currentUserId) : loadAllPosts())}
                         >
                           <RefreshIcon />
                         </button>

@@ -248,3 +248,31 @@ test('opens the Notifications tab with your own inbox', async () => {
   await userEvent.click(screen.getByRole('tab', { name: /All Posts/ }))
   expect(await screen.findByText('visible on all posts')).toBeInTheDocument()
 })
+
+test('All Posts refreshes when clicking the Refresh button', async () => {
+  let posts = [{ id: 'p-1', author_id: 'u-alice', caption: 'first post', created_at: now }]
+  mockApi({
+    users: [alice, bob],
+    extra: (url, init) => (url === '/api/posts' && !init?.method ? jsonResponse(200, { posts }) : undefined),
+  })
+  render(<App />)
+  await screen.findByText('first post')
+
+  posts = [{ id: 'p-2', author_id: 'u-bob', caption: 'brand new post', created_at: now }, ...posts]
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  expect(await screen.findByText('brand new post')).toBeInTheDocument()
+})
+
+test('All Posts refetches when returning from another tab', async () => {
+  let posts = [{ id: 'p-1', caption: 'old post', created_at: now }]
+  mockApi({
+    extra: (url, init) => (url === '/api/posts' && !init?.method ? jsonResponse(200, { posts }) : undefined),
+  })
+  render(<App />)
+  await screen.findByText('old post')
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Home Feed' }))
+  posts = [{ id: 'p-2', caption: 'posted while away', created_at: now }, ...posts]
+  await userEvent.click(screen.getByRole('tab', { name: /All Posts/ }))
+  expect(await screen.findByText('posted while away')).toBeInTheDocument()
+})

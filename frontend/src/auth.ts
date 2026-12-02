@@ -24,8 +24,8 @@ function userManager(): UserManager {
     post_logout_redirect_uri: home(),
     response_type: 'code', // authorization code flow; oidc-client-ts always adds PKCE
     scope: 'openid profile',
-    // sessionStorage: each tab or window has its own login, so two windows can be two users.
-    userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+    // localStorage: share the login across tabs; use an incognito window for a second user.
+    userStore: new WebStorageStateStore({ store: window.localStorage }),
     automaticSilentRenew: true,
   })
   return manager

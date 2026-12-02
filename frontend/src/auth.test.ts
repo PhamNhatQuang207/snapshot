@@ -5,6 +5,7 @@ const oidc = vi.hoisted(() => ({
   user: null as null | { access_token: string; expired: boolean },
   silent: null as null | (() => Promise<{ access_token: string; expired: boolean }>),
   calls: [] as string[],
+  store: null as Storage | null,
 }))
 vi.mock('oidc-client-ts', () => ({
   UserManager: class {
@@ -28,7 +29,11 @@ vi.mock('oidc-client-ts', () => ({
       oidc.user = null
     }
   },
-  WebStorageStateStore: class {},
+  WebStorageStateStore: class {
+    constructor(opts?: { store?: Storage }) {
+      oidc.store = opts?.store ?? null
+    }
+  },
 }))
 
 beforeEach(() => {
@@ -38,6 +43,7 @@ beforeEach(() => {
   oidc.user = null
   oidc.silent = null
   oidc.calls = []
+  oidc.store = null
 })
 
 afterEach(() => {
@@ -96,4 +102,10 @@ test('a failed renewal reports the session as expired', async () => {
 
   expect(await getAccessToken()).toBeNull()
   expect(expired).toHaveBeenCalledTimes(1)
+})
+
+test('stores the login in localStorage so other tabs stay logged in', async () => {
+  const { getAccessToken } = await import('./auth')
+  await getAccessToken()
+  expect(oidc.store).toBe(window.localStorage)
 })
