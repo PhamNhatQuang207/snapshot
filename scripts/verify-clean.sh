@@ -34,6 +34,18 @@ check "CloudFront distributions" aws cloudfront list-distributions --query "Dist
 # Idle topics, queues and tables cost little or nothing, but leftovers would make the next `make up` fail.
 check "SNS topics" aws sns list-topics --query "Topics[?contains(TopicArn, ':snapshot')].TopicArn" --output text
 check "DynamoDB tables" aws dynamodb list-tables --query "TableNames[?starts_with(@, 'snapshot')]" --output text
+# A leftover pool keeps its demo users and login domain; an IAM role left behind blocks the next apply.
+check "Cognito user pools" aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?starts_with(Name, 'snapshot')].Id" --output text
+leftover_roles() { # roles named snapshot*, except the bootstrap layer's CI role, which is meant to stay
+  local names name
+  names="$(aws iam list-roles --query 'Roles[].RoleName' --output text)" || return 1
+  for name in $names; do
+    if [[ "$name" == snapshot* && "$name" != snapshot-github-actions ]]; then
+      printf '%s ' "$name"
+    fi
+  done
+}
+check "IAM roles" leftover_roles
 
 list_queues() { aws sqs list-queues --queue-name-prefix snapshot --query 'QueueUrls' --output text; }
 # SQS can list a deleted queue for up to 60 seconds. Wait up to 110 seconds (12 checks, 10 seconds

@@ -90,3 +90,22 @@ output "service_role_names" {
   description = "IAM role of each service, used to check its permissions."
   value       = { for name, identity in module.service_pod_identity : name => identity.iam_role_name }
 }
+
+output "cognito_user_pool_id" {
+  value = aws_cognito_user_pool.this.id
+}
+
+output "cognito_client_id" {
+  value = aws_cognito_user_pool_client.web.id
+}
+
+output "auth_issuer" {
+  value = local.auth_issuer
+}
+
+# Shared by the demo users alice and bob. `terraform output` hides it; read it with
+# `terraform -chdir=infra/env output -raw demo_password`.
+output "demo_password" {
+  value     = random_password.demo.result
+  sensitive = true
+}

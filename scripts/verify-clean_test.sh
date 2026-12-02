@@ -12,6 +12,8 @@ mkdir "$tmp/bin"
 #   SQS_LEFT=<n>  the first n list-queues calls return a queue ("always" for every call)
 #   SQS_ERROR=1   list-queues fails
 #   TOPIC, TABLE  what list-topics or list-tables returns
+#   POOL          what list-user-pools returns
+#   ROLES         every IAM role name, unfiltered (the script picks out ours)
 cat > "$tmp/bin/aws" <<'FAKE'
 #!/usr/bin/env bash
 case "$1 $2" in
@@ -29,6 +31,8 @@ case "$1 $2" in
     fi ;;
   "sns list-topics") echo "${TOPIC:-}" ;;
   "dynamodb list-tables") echo "${TABLE:-}" ;;
+  "cognito-idp list-user-pools") echo "${POOL:-}" ;;
+  "iam list-roles") echo "${ROLES:-AWSServiceRoleForAmazonEKS}" ;;
   *) echo "None" ;;
 esac
 FAKE
@@ -64,6 +68,10 @@ fi
 expect "a real leftover queue is reported" 1 "LEFT: SQS queues" "clean:" SQS_LEFT=always
 expect "a leftover topic is reported" 1 "LEFT: SNS topics" "clean:" TOPIC=arn:aws:sns:ap-southeast-1:1:snapshot-events
 expect "a leftover table is reported" 1 "LEFT: DynamoDB tables" "clean:" TABLE=snapshot-notifications
+expect "a leftover user pool is reported" 1 "LEFT: Cognito user pools" "clean:" POOL=ap-southeast-1_AbC123
+expect "a leftover service role is reported" 1 "LEFT: IAM roles: snapshot-feed-service" "clean:" \
+  ROLES="AWSServiceRoleForAmazonEKS	snapshot-github-actions	snapshot-feed-service"
+expect "the permanent CI role is not a leftover" 0 "$clean" "LEFT" ROLES="AWSServiceRoleForAmazonEKS	snapshot-github-actions"
 expect "an SQS error is never reported as clean" 2 "ERROR:" "clean:" SQS_ERROR=1
 
 exit "$failed"

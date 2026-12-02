@@ -312,26 +312,26 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - the three SSM parameters from Fixed values;
   - `env.AUTH_ISSUER` and `env.AUTH_CLIENT_ID` on all four Argo CD apps.
 
-- [ ] **Step 1: Write the failing tests** in `verify-clean_test.sh`:
+- [x] **Step 1: Write the failing tests** in `verify-clean_test.sh`:
   - a leftover user pool → `LEFT: Cognito user pools`, exit 1;
   - an IAM role `snapshot-feed-service` → `LEFT: IAM roles`;
   - with only `snapshot-github-actions` present, the result is clean.
 
   Teach the fake `aws` to answer `cognito-idp list-user-pools` (from `POOL`) and `iam list-roles` (from `ROLES`).
-- [ ] **Step 2:** `bash scripts/verify-clean_test.sh`. Expected: the new cases FAIL.
-- [ ] **Step 3:** Add both checks to `verify-clean.sh`:
+- [x] **Step 2:** `bash scripts/verify-clean_test.sh`. Expected: the new cases FAIL.
+- [x] **Step 3:** Add both checks to `verify-clean.sh`:
   - pools whose name starts with `snapshot`;
   - roles whose name starts with `snapshot`, except `snapshot-github-actions`.
 
   Rerun the test. Expected: all `ok`.
-- [ ] **Step 4: Write `auth.tf`** from spec §7.6 and Fixed values:
+- [x] **Step 4: Write `auth.tf`** from spec §7.6 and Fixed values:
   - **user pool:** `deletion_protection = "INACTIVE"`, `username_configuration { case_sensitive = false }`, required `email`, `auto_verified_attributes = ["email"]`, `email_configuration` `COGNITO_DEFAULT`;
   - **domain:** `managed_login_version = 2`, plus `aws_cognito_managed_login_branding` with `use_cognito_provided_values = true`;
   - **client:** no secret; flows `["code"]`; scopes `["openid", "profile"]`; identity provider `COGNITO`; callback and logout URLs `["https://${aws_cloudfront_distribution.this.domain_name}/"]`; `explicit_auth_flows = ["ALLOW_REFRESH_TOKEN_AUTH", "ALLOW_ADMIN_USER_PASSWORD_AUTH"]`; `prevent_user_existence_errors = "ENABLED"`;
   - **demo users:** `random_password` (length 20, at least one of each class) and two `aws_cognito_user` with `message_action = "SUPPRESS"` and `email_verified = "true"`.
 
   Add the `/api/me` path to the `user_service` listener rule, plus the outputs, SSM parameters and Argo CD env.
-- [ ] **Step 5: Update the scripts.**
+- [x] **Step 5: Update the scripts.**
   - `up.sh` step 4: expect `401` from `/api/feed` and `/api/notifications` without a token. Add a line saying how to read the demo password.
   - `deploy-frontend.sh`: read the three SSM parameters and export them as the `VITE_AUTH_*` build variables. If they're missing, stop.
 - [ ] **Step 6:** In `infra/env`, run `terraform fmt -check && terraform validate && tflint`, then `terraform plan -out=$SCRATCH/m3.tfplan`, with the plan file kept outside the repo. Expected: only additions, which are the Cognito resources and the new parameters, plus updates to the listener rule and the Argo CD apps. Show the summary to the owner. Note 16: the AWS wiring and the teardown checks. Commit: `feat(infra): Cognito user pool, login domain and demo users`.

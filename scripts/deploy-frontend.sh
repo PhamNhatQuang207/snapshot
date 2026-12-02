@@ -22,6 +22,16 @@ if [ -z "$bucket" ] || [ -z "$distribution" ]; then
   exit 0
 fi
 
+# Login settings are baked into the build (Vite replaces import.meta.env.VITE_* at build time).
+VITE_AUTH_AUTHORITY="$(param auth_authority)"
+VITE_AUTH_CLIENT_ID="$(param auth_client_id)"
+VITE_AUTH_LOGOUT_URL="$(param auth_logout_url)"
+if [ -z "$VITE_AUTH_AUTHORITY" ] || [ -z "$VITE_AUTH_CLIENT_ID" ] || [ -z "$VITE_AUTH_LOGOUT_URL" ]; then
+  echo "login settings missing from SSM (/snapshot/auth_*); apply infra/env first" >&2
+  exit 1
+fi
+export VITE_AUTH_AUTHORITY VITE_AUTH_CLIENT_ID VITE_AUTH_LOGOUT_URL
+
 cd "$(dirname "$0")/../frontend"
 npm ci
 npm test

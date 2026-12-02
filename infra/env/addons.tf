@@ -159,6 +159,8 @@ resource "helm_release" "argocd_apps" {
             parameters = [
               { name = "targetGroupARN", value = aws_lb_target_group.post_service.arn },
               { name = "env.AWS_REGION", value = var.region },
+              { name = "env.AUTH_ISSUER", value = local.auth_issuer },
+              { name = "env.AUTH_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
               { name = "env.EVENTS_TOPIC_ARN", value = aws_sns_topic.events.arn },
             ]
           }
@@ -181,6 +183,8 @@ resource "helm_release" "argocd_apps" {
             parameters = [
               { name = "targetGroupARN", value = aws_lb_target_group.user_service.arn },
               { name = "env.AWS_REGION", value = var.region },
+              { name = "env.AUTH_ISSUER", value = local.auth_issuer },
+              { name = "env.AUTH_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
               { name = "env.EVENTS_TOPIC_ARN", value = aws_sns_topic.events.arn },
             ]
           }
@@ -202,6 +206,8 @@ resource "helm_release" "argocd_apps" {
             parameters = [
               { name = "targetGroupARN", value = aws_lb_target_group.feed_service.arn },
               { name = "env.AWS_REGION", value = var.region },
+              { name = "env.AUTH_ISSUER", value = local.auth_issuer },
+              { name = "env.AUTH_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
               { name = "env.FEED_QUEUE_URL", value = aws_sqs_queue.feed.url },
             ]
           }
@@ -223,6 +229,8 @@ resource "helm_release" "argocd_apps" {
             parameters = [
               { name = "targetGroupARN", value = aws_lb_target_group.notification_service.arn },
               { name = "env.AWS_REGION", value = var.region },
+              { name = "env.AUTH_ISSUER", value = local.auth_issuer },
+              { name = "env.AUTH_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
               { name = "env.NOTIFICATION_QUEUE_URL", value = aws_sqs_queue.notification.url },
               { name = "env.NOTIFICATIONS_TABLE", value = aws_dynamodb_table.notifications.name },
             ]

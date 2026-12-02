@@ -29,9 +29,10 @@ api_up=0
 for _ in $(seq 1 60); do
   posts_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/posts")"
   users_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/users")"
-  feed_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/feed?user_id=probe")"
-  notif_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/notifications?user_id=probe")"
-  if [ "$posts_code" = 200 ] && [ "$users_code" = 200 ] && [ "$feed_code" = 200 ] && [ "$notif_code" = 200 ]; then
+  # Feed and inbox need a login: 401 without a token proves the service is up and checking tokens.
+  feed_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/feed")"
+  notif_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/notifications")"
+  if [ "$posts_code" = 200 ] && [ "$users_code" = 200 ] && [ "$feed_code" = 401 ] && [ "$notif_code" = 401 ]; then
     api_up=1
     break
   fi
@@ -58,3 +59,4 @@ scripts/seed.sh "https://$domain"
 
 elapsed=$((SECONDS - start))
 echo "Snapshot is up: https://$domain  (took $((elapsed / 60))m$((elapsed % 60))s)"
+echo "Demo logins: alice and bob; password: terraform -chdir=infra/env output -raw demo_password"

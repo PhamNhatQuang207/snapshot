@@ -19,3 +19,22 @@ resource "aws_ssm_parameter" "cloudfront_domain" {
   type  = "String"
   value = aws_cloudfront_distribution.this.domain_name
 }
+
+# Login settings the website is built with (scripts/deploy-frontend.sh), as VITE_AUTH_*.
+resource "aws_ssm_parameter" "auth_authority" {
+  name  = "/${var.name}/auth_authority"
+  type  = "String"
+  value = local.auth_issuer
+}
+
+resource "aws_ssm_parameter" "auth_client_id" {
+  name  = "/${var.name}/auth_client_id"
+  type  = "String"
+  value = aws_cognito_user_pool_client.web.id
+}
+
+resource "aws_ssm_parameter" "auth_logout_url" {
+  name  = "/${var.name}/auth_logout_url"
+  type  = "String"
+  value = local.auth_logout_url
+}
