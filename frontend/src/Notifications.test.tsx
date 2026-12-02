@@ -240,3 +240,39 @@ test("never shows another profile's inbox", async () => {
   expect(screen.queryByText('Chi followed you')).not.toBeInTheDocument()
   expect(screen.getByText('Alice followed you')).toBeInTheDocument()
 })
+
+test('asks for a fresh people list once when the inbox names someone new', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      jsonResponse(200, {
+        notifications: [{ id: 'e1', type: 'user.followed', actor_id: 'u-new', created_at: now }],
+      }),
+    ),
+  )
+  const onUnknownActors = vi.fn()
+
+  render(
+    <Notifications userId="u-alice" users={users} getToken={tokenFor('u-alice')} onLogin={() => {}} onUnknownActors={onUnknownActors} />,
+  )
+  expect(await screen.findByText('Someone followed you')).toBeInTheDocument()
+  expect(onUnknownActors).toHaveBeenCalledTimes(1)
+})
+
+test('does not ask for a fresh people list when everyone is known', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      jsonResponse(200, {
+        notifications: [{ id: 'e1', type: 'user.followed', actor_id: 'u-bob', created_at: now }],
+      }),
+    ),
+  )
+  const onUnknownActors = vi.fn()
+
+  render(
+    <Notifications userId="u-alice" users={users} getToken={tokenFor('u-alice')} onLogin={() => {}} onUnknownActors={onUnknownActors} />,
+  )
+  expect(await screen.findByText('Bob followed you')).toBeInTheDocument()
+  expect(onUnknownActors).not.toHaveBeenCalled()
+})

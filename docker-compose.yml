@@ -74,6 +74,11 @@ services:
       context: .
       dockerfile: services/user-service/Dockerfile
     environment:
+      # Login: the browser sees the fake login server at localhost:8090, so that is the issuer in
+      # every token; containers fetch its signing keys over the Compose network instead.
+      AUTH_ISSUER: http://localhost:8090/default
+      AUTH_JWKS_URL: http://mock-oauth2:8080/default/jwks
+      AUTH_CLIENT_ID: snapshot-local
       DATABASE_URL: postgres://app:local@postgres:5432/snapshot?sslmode=disable
       PORT: "8080"
       GRPC_PORT: "9090"
@@ -86,6 +91,8 @@ services:
     ports:
       - "8081:8080"
     depends_on:
+      mock-oauth2:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       aws-setup:
@@ -96,6 +103,11 @@ services:
       context: .
       dockerfile: services/post-service/Dockerfile
     environment:
+      # Login: the browser sees the fake login server at localhost:8090, so that is the issuer in
+      # every token; containers fetch its signing keys over the Compose network instead.
+      AUTH_ISSUER: http://localhost:8090/default
+      AUTH_JWKS_URL: http://mock-oauth2:8080/default/jwks
+      AUTH_CLIENT_ID: snapshot-local
       DATABASE_URL: postgres://app:local@postgres:5432/snapshot?sslmode=disable
       PORT: "8080"
       GRPC_PORT: "9090"
@@ -108,6 +120,8 @@ services:
     ports:
       - "8080:8080"
     depends_on:
+      mock-oauth2:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       aws-setup:
@@ -118,6 +132,11 @@ services:
       context: .
       dockerfile: services/feed-service/Dockerfile
     environment:
+      # Login: the browser sees the fake login server at localhost:8090, so that is the issuer in
+      # every token; containers fetch its signing keys over the Compose network instead.
+      AUTH_ISSUER: http://localhost:8090/default
+      AUTH_JWKS_URL: http://mock-oauth2:8080/default/jwks
+      AUTH_CLIENT_ID: snapshot-local
       REDIS_ADDR: redis:6379
       USER_GRPC_ADDR: user-service:9090
       POST_GRPC_ADDR: post-service:9090
@@ -131,6 +150,8 @@ services:
     ports:
       - "8082:8080"
     depends_on:
+      mock-oauth2:
+        condition: service_healthy
       redis:
         condition: service_healthy
       aws-setup:
@@ -145,6 +166,11 @@ services:
       context: .
       dockerfile: services/notification-service/Dockerfile
     environment:
+      # Login: the browser sees the fake login server at localhost:8090, so that is the issuer in
+      # every token; containers fetch its signing keys over the Compose network instead.
+      AUTH_ISSUER: http://localhost:8090/default
+      AUTH_JWKS_URL: http://mock-oauth2:8080/default/jwks
+      AUTH_CLIENT_ID: snapshot-local
       # Dummy AWS values, written out so the host's credentials are never used.
       AWS_ENDPOINT_URL: http://moto:5000
       AWS_REGION: ap-southeast-1
@@ -157,6 +183,8 @@ services:
     ports:
       - "8083:8080"
     depends_on:
+      mock-oauth2:
+        condition: service_healthy
       aws-setup:
         condition: service_completed_successfully
       user-service:

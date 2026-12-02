@@ -220,16 +220,21 @@ export default function App() {
     }
   }, [])
 
-  useEffect(() => {
-    listPosts()
-      .then(setPosts)
-      .catch((e: Error) => setComposerError(e.message))
+  // People sign up in other windows, so the list is reloaded when something names a stranger.
+  const refreshUsers = useCallback(() => {
     listUsers()
       .then(setUsers)
       .catch(() => {
         // Keep All Posts functional if profiles are not yet loaded.
       })
   }, [])
+
+  useEffect(() => {
+    listPosts()
+      .then(setPosts)
+      .catch((e: Error) => setComposerError(e.message))
+    refreshUsers()
+  }, [refreshUsers])
 
   // Sync which profiles the active user follows whenever the active user or list changes.
   useEffect(() => {
@@ -523,6 +528,7 @@ export default function App() {
             users={users}
             getToken={getAccessToken}
             onLogin={startLogin}
+            onUnknownActors={refreshUsers}
           />
         ) : tab === 'home' && !currentUserId ? (
           <div className="stage-empty-wrap">

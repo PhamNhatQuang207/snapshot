@@ -90,7 +90,9 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Identity, error) {
 	if err := tok.Claims(&c); err != nil {
 		return Identity{}, err
 	}
-	if c.TokenUse != "access" || c.ClientID != v.clientID {
+	// Only access tokens: token_use says so, and only ID tokens carry an audience (`aud`).
+	// The aud check also catches the local mock server, whose ID token copies token_use: access.
+	if c.TokenUse != "access" || c.ClientID != v.clientID || len(tok.Audience) > 0 {
 		return Identity{}, errInvalidToken
 	}
 	if id, err := uuid.Parse(tok.Subject); err != nil || id.String() != tok.Subject {

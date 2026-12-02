@@ -81,19 +81,20 @@ func TestRequire_Rejects(t *testing.T) {
 	}
 
 	cases := map[string]string{
-		"no header":         "",
-		"basic scheme":      "Basic " + base64.StdEncoding.EncodeToString([]byte("alice:pw")),
-		"empty bearer":      "Bearer ",
-		"garbage token":     "Bearer not.a.jwt",
-		"expired":           "Bearer " + iss.Token(t, aliceSub, aliceID, set("exp", time.Now().Add(-2*time.Minute).Unix())),
-		"wrong issuer":      "Bearer " + iss.Token(t, aliceSub, aliceID, set("iss", "https://evil.example")),
-		"wrong client_id":   "Bearer " + iss.Token(t, aliceSub, aliceID, set("client_id", "other-app")),
-		"id token":          "Bearer " + iss.Token(t, aliceSub, aliceID, set("token_use", "id")),
-		"missing token_use": "Bearer " + iss.Token(t, aliceSub, aliceID, func(c map[string]any) { delete(c, "token_use") }),
-		"non-uuid sub":      "Bearer " + iss.Token(t, "alice", aliceID),
-		"other key":         "Bearer " + authtest.Sign(t, otherKey, iss.KeyID(), claims(valid)),
-		"unknown kid":       "Bearer " + other.Token(t, aliceSub, aliceID, set("iss", iss.Config().Issuer)),
-		"alg none":          "Bearer " + b64(map[string]string{"alg": "none", "typ": "JWT"}) + "." + b64(claims(valid)) + ".",
+		"no header":                   "",
+		"basic scheme":                "Basic " + base64.StdEncoding.EncodeToString([]byte("alice:pw")),
+		"empty bearer":                "Bearer ",
+		"garbage token":               "Bearer not.a.jwt",
+		"expired":                     "Bearer " + iss.Token(t, aliceSub, aliceID, set("exp", time.Now().Add(-2*time.Minute).Unix())),
+		"wrong issuer":                "Bearer " + iss.Token(t, aliceSub, aliceID, set("iss", "https://evil.example")),
+		"wrong client_id":             "Bearer " + iss.Token(t, aliceSub, aliceID, set("client_id", "other-app")),
+		"id token":                    "Bearer " + iss.Token(t, aliceSub, aliceID, set("token_use", "id")),
+		"id token with access claims": "Bearer " + iss.Token(t, aliceSub, aliceID, set("aud", "test-client")), // the local mock server's ID token
+		"missing token_use":           "Bearer " + iss.Token(t, aliceSub, aliceID, func(c map[string]any) { delete(c, "token_use") }),
+		"non-uuid sub":                "Bearer " + iss.Token(t, "alice", aliceID),
+		"other key":                   "Bearer " + authtest.Sign(t, otherKey, iss.KeyID(), claims(valid)),
+		"unknown kid":                 "Bearer " + other.Token(t, aliceSub, aliceID, set("iss", iss.Config().Issuer)),
+		"alg none":                    "Bearer " + b64(map[string]string{"alg": "none", "typ": "JWT"}) + "." + b64(claims(valid)) + ".",
 	}
 	v := auth.NewVerifier(iss.Config())
 	for name, header := range cases {

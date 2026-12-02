@@ -29,6 +29,7 @@ export default function Notifications({
   users,
   getToken,
   onLogin,
+  onUnknownActors,
 }: {
   /** Who is logged in ('' if nobody): the inbox shown always belongs to this user. */
   userId: string
@@ -36,6 +37,8 @@ export default function Notifications({
   /** The caller's current access token, or null if the session is over. */
   getToken: () => Promise<string | null>
   onLogin: () => void
+  /** Called once per load when the inbox names people missing from `users` (e.g. someone who just signed up). */
+  onUnknownActors?: () => void
 }) {
   const [inbox, setInbox] = useState<InboxState>({
     forUserId: userId,
@@ -47,9 +50,13 @@ export default function Notifications({
   const mountedRef = useRef(true)
   // The latest getToken, without making loadInbox (and the load effect) change on every render.
   const getTokenRef = useRef(getToken)
+  const usersRef = useRef(users)
+  const onUnknownActorsRef = useRef(onUnknownActors)
   useEffect(() => {
     getTokenRef.current = getToken
-  }, [getToken])
+    usersRef.current = users
+    onUnknownActorsRef.current = onUnknownActors
+  }, [getToken, users, onUnknownActors])
 
   useEffect(() => {
     mountedRef.current = true
@@ -88,6 +95,8 @@ export default function Notifications({
       .then((list) => {
         if (!mountedRef.current || reqId !== requestIdRef.current) return
         setInbox({ forUserId: targetUserId, items: list, loading: false, error: null })
+        const known = new Set(usersRef.current.map((u) => u.id))
+        if (list.some((n) => n.actor_id && !known.has(n.actor_id))) onUnknownActorsRef.current?.()
       })
       .catch((err: Error) => {
         if (!mountedRef.current || reqId !== requestIdRef.current) return

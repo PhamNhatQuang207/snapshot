@@ -1,22 +1,47 @@
 #!/usr/bin/env bash
-# Create demo users, a follow and posts, then wait for the posts to reach the follower's feed
-# through SNS and SQS (data is wiped on every `make down`).
-# Usage: scripts/seed.sh https://dxxxx.cloudfront.net
+# Log in as the demo users alice and bob, make bob follow alice, give alice 5 posts, then wait
+# for them to reach bob's feed (through SNS and SQS) and for alice's "bob followed you".
+# Safe to rerun: a rerun after a failure creates only what's missing and always redoes the checks.
+#
+# Usage: scripts/seed.sh http://localhost:5173          (local: fake login server on :8090)
+#        scripts/seed.sh https://dxxxx.cloudfront.net   (AWS: Cognito, IDs from Terraform)
+# Never prints passwords or tokens.
 set -euo pipefail
 
 base="${1:?usage: $0 <base_url>}"
+cd "$(dirname "$0")/.."
 
-alice_id="$(curl -fsS -X POST "$base/api/users" \
-  -H 'content-type: application/json' \
-  -d '{"username":"alice","display_name":"Alice"}' | jq -er '.id')"
+# token <username>: an access token for a demo user.
+if [[ "$base" =~ ^https?://(localhost|127\.0\.0\.1)(:|/|$) ]]; then
+  token_url="${AUTH_TOKEN_URL:-http://localhost:8090/default/token}"
+  token() { # the fake server's password grant; local/mock-oauth2/config.json maps the username
+    curl -fsS -X POST "$token_url" \
+      --data-urlencode grant_type=password --data-urlencode "username=$1" \
+      --data-urlencode password=local --data-urlencode client_id=snapshot-local \
+      --data-urlencode scope=openid | jq -er '.access_token'
+  }
+else
+  tf() { terraform -chdir=infra/env output -raw "$1"; }
+  pool_id="$(tf cognito_user_pool_id)"
+  client_id="$(tf cognito_client_id)"
+  password="$(tf demo_password)"
+  token() { # Cognito's admin login: needs our own AWS credentials, not a password form
+    aws cognito-idp admin-initiate-auth --region ap-southeast-1 \
+      --user-pool-id "$pool_id" --client-id "$client_id" --auth-flow ADMIN_USER_PASSWORD_AUTH \
+      --auth-parameters "$(jq -n --arg u "$1" --arg p "$password" '{USERNAME: $u, PASSWORD: $p}')" \
+      --query AuthenticationResult.AccessToken --output text
+  }
+fi
 
-bob_id="$(curl -fsS -X POST "$base/api/users" \
-  -H 'content-type: application/json' \
-  -d '{"username":"bob","display_name":"Bob"}' | jq -er '.id')"
+alice_token="$(token alice)"
+bob_token="$(token bob)"
 
-follow_code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/users/$alice_id/follow" \
-  -H 'content-type: application/json' \
-  -d "$(jq -n --arg f "$bob_id" '{follower_id: $f}')")"
+# GET /api/me creates the profile on first use and returns its ID.
+alice_id="$(curl -fsS -H "Authorization: Bearer $alice_token" "$base/api/me" | jq -er '.id')"
+bob_id="$(curl -fsS -H "Authorization: Bearer $bob_token" "$base/api/me" | jq -er '.id')"
+
+follow_code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+  -H "Authorization: Bearer $bob_token" "$base/api/users/$alice_id/follow")"
 if [ "$follow_code" != 204 ]; then
   echo "seed follow failed -> HTTP $follow_code" >&2
   exit 1
@@ -30,25 +55,36 @@ captions=(
   "Hello from EKS in Singapore"
 )
 
-post_ids=()
+# Only create the captions alice doesn't have yet, so a rerun doesn't duplicate posts.
+existing="$(curl -fsS "$base/api/posts" | jq -c --arg a "$alice_id" '[.posts[] | select(.author_id == $a)]')"
+created=0
 for caption in "${captions[@]}"; do
+  if jq -e --arg c "$caption" 'any(.[]; .caption == $c)' <<<"$existing" >/dev/null; then
+    continue
+  fi
   resp="$(curl -sS -w '\n%{http_code}' -X POST "$base/api/posts" \
-    -H 'content-type: application/json' \
-    -d "$(jq -n --arg a "$alice_id" --arg c "$caption" '{author_id: $a, caption: $c}')")"
+    -H "Authorization: Bearer $alice_token" -H 'content-type: application/json' \
+    -d "$(jq -n --arg c "$caption" '{caption: $c}')")"
   code="${resp##*$'\n'}"
-  body="${resp%$'\n'*}"
   if [ "$code" != 201 ]; then
     echo "seed failed: \"$caption\" -> HTTP $code" >&2
     exit 1
   fi
-  post_id="$(jq -er '.id' <<<"$body")"
-  post_ids+=("$post_id")
+  created=$((created + 1))
 done
+
+# The IDs of alice's seeded posts, old and new.
+mapfile -t post_ids < <(curl -fsS "$base/api/posts" |
+  jq -r --arg a "$alice_id" --args '.posts[] | select(.author_id == $a and (.caption | IN($ARGS.positional[]))) | .id' "${captions[@]}")
+if [ "${#post_ids[@]}" -lt "${#captions[@]}" ]; then
+  echo "seed failed: expected ${#captions[@]} posts by alice, found ${#post_ids[@]}" >&2
+  exit 1
+fi
 
 # Feeds update in the background, so wait for all the posts. A failed request counts as one try.
 feed_ready=0
 for _ in $(seq 1 60); do
-  feed="$(curl -fsS --max-time 10 "$base/api/feed?user_id=$bob_id" 2>/dev/null || true)"
+  feed="$(curl -fsS --max-time 10 -H "Authorization: Bearer $bob_token" "$base/api/feed" 2>/dev/null || true)"
   # True only if every seeded post ID is in the feed.
   if jq -e '($ARGS.positional - [.posts[].id]) == []' --args "${post_ids[@]}" <<<"$feed" >/dev/null 2>&1; then
     feed_ready=1
@@ -64,7 +100,7 @@ fi
 # Notifications also arrive asynchronously via SNS and SQS; failed requests count as attempts.
 notif_ready=0
 for _ in $(seq 1 60); do
-  inbox="$(curl -fsS --max-time 10 "$base/api/notifications?user_id=$alice_id" 2>/dev/null || true)"
+  inbox="$(curl -fsS --max-time 10 -H "Authorization: Bearer $alice_token" "$base/api/notifications" 2>/dev/null || true)"
   if jq -e --arg bob "$bob_id" '.notifications[]? | select(.type == "user.followed" and .actor_id == $bob)' <<<"$inbox" >/dev/null 2>&1; then
     notif_ready=1
     break
@@ -76,4 +112,4 @@ if [ "$notif_ready" -ne 1 ]; then
   exit 1
 fi
 
-echo "seeded 2 users (bob follows alice) and ${#captions[@]} posts"
+echo "seeded: bob follows alice; alice has ${#post_ids[@]} posts ($created new); feed and inbox checked"

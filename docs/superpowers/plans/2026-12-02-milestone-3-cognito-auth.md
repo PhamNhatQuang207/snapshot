@@ -282,15 +282,15 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
 - Consumes: the token method from Task 1, and the routes from Tasks 3–5.
 - Produces: `scripts/seed.sh <base_url>`. For a `localhost` base it gets tokens from `mock-oauth2`. Otherwise it gets them with `aws cognito-idp admin-initiate-auth --auth-flow ADMIN_USER_PASSWORD_AUTH`, using pool and client IDs from `terraform -chdir=infra/env output` and the password from `terraform output -raw demo_password`. It never prints the password.
 
-- [ ] **Step 1:** Add the Compose env from Fixed values. For the local schema change, `docker compose down -v` is allowed, because local data is throwaway.
-- [ ] **Step 2: Rewrite the seed.**
+- [x] **Step 1:** Add the Compose env from Fixed values. For the local schema change, `docker compose down -v` is allowed, because local data is throwaway.
+- [x] **Step 2: Rewrite the seed.**
   - Get tokens for alice and bob, then call `GET /api/me` for both.
   - Bob follows alice.
   - Create the 5 captions **only if alice has fewer than 5 posts**.
   - **Always** run the feed check and the notification check, using bob's and alice's tokens.
   - In `up.sh`, always run the seed (the "skip if posts exist" branch goes away). This fixes the 2B finding: a rerun after a failed seed now finishes the checks.
-- [ ] **Step 3:** `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173`, then run it a second time. Expected: both runs exit 0, and the second creates no posts.
-- [ ] **Step 4: Prove it in the browser** with Playwright, two browser contexts:
+- [x] **Step 3:** `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173`, then run it a second time. Expected: both runs exit 0, and the second creates no posts.
+- [x] **Step 4: Prove it in the browser** with Playwright, two browser contexts:
   - log in as `alice` in one and `bob` in the other;
   - alice posts, and it appears in bob's Home Feed;
   - bob follows `carol`'s profile after carol logs in once in a third context, and carol's Notifications show it;
@@ -298,7 +298,7 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - `curl` without a token to `/api/feed` gives 401.
 
   Save the results table in note 16.
-- [ ] **Step 5:** Commit: `feat(local): login-backed local stack and seed`.
+- [x] **Step 5:** Commit: `feat(local): login-backed local stack and seed`.
 
 ### Task 8: AWS wiring (Terraform and scripts, no apply)
 

@@ -53,11 +53,8 @@ fi
 scripts/deploy-frontend.sh >/dev/null
 
 echo "==> 6/6 demo data"
-if [ "$(curl -s "https://$domain/api/posts" | jq '.posts | length')" -eq 0 ]; then
-  scripts/seed.sh "https://$domain"
-else
-  echo "posts already exist (re-run of make up), skipping seed"
-fi
+# Always run: the seed only creates what's missing, and always rechecks the feed and inbox.
+scripts/seed.sh "https://$domain"
 
 elapsed=$((SECONDS - start))
 echo "Snapshot is up: https://$domain  (took $((elapsed / 60))m$((elapsed % 60))s)"
