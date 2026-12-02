@@ -39,7 +39,7 @@
 - **feed-service and notification-service** return only *your* feed and inbox: the user comes from the token, and a `?user_id=` in the URL is ignored. This closes the gap noted in Milestone 2B, where anyone could read anyone's notifications by changing the URL.
 - **Migration lock (2B leftover fixed):** two pods starting on an empty database both ran `CREATE SCHEMA IF NOT EXISTS`, and one crashed with a duplicate-key error (reproduced by `TestMigrate_ConcurrentOnFreshSchema`). `Migrate` in both user-service and post-service now runs inside a transaction that takes `pg_advisory_xact_lock`, so pods take turns.
 - **Frontend:** `frontend/src/auth.ts` is the only file that knows about `oidc-client-ts` (authorization code + PKCE). Login settings are fixed at build time: `VITE_AUTH_AUTHORITY` and `VITE_AUTH_CLIENT_ID` (plus `VITE_AUTH_LOGOUT_URL` for Cognito, whose `/logout` isn't in its discovery document). Locally they come from `frontend/.env.development`.
-- Tokens live in **`sessionStorage`**, so each tab or window has its own login. That's what makes the demo work: a normal window logged in as Alice, a private window as Bob.
+- Tokens started in `sessionStorage` so each tab had its own login; during the AWS session we switched to **`localStorage`** so opening another tab in the same browser stays logged in (use an incognito window or a second browser profile when testing a second user).
 - After the login redirect the app swaps the one-time `?code=` for tokens, removes it from the address bar, then calls `GET /api/me`. Every protected call goes through `withToken`, which renews an expired token silently (refresh token) and, if that fails or the API answers `401`, shows **"Session expired, log in again"** with a Log in button instead of an empty feed.
 - The user switcher and "Create profile" form are gone. Guests can still browse all posts and profiles; anything else offers **Log in** (sign-up is on the login page).
 - The people list reloads when the inbox names someone the page doesn't know yet. People now sign up in other windows, so a list loaded at page start goes stale: Alice saw "Someone followed you" for Carol until this was fixed.
@@ -73,12 +73,31 @@
 
 - **Free plan check (2026-12-02):** creating and then deleting an empty `ESSENTIALS` user pool in `ap-southeast-1` worked. Cognito is allowed on this account's Free plan.
 
+### AWS proof (2026-12-02)
+
+| Check | Result |
+|---|---|
+| `make up` (Cognito `ESSENTIALS` pool + Managed Login v2 + 141 resources) | Up in `15m17s`; `seed.sh` created `5 new`, feed + inbox checked |
+| Sign up with a real email on Cognito Managed Login | Verification code arrived; profile created automatically |
+| Alice & Bob in two windows, post → Bob's Home Feed → notification | Verified in browser (`All Posts` now also refreshes on tab switch / Refresh button) |
+| Protected routes (`POST /api/posts`, `GET /api/me`, `POST/DELETE /api/users/{id}/follow`, `GET /api/feed`, `GET /api/notifications`) without token / with ID token / with invalid token | `401` on every route and case |
+| Valid Cognito access token on `GET /api/me`, `GET /api/feed`, `GET /api/notifications` | `200` |
+| Public `GET /api/posts`, `GET /api/users` without a token | `200` |
+| Pods (`kubectl -n snapshot get pods`) | 8/8 `1/1 Running`, `0` restarts after 21m (confirms migration advisory lock fix) |
+| `make down` + `verify-clean.sh` | `141 destroyed`; `clean: nothing billable left` (including Cognito pool + IAM checks) |
+
 ## Interview talking points
 
 - "Our services don't know Cognito exists; they know an issuer URL and a client ID. Locally that URL points at a fake OIDC server, so the exact same token-checking code runs on my laptop and in EKS."
 - "We never added a 'skip auth in dev' switch. That switch is a classic way for production to end up with no auth."
 - Why check `token_use`: with Cognito, an ID token is signed by the same key and has the same `iss`. A service that only checks the signature would accept it, so a token meant for the browser could be used against the API. We also refuse any token with an `aud`, because only ID tokens have one: two independent checks, and the local test showed why (the fake server's ID token passed the first).
-- Why each service checks instead of the ALB: if a request reaches a pod some other way (another pod, a misconfigured ingress, port-forward), the pod still refuses it.
+- Why each service checks instead of the ALB (ALB OIDC / API Gateway JWT authorizer vs per-service checks): ALB or API Gateway can reject unauthenticated requests centrally at the edge, which saves pods from parsing bad tokens. Checking inside each service gives defense-in-depth: if a request bypasses the edge (another pod, a misconfigured ingress, or `kubectl port-forward`), the pod still refuses it.
+- Why service-to-service gRPC traffic isn't authenticated here (mTLS / service mesh): internal gRPC calls (`feed-service` / `notification-service` → `user-service` / `post-service`) stay inside private EKS subnets and aren't exposed by the ALB. In production, big tech adds mutual TLS (mTLS) via a service mesh like Istio or Linkerd (or SPIFFE/SPIRE) so pods cryptographically prove their identity to one another and encrypt pod-to-pod traffic.
+- Accepted gaps:
+  - No instant token revocation before the 1-hour expiry (short-lived access tokens + refresh tokens are the standard OIDC trade-off).
+  - `post-service` accepts posts from any valid token without making a synchronous gRPC check to `user-service` for profile existence (lowers coupling; posts just won't fan out until the user follows/is followed).
+  - `localStorage` tokens can be read by scripts on the page if an XSS bug slips in, compared to a BFF keeping tokens in an `HttpOnly` cookie (mitigated here by React escaping, no third-party scripts, and 1-hour access tokens).
+  - The Terraform `demo_password` lives in the encrypted remote state bucket and must never be printed in logs or committed.
 - Advisory locks: a lock on a number, not a row. Handy for "only one instance runs this at a time" (migrations, cron jobs) without a separate lock service.
 - Where to keep browser tokens: `sessionStorage`/`localStorage` can be read by any script on the page, so an XSS bug could steal them. The stricter pattern is a "backend for frontend" that keeps tokens server-side in an HttpOnly cookie. We accept the trade-off here: React escapes text, there's no third-party script, and tokens expire in an hour.
 - PKCE exists because a browser app can't keep a client secret: anyone can read its JavaScript.
@@ -86,3 +105,4 @@
 ## How to tear down
 
 - Local: `docker compose down` stops `mock-oauth2`. It keeps nothing on disk; every restart gives fresh signing keys, so log in again after a restart.
+- AWS: `AWS_PROFILE=quang-son-free-acc make down` destroys the Cognito user pool (`deletion_protection = "INACTIVE"`), managed login domain, app client, demo users, and SSM parameters along with the rest of `infra/env`, then runs `scripts/verify-clean.sh` to confirm no `snapshot*` user pools or leftover `snapshot*` IAM roles (other than the permanent `snapshot-github-actions` CI role) remain.

@@ -11,16 +11,19 @@ The app is deliberately small. The interesting part is everything around it: how
 | **Milestone 1** | Thin slice: `post-service`, React frontend, VPC, EKS, RDS, Secrets Manager, ALB, CloudFront, Helm, Argo CD, GitHub Actions, `make up` / `make down` | ✅ Complete |
 | **Milestone 2A** | `user-service`, `feed-service`, internal gRPC (`proto/` + `buf`), headless Kubernetes Services, ElastiCache Redis | ✅ Complete |
 | **Milestone 2B** | Event-driven fan-out & notifications: transactional outbox, SNS (`snapshot-events`), SQS + DLQs + `snapshot-audit`, EKS Pod Identity, DynamoDB (`snapshot-notifications`), `notification-service`, Moto local stack | ✅ Complete |
+| **Milestone 3** | Cognito authentication: Managed Login v2 (OIDC + PKCE), shared `pkg/auth` JWKS JWT verifier, `/api/me` profile auto-provisioning, `mock-oauth2` local OIDC server, DB migration advisory locks | ✅ Complete |
 
-Remaining milestones, in order: Cognito authentication, photo uploads to S3 + thumbnail Lambda, observability (Prometheus, Grafana, Loki, Tempo/OTel), Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
+Remaining milestones, in order: photo uploads to S3 + thumbnail Lambda, observability (Prometheus, Grafana, Loki, Tempo/OTel), Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
 
 ## How it runs on AWS
 
 ```
+Browser ──OIDC/PKCE──> Amazon Cognito (User Pool + Managed Login v2) ──> JWT (JWKS public keys)
+
 Browser ──HTTPS──> CloudFront ─┬─ /*                   → S3 web bucket (React build, private via OAC)
-                               └─ /api/*               → ALB (HTTP, CloudFront prefix list only)
+                               └─ /api/*               → ALB (HTTP, CloudFront prefix list only; each Go service verifies JWTs via JWKS)
                                     ├─ /api/posts*         → post-service pods (EKS)  ──> RDS Postgres (`posts` + outbox)
-                                    ├─ /api/users*         → user-service pods (EKS)  ──> RDS Postgres (`users`)
+                                    ├─ /api/users*, /api/me → user-service pods (EKS) ──> RDS Postgres (`users`)
                                     ├─ /api/feed*          → feed-service pods (EKS)  ──> ElastiCache Redis
                                     └─ /api/notifications* → notification-service pods ─> DynamoDB (`snapshot-notifications`)
 
@@ -56,22 +59,23 @@ The env costs about $0.26–$0.35/hour while up (from credits). Always `make dow
 ```
 proto/                   Protobuf contracts (`snapshot.proto`) linted/generated via buf
 gen/go/                  Generated Go gRPC stubs (`make proto`)
+pkg/auth/                Shared Go OIDC/JWT verifier (JWKS) & `authtest` test helper
 events/                  Shared JSON event contracts (`post-created.json`, `user-followed.json`)
 services/post-service/   Posts HTTP API + gRPC (`GetPosts`), Postgres + transactional outbox → SNS
-services/user-service/   Users & follows HTTP API + gRPC (`GetFollowers`), Postgres → direct SNS
+services/user-service/   Users & follows HTTP API (`/api/me`, `/api/users*`) + gRPC (`GetFollowers`), Postgres → direct SNS
 services/feed-service/   Home feed HTTP API + SQS consumer (`snapshot-feed`) + gRPC clients → Redis
 services/notification-service/  Notifications HTTP API + SQS consumer (`snapshot-notification`) + gRPC client → DynamoDB
-frontend/                React 19 + Vite + TypeScript UI (Home Feed, All Posts, Notifications)
-local/                   `aws-setup.sh` (Moto topic/queues/DynamoDB setup) & `moto-check/` SDK proof tests
+frontend/                React 19 + Vite + TypeScript UI (Home Feed, All Posts, Notifications, OIDC login)
+local/                   `aws-setup.sh` (Moto setup), `moto-check/`, `mock-oauth2/` (local OIDC server), `auth-check.sh`
 infra/bootstrap/         Terraform, created once and kept: state bucket, 4 ECR repos, GitHub OIDC role
-infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, Pod Identity, ALB, CloudFront, Argo CD
+infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, Pod Identity, Cognito, ALB, CloudFront, Argo CD
 deploy/charts/service/   Shared Helm chart for every Go service
 deploy/values/           Per-service values (CI bumps image.tag here; Argo CD deploys it)
 deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by Argo CD
 scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `push-image.sh`, `deploy-frontend.sh`
 .github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, proto, frontend, terraform
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
-docs/learn/              Learning notes 00–15, one per topic
+docs/learn/              Learning notes 00–16, one per topic
 docs/superpowers/        Design specs and implementation plans
 .archify/                Architecture and delivery-flow HTML diagrams (Milestone 1 / 2A)
 ```
@@ -81,10 +85,10 @@ docs/superpowers/        Design specs and implementation plans
 Requirements: Docker, Go 1.27, Node 24 (`nvm use` in `frontend/`).
 
 ```bash
-# Postgres (port 5433) + Redis (6379) + Moto (5000) + aws-setup + all 4 Go services (8080-8083)
+# Postgres (port 5433) + Redis (6379) + Moto (5000) + aws-setup + mock-oauth2 (8090) + all 4 Go services (8080-8083)
 docker compose up -d --build
 
-# Seed demo users (Alice, Bob), follow, 5 posts, and wait for feed + notification delivery
+# Seed demo users (Alice, Bob via /api/me), follow, 5 posts, and wait for feed + notification delivery
 ./scripts/seed.sh http://localhost:5173
 
 # Frontend dev server (proxies /api/posts -> 8080, /api/users -> 8081, /api/feed -> 8082, /api/notifications -> 8083)
@@ -96,6 +100,9 @@ Open the URL Vite prints to view Home Feed, All Posts, and Notifications. Note: 
 ## Tests
 
 ```bash
+# Shared Go auth module (JWKS / JWT verifier)
+(cd pkg/auth && go vet ./... && go test -race ./...)
+
 # Go unit tests across all four services
 for svc in post-service user-service feed-service notification-service; do
   (cd "services/$svc" && go vet ./... && go test ./...)
@@ -161,9 +168,12 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [13 · Events, the Outbox and Dead-Letter Queues](docs/learn/13-events-outbox-and-dlq.md)
 - [14 · EKS Pod Identity: AWS Permissions Without Keys](docs/learn/14-pod-identity.md)
 - [15 · DynamoDB and SNS Fan-Out](docs/learn/15-dynamodb-and-sns-fanout.md)
+- [16 · Cognito, OIDC and JWT checks](docs/learn/16-cognito-and-jwt.md)
 
 Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
 [Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·
+[Milestone 3 Cognito auth](docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md) ·
 Plans: [Milestone 1](docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md) ·
 [Milestone 2A](docs/superpowers/plans/2026-11-29-milestone-2a-grpc-redis.md) ·
-[Milestone 2B](docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md)
+[Milestone 2B](docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md) ·
+[Milestone 3](docs/superpowers/plans/2026-12-02-milestone-3-cognito-auth.md)

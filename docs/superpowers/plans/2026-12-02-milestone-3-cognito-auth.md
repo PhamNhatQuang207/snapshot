@@ -338,20 +338,20 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
 
 ### Task 9: Reviews, push, and the AWS session
 
-- [ ] **Step 1:** Have a fresh reviewer, who didn't write this code, check the branch from its start to `HEAD` against the spec, this plan and Review Focus (superpowers:requesting-code-review). Fix Critical and Important findings test-first, and rerun the affected suites. Show the owner every finding, fix and deferred item.
-- [ ] **Step 2: ASK, then push** (`git push origin HEAD:main`). Wait for every workflow to be green and for the image-tag bump commits. Then `git pull --rebase` onto them.
-- [ ] **Step 3: ASK, then `make up`.** Expected: the stack is up, the seed passes, and the API probes get `401`.
-- [ ] **Step 4: Prove it on AWS** and record each result in note 16's table:
+- [x] **Step 1:** Have a fresh reviewer, who didn't write this code, check the branch from its start to `HEAD` against the spec, this plan and Review Focus (superpowers:requesting-code-review). Fix Critical and Important findings test-first, and rerun the affected suites. Show the owner every finding, fix and deferred item.
+- [x] **Step 2: ASK, then push** (`git push origin HEAD:main`). Wait for every workflow to be green and for the image-tag bump commits. Then `git pull --rebase` onto them.
+- [x] **Step 3: ASK, then `make up`.** Expected: the stack is up, the seed passes, and the API probes get `401`.
+- [x] **Step 4: Prove it on AWS** and record each result in note 16's table:
   - sign up a brand-new user on the managed login page (a real email code arrives) and see the profile appear;
   - log in as alice and bob in two windows, then post → Bob's feed → notification;
   - each protected route without a token, and with an ID token, gets `401`;
   - pods show 0 restarts on first start (checks the migration-lock fix).
-- [ ] **Step 5: ASK, then `make down`.** Expected: `verify-clean` prints `clean: nothing billable left`, which now includes the Cognito and IAM checks.
+- [x] **Step 5: ASK, then `make down`.** Expected: `verify-clean` prints `clean: nothing billable left`, which now includes the Cognito and IAM checks.
 
 ### Task 10: Wrap up
 
-- [ ] **Step 1:** Finish note 16, including the interview talking points: ALB or API Gateway auth vs checking in each service, why service-to-service traffic isn't authenticated here (mTLS / service mesh), and the accepted gaps.
-- [ ] **Step 2:** Update `CLAUDE.md`:
+- [x] **Step 1:** Finish note 16, including the interview talking points: ALB or API Gateway auth vs checking in each service, why service-to-service traffic isn't authenticated here (mTLS / service mesh), and the accepted gaps.
+- [x] **Step 2:** Update `CLAUDE.md`:
   - Milestone 3 is completed;
   - next is photos;
   - this plan is the latest plan;
@@ -359,4 +359,4 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - add the `pkg/auth` test command.
 
   Update `README.md` to match.
-- [ ] **Step 3:** Commit: `docs: complete Milestone 3`. Show the commits that aren't pushed yet, then **ASK** before pushing. The environment is down, so the push must not trigger `make up`.
+- [x] **Step 3:** Commit: `docs: complete Milestone 3`. Show the commits that aren't pushed yet, then **ASK** before pushing. The environment is down, so the push must not trigger `make up`.

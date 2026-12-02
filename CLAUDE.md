@@ -8,9 +8,10 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 
 - Design spec (binding): `docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md`
 - Milestone 2B design (binding): `docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md`
-- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications)
-- Remaining milestones, in the order the owner agreed (2026-12-02): 1. Cognito authentication, 2. photo uploads + thumbnail Lambda, 3. observability, 4. HPA + resilience demos, 5. Ansible.
-- Latest plan: `docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md` (its checkboxes track progress)
+- Milestone 3 design (binding): `docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md`
+- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications), Milestone 3 (Cognito OIDC + JWT auth, `pkg/auth`, `mock-oauth2`, migration advisory locks)
+- Remaining milestones, in the order the owner agreed (2026-12-02): 1. photo uploads + thumbnail Lambda, 2. observability, 3. HPA + resilience demos, 4. Ansible.
+- Latest plan: `docs/superpowers/plans/2026-12-02-milestone-3-cognito-auth.md` (its checkboxes track progress)
 
 ## How to work with the owner
 
@@ -35,20 +36,22 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 
 ```
 proto/, gen/go/                 Protobuf contracts (`buf`) & generated Go gRPC stubs
+pkg/auth/                       Shared Go OIDC/JWT verifier (JWKS) & `authtest` helper
 events/                         Shared JSON event contracts (`post-created.json`, `user-followed.json`)
-local/                          Moto setup script (`aws-setup.sh`) & AWS SDK check (`moto-check/`)
+local/                          Moto setup (`aws-setup.sh`), `moto-check/`, `mock-oauth2/` (fake local OIDC), & `auth-check.sh`
 services/post-service/          Go 1.27, HTTP (8080) + gRPC (9090), pgx/v5, outbox → SNS; distroless image
 services/user-service/          Go 1.27, HTTP (8081 host) + gRPC (9090), pgx/v5, direct SNS; distroless image
 services/feed-service/          Go 1.27, HTTP (8082 host), Redis feeds, SQS consumer, gRPC clients; distroless image
 services/notification-service/  Go 1.27, HTTP (8083 host), DynamoDB inbox, SQS consumer, gRPC client; distroless image
 frontend/                       React 19 + Vite + TS + Vitest; Node 24 (.nvmrc)
 infra/bootstrap/                kept: S3 state bucket, 4 ECR repos, GitHub OIDC role
-infra/env/                      disposable: VPC, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQ, DynamoDB, Pod Identity, ALB, CloudFront, Argo CD
-docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `aws-setup` + all 4 services (8080–8083)
+infra/env/                      disposable: VPC, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQ, DynamoDB, Pod Identity, Cognito, ALB, CloudFront, Argo CD
+docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `aws-setup` + `mock-oauth2` (8090) + all 4 services (8080–8083)
 ```
 
 | Task | Command |
 |---|---|
+| Shared auth module (`pkg/auth`) | `cd pkg/auth && go vet ./... && go test -race ./...` |
 | Go unit tests (all services) | `for s in post-service user-service feed-service notification-service; do (cd services/$s && go vet ./... && go test ./...); done` |
 | Postgres tests (`post-service` / `user-service`) | `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' go test -C services/post-service -count=1 ./internal/posts/` (and `USERS_TEST_DATABASE_URL` for `user-service`) |
 | Redis tests (`feed-service`) | `FEED_TEST_REDIS_ADDR='localhost:6379' go test -C services/feed-service -count=1 ./internal/feed/` |
