@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -34,15 +36,15 @@ func TestPostgresStore_UsersFollowsAndMigrateTwice(t *testing.T) {
 		t.Fatalf("ping: %v", err)
 	}
 
-	alice, err := store.CreateUser(ctx, "alice", "Alice")
+	alice, err := store.EnsureUser(ctx, aliceID, "alice", "Alice")
 	if err != nil {
 		t.Fatal(err)
 	}
-	bob, err := store.CreateUser(ctx, "bob", "Bob")
+	bob, err := store.EnsureUser(ctx, bobID, "bob", "Bob")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.CreateUser(ctx, "alice", "Alice 2"); !errors.Is(err, ErrUsernameTaken) {
+	if _, err := store.EnsureUser(ctx, carolID, "alice", "Alice 2"); !errors.Is(err, ErrUsernameTaken) {
 		t.Fatalf("duplicate username err = %v, want ErrUsernameTaken", err)
 	}
 	if _, _, err := store.Follow(ctx, alice.ID, alice.ID); !errors.Is(err, ErrSelfFollow) {
@@ -97,5 +99,145 @@ func TestPostgresStore_UsersFollowsAndMigrateTwice(t *testing.T) {
 	}
 	if !recreated || recreatedAt.IsZero() {
 		t.Fatalf("re-follow = (%v, %v), want (non-zero, true)", recreatedAt, recreated)
+	}
+}
+
+// testStore opens a store on USERS_TEST_DATABASE_URL, or skips the test.
+func testStore(t *testing.T) *PostgresStore {
+	t.Helper()
+	url := os.Getenv("USERS_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("USERS_TEST_DATABASE_URL not set")
+	}
+	store, err := NewPostgresStore(context.Background(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(store.Close)
+	return store
+}
+
+// freshSchema drops the users schema so the next Migrate starts from an empty database.
+func freshSchema(t *testing.T, store *PostgresStore) {
+	t.Helper()
+	if _, err := store.pool.Exec(context.Background(), "DROP SCHEMA IF EXISTS users CASCADE"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEnsureUser_Idempotent(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	freshSchema(t, store)
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := store.EnsureUser(ctx, aliceID, "Alice", "Alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A later call with different claims returns the stored profile unchanged.
+	second, err := store.EnsureUser(ctx, aliceID, "Alice", "Renamed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.ID != aliceID || !first.CreatedAt.Equal(second.CreatedAt) || second.DisplayName != "Alice" {
+		t.Fatalf("first = %+v, second = %+v", first, second)
+	}
+}
+
+func TestEnsureUser_ConcurrentSameID(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	freshSchema(t, store)
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 10)
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := store.EnsureUser(ctx, bobID, "bob", "bob"); err != nil {
+				errs <- err
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Errorf("concurrent EnsureUser: %v", err)
+	}
+	var n int
+	if err := store.pool.QueryRow(ctx, "SELECT count(*) FROM users.users").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("rows = %d, err = %v, want 1", n, err)
+	}
+}
+
+func TestEnsureUser_UsernameTakenByOtherID(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	freshSchema(t, store)
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.EnsureUser(ctx, aliceID, "alice", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.EnsureUser(ctx, bobID, "alice", "alice"); !errors.Is(err, ErrUsernameTaken) {
+		t.Fatalf("err = %v, want ErrUsernameTaken", err)
+	}
+}
+
+// Two pods starting on a brand-new database used to race on CREATE ... IF NOT EXISTS,
+// and the loser crashed once (leftover from the Milestone 2B review).
+func TestMigrate_ConcurrentOnFreshSchema(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	for round := 0; round < 5; round++ {
+		freshSchema(t, store)
+		var wg sync.WaitGroup
+		errs := make(chan error, 4)
+		for i := 0; i < 4; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if err := store.Migrate(ctx); err != nil {
+					errs <- err
+				}
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			t.Fatalf("round %d: concurrent Migrate: %v", round, err)
+		}
+	}
+}
+
+func TestMigrate_WidensUsernameCheck(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	freshSchema(t, store)
+	// The table as Milestone 2B created it: usernames limited to 32 characters.
+	if _, err := store.pool.Exec(ctx, `
+		CREATE SCHEMA users;
+		CREATE TABLE users.users (
+		  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+		  username     text NOT NULL UNIQUE CHECK (char_length(username) BETWEEN 1 AND 32),
+		  display_name text NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 64),
+		  created_at   timestamptz NOT NULL DEFAULT now()
+		)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("a", 128)
+	if _, err := store.EnsureUser(ctx, aliceID, long, "a"); err != nil {
+		t.Fatalf("128-character username after migrate: %v", err)
 	}
 }

@@ -171,7 +171,7 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - `GET /api/me` → `200 User`.
   - Follow and unfollow no longer read `follower_id`.
 
-- [ ] **Step 1: Write the failing handler tests**, using the fake store and an `authtest` issuer:
+- [x] **Step 1: Write the failing handler tests**, using the fake store and an `authtest` issuer:
   - `TestMe_CreatesProfileOnFirstCall`: 200, `id` = token sub, `username` = token username, `display_name` = username.
   - `TestMe_SecondCallReturnsSameProfile`.
   - `TestMe_UsernameRules`: `"Quang"` and `"quang@home"` are accepted; a 128-byte name is accepted; a whitespace-only name gives 422; a 200-rune name has its display name cut to 64 runes.
@@ -182,21 +182,21 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - `TestFollow_NoToken`: 401.
   - `TestCreateUserRouteRemoved`: `POST /api/users` gives 405.
   - The public routes (`GET /api/users`, `/api/users/{id}`, `/followers`) still answer without a token.
-- [ ] **Step 2: Write the failing Postgres tests** (`USERS_TEST_DATABASE_URL`):
+- [x] **Step 2: Write the failing Postgres tests** (`USERS_TEST_DATABASE_URL`):
   - `TestEnsureUser_Idempotent`.
   - `TestEnsureUser_ConcurrentSameID`: 10 goroutines → one row, no errors.
   - `TestEnsureUser_UsernameTakenByOtherID`.
   - `TestMigrate_ConcurrentOnFreshSchema`: drop schema `users`, run `Migrate` from 4 goroutines at once, all succeed. This is the leftover 2B finding.
   - `TestMigrate_WidensUsernameCheck`: works on an existing table that has the old `CHECK`.
-- [ ] **Step 3:** Run both test sets. Expected: FAIL.
-- [ ] **Step 4: Implement.**
+- [x] **Step 3:** Run both test sets. Expected: FAIL.
+- [x] **Step 4: Implement.**
   - `EnsureUser`: `INSERT … ON CONFLICT (id) DO NOTHING`, then `SELECT` by id; a unique violation on `username` → `ErrUsernameTaken`.
   - `Migrate`: run the schema inside one transaction that first takes `pg_advisory_xact_lock(<constant key>)`.
   - `schema.sql`: idempotent `ALTER … DROP CONSTRAINT IF EXISTS` / `ADD CONSTRAINT` for `username` length 1–128.
   - Route wiring: `verifier.Require` on `GET /api/me`, `POST /api/users/{id}/follow` and `DELETE /api/users/{id}/follow`. Remove `createUser`, `ValidateUsername`'s character rule and `normalizeUsername`'s lowercasing.
   - `main.go`: `auth.ConfigFromEnv`, and exit on error.
-- [ ] **Step 5:** `go vet ./... && go test ./...` plus the Postgres tests. Expected: PASS.
-- [ ] **Step 6:** `docker build -f services/user-service/Dockerfile .` succeeds. Note 16: profiles created on first use, and why `sub` is the ID. Commit: `feat(user-service): profiles and follows from the login token`.
+- [x] **Step 5:** `go vet ./... && go test ./...` plus the Postgres tests. Expected: PASS.
+- [x] **Step 6:** `docker build -f services/user-service/Dockerfile .` succeeds. Note 16: profiles created on first use, and why `sub` is the ID. Commit: `feat(user-service): profiles and follows from the login token`.
 
 ### Task 4: post-service: author from the token
 

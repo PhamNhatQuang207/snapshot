@@ -49,8 +49,8 @@ func startTestGRPC(t *testing.T, store Store) (*grpc.ClientConn, func()) {
 func TestGRPC_GetFollowers(t *testing.T) {
 	ctx := context.Background()
 	fs := newFakeStore()
-	alice, _ := fs.CreateUser(ctx, "alice", "Alice")
-	bob, _ := fs.CreateUser(ctx, "bob", "Bob")
+	alice, _ := fs.EnsureUser(ctx, aliceID, "alice", "Alice")
+	bob, _ := fs.EnsureUser(ctx, bobID, "bob", "Bob")
 	_, _, _ = fs.Follow(ctx, bob.ID, alice.ID)
 
 	conn, cleanup := startTestGRPC(t, fs)

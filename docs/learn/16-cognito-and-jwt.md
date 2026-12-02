@@ -31,6 +31,10 @@
 - Keys are fetched **lazily** and refetched when a token names an unknown key (key rotation). If the login server is down when a pod starts, the pod still starts and is ready; logged-in requests get `401` until the keys load, then recover by themselves. Readiness never depends on the login server.
 - The services refuse to start without `AUTH_ISSUER` and `AUTH_CLIENT_ID`, so there is no "auth accidentally off" state.
 - `pkg/auth/authtest` is a fake login server for Go tests: an RSA key, a JWKS `httptest` server, and `Token(t, sub, username, edits…)`. CI runs the module's own tests in the user-service workflow.
+- **Profiles appear on first use.** The token's `sub` *is* the Snapshot user ID, so there's no table mapping "Cognito user → our user". `GET /api/me` (and following someone) calls `EnsureUser`: `INSERT … ON CONFLICT (id) DO NOTHING`, then read it back. Two tabs logging in at the same moment both get the same row; a username already owned by a different `sub` gets `409`.
+- **Usernames follow Cognito's rules**, not ours: we only trim them and cap them at 128 bytes (Cognito's limit), and the display name starts as the username, cut to 64 characters. Our old `[a-z0-9_.-]` rule would have left someone who signed up as `Quang` with an account that can never get a profile. `POST /api/users` is gone: the only way to get a profile is to log in.
+- **Follow and unfollow use the caller from the token.** A `follower_id` in the body or query is ignored.
+- **Migration lock (2B leftover fixed):** two pods starting on an empty database both ran `CREATE SCHEMA IF NOT EXISTS`, and one crashed with a duplicate-key error (reproduced by `TestMigrate_ConcurrentOnFreshSchema`). `Migrate` now runs inside a transaction that takes `pg_advisory_xact_lock`, so pods take turns.
 - **Free plan check (2026-12-02):** creating and then deleting an empty `ESSENTIALS` user pool in `ap-southeast-1` worked. Cognito is allowed on this account's Free plan.
 
 ## Interview talking points
@@ -39,6 +43,7 @@
 - "We never added a 'skip auth in dev' switch. That switch is a classic way for production to end up with no auth."
 - Why check `token_use`: with Cognito, an ID token is signed by the same key and has the same `iss`. A service that only checks the signature would accept it, so a token meant for the browser could be used against the API.
 - Why each service checks instead of the ALB: if a request reaches a pod some other way (another pod, a misconfigured ingress, port-forward), the pod still refuses it.
+- Advisory locks: a lock on a number, not a row. Handy for "only one instance runs this at a time" (migrations, cron jobs) without a separate lock service.
 - PKCE exists because a browser app can't keep a client secret: anyone can read its JavaScript.
 
 ## How to tear down

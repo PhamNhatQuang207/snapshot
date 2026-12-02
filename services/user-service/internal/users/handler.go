@@ -9,13 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 	"github.com/google/uuid"
 )
 
-const (
-	maxBodyBytes   = 16 << 10
-	publishTimeout = 2 * time.Second
-)
+const publishTimeout = 2 * time.Second
 
 type handler struct {
 	store     Store
@@ -23,18 +21,19 @@ type handler struct {
 	logger    *slog.Logger
 }
 
-// NewHandler returns the user-service HTTP API, including health endpoints.
-func NewHandler(store Store, publisher EventPublisher, logger *slog.Logger) http.Handler {
+// NewHandler returns the user-service HTTP API, including health endpoints. Routes that act as
+// the caller need a valid login token; reading profiles and follower lists stays public.
+func NewHandler(store Store, publisher EventPublisher, verifier *auth.Verifier, logger *slog.Logger) http.Handler {
 	h := &handler{store: store, publisher: publisher, logger: logger}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
 	mux.HandleFunc("GET /api/users", h.listUsers)
-	mux.HandleFunc("POST /api/users", h.createUser)
 	mux.HandleFunc("GET /api/users/{id}", h.getUser)
 	mux.HandleFunc("GET /api/users/{id}/followers", h.listFollowers)
-	mux.HandleFunc("POST /api/users/{id}/follow", h.follow)
-	mux.HandleFunc("DELETE /api/users/{id}/follow", h.unfollow)
+	mux.Handle("GET /api/me", verifier.Require(http.HandlerFunc(h.me)))
+	mux.Handle("POST /api/users/{id}/follow", verifier.Require(http.HandlerFunc(h.follow)))
+	mux.Handle("DELETE /api/users/{id}/follow", verifier.Require(http.HandlerFunc(h.unfollow)))
 	return mux
 }
 
@@ -63,35 +62,32 @@ func (h *handler) listUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string][]User{"users": list})
 }
 
-func (h *handler) createUser(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Username    string `json:"username"`
-		DisplayName string `json:"display_name"`
+// me returns the caller's profile, creating it the first time this login is seen.
+func (h *handler) me(w http.ResponseWriter, r *http.Request) {
+	if u, ok := h.ensureCaller(w, r); ok {
+		writeJSON(w, http.StatusOK, u)
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
-		return
+}
+
+// ensureCaller makes sure the token's user has a profile. On failure it has already written
+// the error response and returns false.
+func (h *handler) ensureCaller(w http.ResponseWriter, r *http.Request) (User, bool) {
+	id, _ := auth.FromContext(r.Context())
+	username, displayName, err := ProfileFromToken(id.Username)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return User{}, false
 	}
-	username := normalizeUsername(req.Username)
-	if err := ValidateUsername(username); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	displayName := normalizeDisplayName(req.DisplayName, username)
-	if err := ValidateDisplayName(displayName); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	u, err := h.store.CreateUser(r.Context(), username, displayName)
+	u, err := h.store.EnsureUser(r.Context(), id.Subject, username, displayName)
 	if err != nil {
 		if errors.Is(err, ErrUsernameTaken) {
 			writeError(w, http.StatusConflict, err.Error())
-			return
+			return User{}, false
 		}
 		h.internalError(w, r, err)
-		return
+		return User{}, false
 	}
-	writeJSON(w, http.StatusCreated, u)
+	return u, true
 }
 
 func (h *handler) getUser(w http.ResponseWriter, r *http.Request) {
@@ -138,18 +134,12 @@ func (h *handler) listFollowers(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) follow(w http.ResponseWriter, r *http.Request) {
 	followeeID := strings.TrimSpace(r.PathValue("id"))
-	var req struct {
-		FollowerID string `json:"follower_id"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	// The follower is always the caller; any follower_id in the request is ignored.
+	caller, ok := h.ensureCaller(w, r)
+	if !ok {
 		return
 	}
-	followerID := strings.TrimSpace(req.FollowerID)
-	if followeeID == "" || followerID == "" {
-		writeError(w, http.StatusBadRequest, "follower_id is required")
-		return
-	}
+	followerID := caller.ID
 	createdAt, created, err := h.store.Follow(r.Context(), followerID, followeeID)
 	if err != nil {
 		h.writeFollowError(w, r, err)
@@ -171,21 +161,8 @@ func (h *handler) follow(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) unfollow(w http.ResponseWriter, r *http.Request) {
 	followeeID := strings.TrimSpace(r.PathValue("id"))
-	followerID := strings.TrimSpace(r.URL.Query().Get("follower_id"))
-	if followerID == "" && r.ContentLength > 0 {
-		var req struct {
-			FollowerID string `json:"follower_id"`
-		}
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid JSON body")
-			return
-		}
-		followerID = strings.TrimSpace(req.FollowerID)
-	}
-	if followeeID == "" || followerID == "" {
-		writeError(w, http.StatusBadRequest, "follower_id is required")
-		return
-	}
+	caller, _ := auth.FromContext(r.Context())
+	followerID := caller.Subject
 	if err := h.store.Unfollow(r.Context(), followerID, followeeID); err != nil {
 		h.writeFollowError(w, r, err)
 		return

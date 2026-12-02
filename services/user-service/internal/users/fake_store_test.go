@@ -2,7 +2,6 @@ package users
 
 import (
 	"context"
-	"fmt"
 	"time"
 )
 
@@ -23,21 +22,21 @@ func newFakeStore() *fakeStore {
 
 func (f *fakeStore) Ping(ctx context.Context) error { return f.pingErr }
 
-func (f *fakeStore) CreateUser(ctx context.Context, username, displayName string) (User, error) {
+func (f *fakeStore) EnsureUser(ctx context.Context, id, username, displayName string) (User, error) {
 	if f.err != nil {
 		return User{}, f.err
+	}
+	for _, u := range f.users {
+		if u.ID == id {
+			return u, nil
+		}
 	}
 	for _, u := range f.users {
 		if u.Username == username {
 			return User{}, ErrUsernameTaken
 		}
 	}
-	u := User{
-		ID:          fmt.Sprintf("user-%d", len(f.users)+1),
-		Username:    username,
-		DisplayName: displayName,
-		CreatedAt:   time.Now().UTC(),
-	}
+	u := User{ID: id, Username: username, DisplayName: displayName, CreatedAt: time.Now().UTC()}
 	f.users = append(f.users, u)
 	return u, nil
 }

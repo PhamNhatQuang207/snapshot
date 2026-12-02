@@ -30,12 +30,24 @@ func NewPostgresStore(ctx context.Context, databaseURL string) (*PostgresStore, 
 }
 
 // Migrate applies the embedded schema idempotently.
+//
+// Every pod runs it at startup. Two pods starting on a brand-new database would race on
+// CREATE ... IF NOT EXISTS (both see "missing", one fails), so the schema is applied inside a
+// transaction holding a Postgres advisory lock: pods take turns, and the second finds it done.
 func (s *PostgresStore) Migrate(ctx context.Context) error {
-	if _, err := s.pool.Exec(ctx, schemaSQL); err != nil {
-		return fmt.Errorf("migrate: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", migrateLockKey); err != nil {
+			return fmt.Errorf("migrate lock: %w", err)
+		}
+		if _, err := tx.Exec(ctx, schemaSQL); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+		return nil
+	})
 }
+
+// migrateLockKey names user-service's migration lock (any constant unique to this service).
+const migrateLockKey int64 = 7_201_001
 
 // Close closes the underlying connection pool.
 func (s *PostgresStore) Close() { s.pool.Close() }
@@ -62,22 +74,21 @@ func mapPgError(err error) error {
 	}
 }
 
-// CreateUser inserts a new user into users.users.
-func (s *PostgresStore) CreateUser(ctx context.Context, username, displayName string) (User, error) {
-	var u User
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO users.users (username, display_name) VALUES ($1, $2)
-		 RETURNING id::text, username, display_name, created_at`,
-		username, displayName,
-	).Scan(&u.ID, &u.Username, &u.DisplayName, &u.CreatedAt)
-	if err != nil {
+// EnsureUser creates the profile for id unless it already exists, then returns the stored one.
+// ON CONFLICT (id) makes concurrent first calls for the same user safe; a username held by a
+// different id fails the UNIQUE constraint and returns ErrUsernameTaken.
+func (s *PostgresStore) EnsureUser(ctx context.Context, id, username, displayName string) (User, error) {
+	if _, err := s.pool.Exec(ctx,
+		`INSERT INTO users.users (id, username, display_name) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING`,
+		id, username, displayName,
+	); err != nil {
 		mapped := mapPgError(err)
-		if errors.Is(mapped, ErrUsernameTaken) {
-			return User{}, ErrUsernameTaken
+		if errors.Is(mapped, ErrUsernameTaken) || errors.Is(mapped, ErrInvalidID) {
+			return User{}, mapped
 		}
 		return User{}, fmt.Errorf("insert user: %w", mapped)
 	}
-	return u, nil
+	return s.GetUser(ctx, id)
 }
 
 // GetUser fetches a single user by UUID.
