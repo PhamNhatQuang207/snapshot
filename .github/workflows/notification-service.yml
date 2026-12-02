@@ -6,10 +6,10 @@ name: notification-service
 
 on:
   pull_request:
-    paths: ["services/notification-service/**", "gen/go/**", "events/user-followed.json", "events/post-created.json", ".github/workflows/notification-service.yml"]
+    paths: ["services/notification-service/**", "gen/go/**", "pkg/auth/**", "events/user-followed.json", "events/post-created.json", ".github/workflows/notification-service.yml"]
   push:
     branches: [main]
-    paths: ["services/notification-service/**", "gen/go/**", "events/user-followed.json", "events/post-created.json", ".github/workflows/notification-service.yml"]
+    paths: ["services/notification-service/**", "gen/go/**", "pkg/auth/**", "events/user-followed.json", "events/post-created.json", ".github/workflows/notification-service.yml"]
 
 permissions:
   contents: read

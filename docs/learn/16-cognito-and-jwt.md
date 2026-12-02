@@ -20,12 +20,25 @@
 - `local/mock-oauth2/config.json` makes its tokens look like Cognito access tokens: `token_use: "access"`, `client_id: "snapshot-local"`, a `username` claim, and a fixed UUID `sub` per demo user (`alice` → `1111…`, `bob` → `2222…`, `carol` → `3333…`). Cognito's `sub` is always a UUID, so ours must be too.
 - Scripts (the seed) can't click a login page, so they use the **password grant**: they post a username and password straight to the token endpoint. Our config matches on that username too. Real Cognito does the same thing for us with `admin-initiate-auth`.
 - `local/auth-check.sh` proves all of this: discovery, an interactive login with PKCE for alice and bob, and a script login for bob. Rerun it whenever the image is upgraded.
+- **`pkg/auth`** is one small Go module that all four services import (like `gen/go`, through a `replace` line in each `go.mod`). `Verifier.Require` wraps a route: no valid `Authorization: Bearer <token>` → `401 {"error":"unauthorized"}` with `WWW-Authenticate: Bearer`. Otherwise the handler gets `auth.FromContext(ctx)` → `{Subject, Username}`.
+- What it checks, and why each one matters:
+  - **signature** against the issuer's JWKS: only the real login server can mint tokens;
+  - **`iss`**: a token from some other Cognito pool (or anyone's OIDC server) is useless here;
+  - **`exp`**, with 60 s of slack for clock drift: stolen tokens stop working;
+  - **`token_use == "access"`**: Cognito also issues *ID tokens*, meant for the app to read your name, not to call APIs. Accepting them is a known Cognito mistake;
+  - **`client_id`**: Cognito access tokens have no `aud`; `client_id` says which app the token was for;
+  - **`sub` is a UUID**: it becomes the user's ID in our database.
+- Keys are fetched **lazily** and refetched when a token names an unknown key (key rotation). If the login server is down when a pod starts, the pod still starts and is ready; logged-in requests get `401` until the keys load, then recover by themselves. Readiness never depends on the login server.
+- The services refuse to start without `AUTH_ISSUER` and `AUTH_CLIENT_ID`, so there is no "auth accidentally off" state.
+- `pkg/auth/authtest` is a fake login server for Go tests: an RSA key, a JWKS `httptest` server, and `Token(t, sub, username, edits…)`. CI runs the module's own tests in the user-service workflow.
 - **Free plan check (2026-12-02):** creating and then deleting an empty `ESSENTIALS` user pool in `ap-southeast-1` worked. Cognito is allowed on this account's Free plan.
 
 ## Interview talking points
 
 - "Our services don't know Cognito exists; they know an issuer URL and a client ID. Locally that URL points at a fake OIDC server, so the exact same token-checking code runs on my laptop and in EKS."
 - "We never added a 'skip auth in dev' switch. That switch is a classic way for production to end up with no auth."
+- Why check `token_use`: with Cognito, an ID token is signed by the same key and has the same `iss`. A service that only checks the signature would accept it, so a token meant for the browser could be used against the API.
+- Why each service checks instead of the ALB: if a request reaches a pod some other way (another pod, a misconfigured ingress, port-forward), the pod still refuses it.
 - PKCE exists because a browser app can't keep a client secret: anyone can read its JavaScript.
 
 ## How to tear down

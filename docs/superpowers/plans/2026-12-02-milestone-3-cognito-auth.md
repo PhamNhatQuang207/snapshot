@@ -130,7 +130,7 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
     - `func (i *Issuer) Token(t testing.TB, sub, username string, edit ...func(claims map[string]any)) string`: a valid access token unless `edit` changes the claims;
     - `func (i *Issuer) SetDown(down bool)`: makes the JWKS endpoint answer 503.
 
-- [ ] **Step 1: Write the failing tests** in `auth_test.go`, table-driven. Each request goes through `Require` to a handler that echoes the Identity:
+- [x] **Step 1: Write the failing tests** in `auth_test.go`, table-driven. Each request goes through `Require` to a handler that echoes the Identity:
   - `TestRequire_ValidToken`: 200, with the body showing the sub and username.
   - `TestRequire_Rejects` returns `401`, the `WWW-Authenticate: Bearer` header and body `{"error":"unauthorized"}` for each of these cases:
     - no header
@@ -149,10 +149,10 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - `TestRequire_ClockSkew`: `exp` = now − 30 s is accepted.
   - `TestVerifier_KeysUnavailableThenRecover`: with `SetDown(true)` the request gets 401. After `SetDown(false)`, the same token gets 200 from the same Verifier.
   - `TestConfigFromEnv`: it errors without the issuer and errors without the client ID, and the JWKS URL defaults to `<issuer>/.well-known/jwks.json`.
-- [ ] **Step 2:** `go test -C pkg/auth ./...`. Expected: FAIL (it doesn't compile).
-- [ ] **Step 3:** Implement `auth.go` and `authtest.go` to the interfaces above, then `go mod tidy`.
-- [ ] **Step 4:** `go vet -C pkg/auth ./... && go test -C pkg/auth -race ./...`. Expected: PASS.
-- [ ] **Step 5:** Add the CI path filters and the `pkg/auth` test run. Note 16: why each service checks tokens itself, and what `token_use` and `client_id` guard against. Commit: `feat(auth): shared JWT verifier module`.
+- [x] **Step 2:** `go test -C pkg/auth ./...`. Expected: FAIL (it doesn't compile).
+- [x] **Step 3:** Implement `auth.go` and `authtest.go` to the interfaces above, then `go mod tidy`.
+- [x] **Step 4:** `go vet -C pkg/auth ./... && go test -C pkg/auth -race ./...`. Expected: PASS.
+- [x] **Step 5:** Add the CI path filters and the `pkg/auth` test run. Note 16: why each service checks tokens itself, and what `token_use` and `client_id` guard against. Commit: `feat(auth): shared JWT verifier module`.
 
 ### Task 3: user-service: `/api/me`, profiles from tokens, follows by token
 

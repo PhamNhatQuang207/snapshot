@@ -6,10 +6,10 @@ name: user-service
 
 on:
   pull_request:
-    paths: ["services/user-service/**", "gen/go/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
+    paths: ["services/user-service/**", "gen/go/**", "pkg/auth/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
   push:
     branches: [main]
-    paths: ["services/user-service/**", "gen/go/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
+    paths: ["services/user-service/**", "gen/go/**", "pkg/auth/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
 
 permissions:
   contents: read
@@ -36,6 +36,10 @@ jobs:
           cache-dependency-path: services/user-service/go.sum
       - run: go vet ./...
       - run: go test ./...
+      # The shared token checker (pkg/auth) is tested here, once, rather than in all four workflows.
+      - name: Test shared auth module
+        working-directory: pkg/auth
+        run: go vet ./... && go test -race ./...
       - id: meta
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - name: Build image
