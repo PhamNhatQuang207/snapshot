@@ -334,7 +334,7 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
 - [x] **Step 5: Update the scripts.**
   - `up.sh` step 4: expect `401` from `/api/feed` and `/api/notifications` without a token. Add a line saying how to read the demo password.
   - `deploy-frontend.sh`: read the three SSM parameters and export them as the `VITE_AUTH_*` build variables. If they're missing, stop.
-- [ ] **Step 6:** In `infra/env`, run `terraform fmt -check && terraform validate && tflint`, then `terraform plan -out=$SCRATCH/m3.tfplan`, with the plan file kept outside the repo. Expected: only additions, which are the Cognito resources and the new parameters, plus updates to the listener rule and the Argo CD apps. Show the summary to the owner. Note 16: the AWS wiring and the teardown checks. Commit: `feat(infra): Cognito user pool, login domain and demo users`.
+- [x] **Step 6:** In `infra/env`, run `terraform fmt -check && terraform validate && tflint`, then `terraform plan -out=$SCRATCH/m3.tfplan`, with the plan file kept outside the repo. Expected: only additions, which are the Cognito resources and the new parameters, plus updates to the listener rule and the Argo CD apps. Show the summary to the owner. Note 16: the AWS wiring and the teardown checks. Commit: `feat(infra): Cognito user pool, login domain and demo users`.
 
 ### Task 9: Reviews, push, and the AWS session
 
