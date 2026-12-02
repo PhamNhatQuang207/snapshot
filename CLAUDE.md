@@ -9,7 +9,7 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 - Design spec (binding): `docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md`
 - Milestone 2B design (binding): `docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md`
 - Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications)
-- Remaining milestones (Milestone 1 roadmap): Cognito authentication (before photos), photo uploads + thumbnail Lambda, HPA, observability, Ansible. Agree on order before starting the next milestone.
+- Remaining milestones, in the order the owner agreed (2026-12-02): 1. Cognito authentication, 2. photo uploads + thumbnail Lambda, 3. observability, 4. HPA + resilience demos, 5. Ansible.
 - Latest plan: `docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md` (its checkboxes track progress)
 
 ## How to work with the owner

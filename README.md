@@ -12,7 +12,7 @@ The app is deliberately small. The interesting part is everything around it: how
 | **Milestone 2A** | `user-service`, `feed-service`, internal gRPC (`proto/` + `buf`), headless Kubernetes Services, ElastiCache Redis | ✅ Complete |
 | **Milestone 2B** | Event-driven fan-out & notifications: transactional outbox, SNS (`snapshot-events`), SQS + DLQs + `snapshot-audit`, EKS Pod Identity, DynamoDB (`snapshot-notifications`), `notification-service`, Moto local stack | ✅ Complete |
 
-Remaining milestones on the roadmap: Cognito authentication (before photos), photo uploads to S3 + thumbnail Lambda, Horizontal Pod Autoscaler (HPA), observability (Prometheus, Grafana, Loki, Tempo/OTel), and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
+Remaining milestones, in order: Cognito authentication, photo uploads to S3 + thumbnail Lambda, observability (Prometheus, Grafana, Loki, Tempo/OTel), Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
 
 ## How it runs on AWS
 

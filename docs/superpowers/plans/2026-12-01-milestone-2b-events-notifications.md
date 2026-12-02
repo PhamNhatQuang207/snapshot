@@ -790,4 +790,4 @@ Expected: one line, `user.followed <event_id>`. SQS may not return every message
 - [x] **Step 4:** Check each §2 goal and each row of the §9 proof table against saved results. Report anything that was not proven. Do not tick it.
 - [x] **Final review:** Have a fresh reviewer check the whole branch, from its starting commit to `HEAD`. Follow the Execution section. If a fix changes anything already proven on AWS, tell the owner what needs testing again and **ASK** before starting another AWS session.
 - [x] **Step 5:** Commit: `docs: complete Milestone 2B`. Show the commits that have not been pushed, then **ASK** before pushing. The environment is down, so this push must not run `make up`.
-- [ ] **Step 6:** Ask the owner to choose the order of the remaining milestones, using the Milestone 1 roadmap (Cognito before photos, plus HPA). Do not start the next milestone.
+- [x] **Step 6:** Ask the owner to choose the order of the remaining milestones, using the Milestone 1 roadmap (Cognito before photos, plus HPA). Do not start the next milestone. *(Owner chose 2026-12-02: Cognito → photos + thumbnail Lambda → observability → HPA + resilience demos → Ansible.)*
