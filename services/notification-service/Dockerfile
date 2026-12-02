@@ -1,15 +1,17 @@
 # Stage 1: compile a static binary with the full Go toolchain.
 # Build context must be the repo root (`docker build -f services/notification-service/Dockerfile .`)
-# so the shared gen/go module is available alongside services/notification-service.
+# so the shared gen/go and pkg/auth modules are available alongside services/notification-service.
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETARCH
 WORKDIR /src
 COPY gen/go/go.mod gen/go/go.sum ./gen/go/
+COPY pkg/auth/go.mod pkg/auth/go.sum ./pkg/auth/
 COPY services/notification-service/go.mod services/notification-service/go.sum ./services/notification-service/
 WORKDIR /src/services/notification-service
 RUN go mod download
 WORKDIR /src
 COPY gen/go ./gen/go
+COPY pkg/auth ./pkg/auth
 COPY services/notification-service ./services/notification-service
 WORKDIR /src/services/notification-service
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/notification-service ./cmd/server

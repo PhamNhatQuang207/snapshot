@@ -12,6 +12,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth/authtest"
 )
 
 type fakeStore struct {
@@ -43,9 +46,30 @@ func (f *fakeStore) List(ctx context.Context, recipientID string, limit int) ([]
 	return f.list, nil
 }
 
+const (
+	aliceID = "11111111-1111-4111-8111-111111111111"
+	bobID   = "22222222-2222-4222-8222-222222222222"
+)
+
+// newTestHandler wires the handler to a fresh fake login server and returns a token for alice.
+func newTestHandler(t *testing.T, store Store, logger *slog.Logger) (http.Handler, string) {
+	t.Helper()
+	iss := authtest.NewIssuer(t)
+	return NewHandler(store, auth.NewVerifier(iss.Config()), logger), iss.Token(t, aliceID, "alice")
+}
+
 func doReq(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	t.Helper()
+	return doAs(t, h, path, "")
+}
+
+// doAs sends a GET with `Authorization: Bearer <token>` when token is not empty.
+func doAs(t *testing.T, h http.Handler, path, token string) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
@@ -53,7 +77,7 @@ func doReq(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder
 
 func TestHealthAndReadiness_DoNotCallStore(t *testing.T) {
 	fs := &fakeStore{err: errors.New("dynamo down")}
-	h := NewHandler(fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h, _ := newTestHandler(t, fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	rec := doReq(t, h, "/healthz")
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"status":"ok"}` {
@@ -70,22 +94,28 @@ func TestHealthAndReadiness_DoNotCallStore(t *testing.T) {
 	}
 }
 
-func TestListNotifications_RequiresUserID(t *testing.T) {
+func TestListNotifications_NoToken(t *testing.T) {
 	fs := &fakeStore{}
-	h := NewHandler(fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h, _ := newTestHandler(t, fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	for _, path := range []string{"/api/notifications", "/api/notifications?user_id=%20%20"} {
-		rec := doReq(t, h, path)
-		if rec.Code != http.StatusBadRequest {
-			t.Fatalf("%s status = %d, want 400", path, rec.Code)
-		}
-		var body map[string]string
-		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["error"] != "user_id is required" {
-			t.Fatalf("%s body = %q, want {\"error\":\"user_id is required\"}", path, rec.Body.String())
+	for _, path := range []string{"/api/notifications", "/api/notifications?user_id=" + aliceID} {
+		if rec := doReq(t, h, path); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s status = %d, want 401", path, rec.Code)
 		}
 	}
 	if fs.listCalls != 0 {
 		t.Fatalf("store called %d times, want 0", fs.listCalls)
+	}
+}
+
+func TestListNotifications_UsesTokenSubject(t *testing.T) {
+	fs := &fakeStore{}
+	h, aliceTok := newTestHandler(t, fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	// Asking for bob's inbox with alice's token reads alice's inbox.
+	rec := doAs(t, h, "/api/notifications?user_id="+bobID, aliceTok)
+	if rec.Code != http.StatusOK || fs.lastUser != aliceID {
+		t.Fatalf("status = %d, store user = %q, want 200 and %q", rec.Code, fs.lastUser, aliceID)
 	}
 }
 
@@ -98,14 +128,14 @@ func TestListNotifications_NormalList(t *testing.T) {
 			{ID: "e1", Type: "user.followed", ActorID: "chi", CreatedAt: t2},
 		},
 	}
-	h := NewHandler(fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h, tok := newTestHandler(t, fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	rec := doReq(t, h, "/api/notifications?user_id=alice")
+	rec := doAs(t, h, "/api/notifications", tok)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
-	if fs.lastUser != "alice" || fs.lastLimit != 50 {
-		t.Errorf("store args = (%q, %d), want (\"alice\", 50)", fs.lastUser, fs.lastLimit)
+	if fs.lastUser != aliceID || fs.lastLimit != 50 {
+		t.Errorf("store args = (%q, %d), want (%q, 50)", fs.lastUser, fs.lastLimit, aliceID)
 	}
 	if !fs.hasDL || time.Until(fs.deadline) > 3*time.Second || time.Until(fs.deadline) <= 0 {
 		t.Errorf("store deadline = (%v, %v), want within (0, 3s]", time.Until(fs.deadline), fs.hasDL)
@@ -128,8 +158,8 @@ func TestListNotifications_NormalList(t *testing.T) {
 func TestListNotifications_EmptyAndNilSliceReturnEmptyArray(t *testing.T) {
 	for _, list := range [][]Notification{nil, {}} {
 		fs := &fakeStore{list: list}
-		h := NewHandler(fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
-		rec := doReq(t, h, "/api/notifications?user_id=alice")
+		h, tok := newTestHandler(t, fs, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		rec := doAs(t, h, "/api/notifications", tok)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
 		}
@@ -142,9 +172,9 @@ func TestListNotifications_EmptyAndNilSliceReturnEmptyArray(t *testing.T) {
 func TestListNotifications_StoreErrorReturns503AndHidesDetails(t *testing.T) {
 	fs := &fakeStore{err: errors.New("secret dynamo error")}
 	var logs bytes.Buffer
-	h := NewHandler(fs, slog.New(slog.NewJSONHandler(&logs, nil)))
+	h, tok := newTestHandler(t, fs, slog.New(slog.NewJSONHandler(&logs, nil)))
 
-	rec := doReq(t, h, "/api/notifications?user_id=alice")
+	rec := doAs(t, h, "/api/notifications", tok)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503", rec.Code)
 	}

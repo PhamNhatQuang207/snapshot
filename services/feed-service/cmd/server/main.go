@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/consumer"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/feed"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/httpserver"
@@ -48,6 +49,11 @@ func run(logger *slog.Logger) error {
 	if os.Getenv("AWS_REGION") == "" {
 		return errors.New("AWS_REGION is required")
 	}
+	// Login tokens are checked here; without an issuer and client ID the service refuses to start.
+	authCfg, err := auth.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -83,7 +89,7 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           feed.NewHandler(store, posts, logger),
+		Handler:           feed.NewHandler(store, posts, auth.NewVerifier(authCfg), logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, feed.NewEventHandler(store, followers), logger)

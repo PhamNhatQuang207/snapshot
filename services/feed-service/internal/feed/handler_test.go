@@ -14,6 +14,9 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth/authtest"
 )
 
 // feedAdd records one AddToFeeds call.
@@ -91,14 +94,31 @@ func (f *fakePosts) GetPosts(ctx context.Context, postIDs []string) ([]Post, err
 	return out, nil
 }
 
-func newTestHandler(store Store, posts PostHydrator) http.Handler {
-	return NewHandler(store, posts, slog.New(slog.NewTextHandler(io.Discard, nil)))
+const (
+	aliceID = "11111111-1111-4111-8111-111111111111"
+	bobID   = "22222222-2222-4222-8222-222222222222"
+)
+
+// newTestHandler wires the handler to a fresh fake login server.
+func newTestHandler(t *testing.T, store Store, posts PostHydrator) (http.Handler, *authtest.Issuer) {
+	t.Helper()
+	iss := authtest.NewIssuer(t)
+	return NewHandler(store, posts, auth.NewVerifier(iss.Config()), slog.New(slog.NewTextHandler(io.Discard, nil))), iss
 }
 
 func doReq(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
+	return doAs(t, h, method, path, body, "")
+}
+
+// doAs sends the request with `Authorization: Bearer <token>` when token is not empty.
+func doAs(t *testing.T, h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
@@ -123,7 +143,7 @@ func assertStatus(t *testing.T, rec *httptest.ResponseRecorder, want int) {
 func TestHealthzAndReadyz(t *testing.T) {
 	fs := newFakeStore()
 	fs.pingErr = errors.New("redis down")
-	h := newTestHandler(fs, &fakePosts{})
+	h, _ := newTestHandler(t, fs, &fakePosts{})
 
 	rec := doReq(t, h, http.MethodGet, "/healthz", "")
 	assertStatus(t, rec, http.StatusOK)
@@ -136,13 +156,23 @@ func TestHealthzAndReadyz(t *testing.T) {
 	assertStatus(t, rec, http.StatusOK)
 }
 
-func TestGetFeed_ValidationAndEmptyFeedSkipsHydration(t *testing.T) {
+func TestGetFeed_NoToken(t *testing.T) {
+	fs := newFakeStore()
+	fs.feeds[bobID] = []string{"p1"}
 	posts := &fakePosts{}
-	h := newTestHandler(newFakeStore(), posts)
+	h, _ := newTestHandler(t, fs, posts)
 
-	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed", ""), http.StatusBadRequest)
+	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed?user_id="+bobID, ""), http.StatusUnauthorized)
+	if posts.called {
+		t.Fatal("hydrated posts without a token")
+	}
+}
 
-	rec := doReq(t, h, http.MethodGet, "/api/feed?user_id=user-1", "")
+func TestGetFeed_EmptyFeedSkipsHydration(t *testing.T) {
+	posts := &fakePosts{}
+	h, iss := newTestHandler(t, newFakeStore(), posts)
+
+	rec := doAs(t, h, http.MethodGet, "/api/feed", "", iss.Token(t, bobID, "bob"))
 	assertStatus(t, rec, http.StatusOK)
 	if posts.called {
 		t.Fatal("expected PostHydrator not to be called for empty feed")
@@ -152,19 +182,41 @@ func TestGetFeed_ValidationAndEmptyFeedSkipsHydration(t *testing.T) {
 	}
 }
 
+func TestGetFeed_UsesTokenSubject(t *testing.T) {
+	now := time.Now().UTC()
+	fs := newFakeStore()
+	fs.feeds[bobID] = []string{"p1"}
+	fs.feeds[aliceID] = []string{"p2"}
+	posts := &fakePosts{byID: map[string]Post{
+		"p1": {ID: "p1", Caption: "bob's", CreatedAt: now},
+		"p2": {ID: "p2", Caption: "alice's", CreatedAt: now},
+	}}
+	h, iss := newTestHandler(t, fs, posts)
+
+	// Asking for alice's feed with bob's token returns bob's feed.
+	rec := doAs(t, h, http.MethodGet, "/api/feed?user_id="+aliceID, "", iss.Token(t, bobID, "bob"))
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[struct {
+		Posts []Post `json:"posts"`
+	}](t, rec).Posts
+	if len(got) != 1 || got[0].ID != "p1" {
+		t.Fatalf("got posts = %+v, want only bob's p1", got)
+	}
+}
+
 func TestGetFeed_HydratesInOrderAndOmitsMissing(t *testing.T) {
 	now := time.Now().UTC()
 	fs := newFakeStore()
 	// Newest-first in Redis: p2, deleted-id, p1, duplicate p2
-	fs.feeds["bob"] = []string{"p2", "deleted-id", "p1", "p2"}
+	fs.feeds[bobID] = []string{"p2", "deleted-id", "p1", "p2"}
 
 	posts := &fakePosts{byID: map[string]Post{
-		"p1": {ID: "p1", AuthorID: "alice", Caption: "first", CreatedAt: now.Add(-time.Minute)},
-		"p2": {ID: "p2", AuthorID: "alice", Caption: "second", CreatedAt: now},
+		"p1": {ID: "p1", AuthorID: aliceID, Caption: "first", CreatedAt: now.Add(-time.Minute)},
+		"p2": {ID: "p2", AuthorID: aliceID, Caption: "second", CreatedAt: now},
 	}}
-	h := newTestHandler(fs, posts)
+	h, iss := newTestHandler(t, fs, posts)
 
-	rec := doReq(t, h, http.MethodGet, "/api/feed?user_id=bob", "")
+	rec := doAs(t, h, http.MethodGet, "/api/feed", "", iss.Token(t, bobID, "bob"))
 	assertStatus(t, rec, http.StatusOK)
 	got := decodeJSON[struct {
 		Posts []Post `json:"posts"`
@@ -176,18 +228,19 @@ func TestGetFeed_HydratesInOrderAndOmitsMissing(t *testing.T) {
 
 func TestGetFeed_UpstreamErrors(t *testing.T) {
 	fs := newFakeStore()
-	fs.feeds["bob"] = []string{"p1"}
+	fs.feeds[bobID] = []string{"p1"}
 
 	posts := &fakePosts{err: status.Error(codes.DeadlineExceeded, "timeout")}
-	h := newTestHandler(fs, posts)
-	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed?user_id=bob", ""), http.StatusGatewayTimeout)
+	h, iss := newTestHandler(t, fs, posts)
+	tok := iss.Token(t, bobID, "bob")
+	assertStatus(t, doAs(t, h, http.MethodGet, "/api/feed", "", tok), http.StatusGatewayTimeout)
 
 	posts.err = status.Error(codes.Unavailable, "down")
-	assertStatus(t, doReq(t, h, http.MethodGet, "/api/feed?user_id=bob", ""), http.StatusBadGateway)
+	assertStatus(t, doAs(t, h, http.MethodGet, "/api/feed", "", tok), http.StatusBadGateway)
 }
 
 // The browser used to call this public endpoint. Feeds are now updated only by events.
 func TestFanout_IsRemoved(t *testing.T) {
-	h := newTestHandler(newFakeStore(), &fakePosts{})
+	h, _ := newTestHandler(t, newFakeStore(), &fakePosts{})
 	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`), http.StatusNotFound)
 }

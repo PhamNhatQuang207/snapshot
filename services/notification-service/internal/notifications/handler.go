@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
+
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 )
 
 const listTimeout = 3 * time.Second
@@ -17,12 +18,13 @@ type handler struct {
 }
 
 // NewHandler returns the notification-service HTTP API, including health endpoints.
-func NewHandler(store Store, logger *slog.Logger) http.Handler {
+// The inbox route needs a valid login token and always returns the caller's own inbox.
+func NewHandler(store Store, verifier *auth.Verifier, logger *slog.Logger) http.Handler {
 	h := &handler{store: store, logger: logger}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
-	mux.HandleFunc("GET /api/notifications", h.listNotifications)
+	mux.Handle("GET /api/notifications", verifier.Require(http.HandlerFunc(h.listNotifications)))
 	return mux
 }
 
@@ -36,11 +38,9 @@ func (h *handler) readyz(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (h *handler) listNotifications(w http.ResponseWriter, r *http.Request) {
-	userID := strings.TrimSpace(r.URL.Query().Get("user_id"))
-	if userID == "" {
-		writeError(w, http.StatusBadRequest, "user_id is required")
-		return
-	}
+	// Always the caller's own inbox; a user_id in the query is ignored.
+	caller, _ := auth.FromContext(r.Context())
+	userID := caller.Subject
 
 	ctx, cancel := context.WithTimeout(r.Context(), listTimeout)
 	defer cancel()

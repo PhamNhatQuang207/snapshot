@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/consumer"
 	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/httpserver"
 	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/notifications"
@@ -45,6 +46,11 @@ func run(logger *slog.Logger) error {
 	if os.Getenv("AWS_REGION") == "" {
 		return errors.New("AWS_REGION is required")
 	}
+	// Login tokens are checked here; without an issuer and client ID the service refuses to start.
+	authCfg, err := auth.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -70,7 +76,7 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           notifications.NewHandler(store, logger),
+		Handler:           notifications.NewHandler(store, auth.NewVerifier(authCfg), logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, notifications.NewEventHandler(store, followers), logger)

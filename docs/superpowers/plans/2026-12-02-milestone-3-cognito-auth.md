@@ -231,14 +231,14 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
 - Consumes: Task 2's API.
 - Produces: each `NewHandler(…)` gains a `verifier *auth.Verifier` parameter, just before `logger`.
 
-- [ ] **Step 1: Write the failing tests** for each service:
+- [x] **Step 1: Write the failing tests** for each service:
   - `TestGetFeed_UsesTokenSubject`: `?user_id=other` is ignored, and the store is asked for the token sub.
   - `TestGetFeed_NoToken`: 401.
   - `TestListNotifications_UsesTokenSubject` and `TestListNotifications_NoToken`, the same way.
   - `/healthz` and `/readyz` still answer without a token.
-- [ ] **Step 2:** Run them. Expected: FAIL.
-- [ ] **Step 3:** Put `Require` on `GET /api/feed` and `GET /api/notifications`, read `auth.FromContext`, remove the `user_id` parsing, and wire both `main.go` files.
-- [ ] **Step 4:** Run the four-service unit test loop from `CLAUDE.md` and both `docker build`s. Expected: PASS. Note 16: closing the "public inbox" gap. Commit: `feat(feed,notification): read your own feed and inbox from the token`.
+- [x] **Step 2:** Run them. Expected: FAIL.
+- [x] **Step 3:** Put `Require` on `GET /api/feed` and `GET /api/notifications`, read `auth.FromContext`, remove the `user_id` parsing, and wire both `main.go` files.
+- [x] **Step 4:** Run the four-service unit test loop from `CLAUDE.md` and both `docker build`s. Expected: PASS. Note 16: closing the "public inbox" gap. Commit: `feat(feed,notification): read your own feed and inbox from the token`.
 
 ### Task 6: Frontend: log in, log out, tokens on API calls
 

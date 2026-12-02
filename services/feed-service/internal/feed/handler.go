@@ -6,8 +6,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"strings"
 
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -19,7 +19,8 @@ type handler struct {
 }
 
 // NewHandler returns the feed-service HTTP API, including health endpoints.
-func NewHandler(store Store, posts PostHydrator, logger *slog.Logger) http.Handler {
+// The feed route needs a valid login token and always returns the caller's own feed.
+func NewHandler(store Store, posts PostHydrator, verifier *auth.Verifier, logger *slog.Logger) http.Handler {
 	h := &handler{
 		store:  store,
 		posts:  posts,
@@ -28,7 +29,7 @@ func NewHandler(store Store, posts PostHydrator, logger *slog.Logger) http.Handl
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
-	mux.HandleFunc("GET /api/feed", h.getFeed)
+	mux.Handle("GET /api/feed", verifier.Require(http.HandlerFunc(h.getFeed)))
 	return mux
 }
 
@@ -46,11 +47,9 @@ func (h *handler) readyz(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) getFeed(w http.ResponseWriter, r *http.Request) {
-	userID := strings.TrimSpace(r.URL.Query().Get("user_id"))
-	if userID == "" {
-		writeError(w, http.StatusBadRequest, "user_id is required")
-		return
-	}
+	// Always the caller's own feed; a user_id in the query is ignored.
+	caller, _ := auth.FromContext(r.Context())
+	userID := caller.Subject
 
 	ids, err := h.store.ListPostIDs(r.Context(), userID, DefaultFeedLimit)
 	if err != nil {
