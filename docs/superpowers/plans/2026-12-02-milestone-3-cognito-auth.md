@@ -73,7 +73,7 @@
 
 ## Execution
 
-*(The owner chooses this at the handoff. Record the choice here.)*
+Native (owner, 2026-12-02): I implement every task in this session; one fresh whole-branch review (Task 9 Step 1) before any push. ASK before every push, apply, `make up`/`make down` and AWS change.
 
 ---
 
@@ -86,28 +86,28 @@
 **Interfaces:**
 - Produces: a running `mock-oauth2` service that issues the Fixed-values tokens, and `local/auth-check.sh` (exits 0 when they're right). Also records which non-interactive way to get a token works (password grant with a `requestParam: "username"` mapping, or a scripted code flow). Task 7's seed uses that way.
 
-- [ ] **Step 1:** `git switch -c milestone-3`.
-- [ ] **Step 2: Write the failing check.** `local/auth-check.sh` (bash, curl, jq; needs `openssl` only for PKCE). It must:
+- [x] **Step 1:** `git switch -c milestone-3`.
+- [x] **Step 2: Write the failing check.** `local/auth-check.sh` (bash, curl, jq; needs `openssl` only for PKCE). It must:
   - fetch `http://localhost:8090/default/.well-known/openid-configuration` and check `issuer == "http://localhost:8090/default"`;
   - log in interactively as `alice` (GET authorize with PKCE, POST the login form `username=alice`, take `code` from the `302`, exchange it at the token endpoint);
   - decode the access token's payload and assert `sub == "11111111-1111-4111-8111-111111111111"`, `username == "alice"`, `token_use == "access"`, `client_id == "snapshot-local"`, `iss == "http://localhost:8090/default"`;
   - do the same for `bob`;
   - get a token for `bob` **non-interactively** and assert the same claims.
-- [ ] **Step 3:** Run it before the service exists. Expected: FAIL (connection refused).
-- [ ] **Step 4:** Add `mock-oauth2` to Compose:
+- [x] **Step 3:** Run it before the service exists. Expected: FAIL (connection refused).
+- [x] **Step 4:** Add `mock-oauth2` to Compose:
   - image pinned as in the table, port `8090:8080`;
   - `JSON_CONFIG_PATH` pointing at the mounted read-only `config.json`, with `interactiveLogin: true`;
   - mappings with `requestParam: "subject"` (interactive login) for `alice`/`bob`/`carol` that set `sub`, `username`, `token_use`, `client_id`;
   - the same claims for the non-interactive path;
   - a healthcheck.
-- [ ] **Step 5:** Run `local/auth-check.sh`. Expected: `ok` lines and exit 0. If a claim can't be set (for example `sub` can't be overridden), stop and tell the owner. Don't work around it in service code.
-- [ ] **Step 6: ASK the owner, then run the $0 probe.** It must pass before any `make up`. In `ap-southeast-1`:
+- [x] **Step 5:** Run `local/auth-check.sh`. Expected: `ok` lines and exit 0. If a claim can't be set (for example `sub` can't be overridden), stop and tell the owner. Don't work around it in service code.
+- [x] **Step 6: ASK the owner, then run the $0 probe.** It must pass before any `make up`. In `ap-southeast-1`:
   - `aws cognito-idp create-user-pool --pool-name snapshot-probe --user-pool-tier ESSENTIALS --deletion-protection INACTIVE`
   - then `delete-user-pool` with the returned ID
   - then `list-user-pools --max-results 10` shows no `snapshot-probe`.
 
   If creation is refused, stop and report it to the owner.
-- [ ] **Step 7:** Start note 16: what OIDC, JWT, JWKS and PKCE are, and why there's a fake server locally. Commit: `chore(local): fake OIDC server with Cognito-shaped tokens`.
+- [x] **Step 7:** Start note 16: what OIDC, JWT, JWKS and PKCE are, and why there's a fake server locally. Commit: `chore(local): fake OIDC server with Cognito-shaped tokens`.
 
 ### Task 2: `pkg/auth` shared module
 

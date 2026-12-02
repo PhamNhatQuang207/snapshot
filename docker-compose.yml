@@ -36,6 +36,22 @@ services:
       timeout: 3s
       retries: 15
 
+  # Local stand-in for Cognito: a standard OpenID Connect login server. config.json makes its
+  # tokens look like Cognito's (fixed UUID subjects for alice, bob and carol). See local/auth-check.sh.
+  mock-oauth2:
+    image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+    environment:
+      JSON_CONFIG_PATH: /config.json
+    volumes:
+      - ./local/mock-oauth2/config.json:/config.json:ro
+    ports:
+      - "8090:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/default/.well-known/openid-configuration"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # Creates the topic, queues and subscriptions in Moto, then exits. Services that publish events
   # wait for it: an event published before its queue is subscribed is lost.
   # After a Moto restart: stop the publishers, run `docker compose run --rm aws-setup`, then start them.
