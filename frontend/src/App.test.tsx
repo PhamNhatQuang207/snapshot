@@ -1,7 +1,25 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { getAccessToken, login, logout } from './auth'
+
+// The login library is replaced by a stub: each test says whether someone is logged in.
+const authState = vi.hoisted(() => ({ token: null as string | null }))
+vi.mock('./auth', () => ({
+  login: vi.fn(async () => {}),
+  logout: vi.fn(async () => {}),
+  completeLoginIfCallback: vi.fn(async () => {}),
+  getAccessToken: vi.fn(async () => authState.token),
+  onSessionExpired: vi.fn(() => () => {}),
+}))
+
+beforeEach(() => {
+  authState.token = null
+  vi.mocked(login).mockClear()
+  vi.mocked(logout).mockClear()
+  vi.mocked(getAccessToken).mockClear()
+})
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -10,21 +28,40 @@ function jsonResponse(status: number, body: unknown): Response {
   })
 }
 
+function authHeader(init?: RequestInit): string | null {
+  return new Headers(init?.headers).get('Authorization')
+}
+
 const now = new Date().toISOString()
+const alice = { id: 'u-alice', username: 'alice', display_name: 'alice', created_at: now }
+const bob = { id: 'u-bob', username: 'bob', display_name: 'bob', created_at: now }
+
+type Route = (url: string, init?: RequestInit) => Response | undefined
+
+// mockApi answers the public reads and /api/me, then asks `extra` for everything else.
+function mockApi(opts: { me?: typeof alice; users?: (typeof alice)[]; posts?: unknown[]; extra?: Route } = {}) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const hit = opts.extra?.(url, init)
+    if (hit) return hit
+    if (url === '/api/me') {
+      return opts.me && authHeader(init) ? jsonResponse(200, opts.me) : jsonResponse(401, { error: 'unauthorized' })
+    }
+    if (url === '/api/users' && !init?.method) return jsonResponse(200, { users: opts.users ?? [] })
+    if (url === '/api/posts' && !init?.method) return jsonResponse(200, { posts: opts.posts ?? [] })
+    if (url.endsWith('/followers')) return jsonResponse(200, { follower_ids: [] })
+    return jsonResponse(404, { error: 'not found' })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
 
 test('renders posts returned by the API, newest first', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) => {
-      if (url === '/api/users') return jsonResponse(200, { users: [] })
-      return jsonResponse(200, {
-        posts: [
-          { id: '2', caption: 'newer', created_at: now },
-          { id: '1', caption: 'older', created_at: now },
-        ],
-      })
-    }),
-  )
+  mockApi({
+    posts: [
+      { id: '2', caption: 'newer', created_at: now },
+      { id: '1', caption: 'older', created_at: now },
+    ],
+  })
   render(<App />)
 
   const items = await screen.findAllByRole('listitem')
@@ -32,17 +69,67 @@ test('renders posts returned by the API, newest first', async () => {
   expect(items[0]).toHaveTextContent('01 / 02')
 })
 
-test('shows the API error message when creating a post fails', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === '/api/users') return jsonResponse(200, { users: [] })
-      return init?.method === 'POST'
-        ? jsonResponse(400, { error: 'caption is required' })
-        : jsonResponse(200, { posts: [] })
-    }),
-  )
+test('logged out: browse posts and profiles, log in to do anything else', async () => {
+  const fetchMock = mockApi({ users: [alice], posts: [{ id: 'p-1', caption: 'public post', created_at: now }] })
   render(<App />)
+
+  await screen.findByText('public post')
+  expect(screen.queryByLabelText('Acting as')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Username')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Create profile' })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/me')).toBe(false)
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Home Feed' }))
+  const loginButtons = await screen.findAllByRole('button', { name: 'Log in' })
+  await userEvent.click(loginButtons[0])
+  expect(login).toHaveBeenCalledTimes(1)
+})
+
+test('logged in: loads the profile once with the token and shows who you are', async () => {
+  authState.token = 'tok-alice'
+  const fetchMock = mockApi({ me: alice, users: [] })
+  render(<App />)
+
+  expect(await screen.findByText('Signed in as @alice')).toBeInTheDocument()
+  const meCalls = fetchMock.mock.calls.filter(([url]) => url === '/api/me')
+  expect(meCalls).toHaveLength(1)
+  expect(authHeader(meCalls[0][1])).toBe('Bearer tok-alice')
+})
+
+test('posting sends the token and no author_id', async () => {
+  authState.token = 'tok-alice'
+  const fetchMock = mockApi({
+    me: alice,
+    posts: [{ id: '1', caption: 'existing', created_at: now }],
+    extra: (url, init) =>
+      url === '/api/posts' && init?.method === 'POST'
+        ? jsonResponse(201, { id: '3', author_id: 'u-alice', caption: 'brand new', created_at: now })
+        : undefined,
+  })
+  render(<App />)
+  await screen.findByText('Posting as @alice')
+
+  await userEvent.type(screen.getByLabelText('Caption'), 'brand new')
+  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+  await screen.findByText('brand new')
+  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('brand new')
+  expect(screen.getByLabelText('Caption')).toHaveValue('')
+  const post = fetchMock.mock.calls.find(([url, init]) => url === '/api/posts' && init?.method === 'POST')!
+  expect(authHeader(post[1])).toBe('Bearer tok-alice')
+  expect(JSON.parse(String(post[1]!.body))).toEqual({ caption: 'brand new' })
+  expect(fetchMock.mock.calls.filter(([url]) => url.includes('/fanout'))).toEqual([])
+})
+
+test('shows the API error message when creating a post fails', async () => {
+  authState.token = 'tok-alice'
+  mockApi({
+    me: alice,
+    extra: (url, init) =>
+      url === '/api/posts' && init?.method === 'POST' ? jsonResponse(400, { error: 'caption is required' }) : undefined,
+  })
+  render(<App />)
+  await screen.findByText('Posting as @alice')
 
   await userEvent.type(screen.getByLabelText('Caption'), 'x')
   await userEvent.click(screen.getByRole('button', { name: 'Post' }))
@@ -50,170 +137,113 @@ test('shows the API error message when creating a post fails', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('caption is required')
 })
 
-test('prepends the created post after a successful submit', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === '/api/users') return jsonResponse(200, { users: [] })
-      return init?.method === 'POST'
-        ? jsonResponse(201, { id: '3', caption: 'brand new', created_at: now })
-        : jsonResponse(200, { posts: [{ id: '1', caption: 'existing', created_at: now }] })
-    }),
-  )
+test('logged out: Post asks you to log in instead of posting', async () => {
+  const fetchMock = mockApi()
   render(<App />)
-  await screen.findByText('existing')
 
-  await userEvent.type(screen.getByLabelText('Caption'), 'brand new')
-  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
-
-  await screen.findByText('brand new')
-  const items = screen.getAllByRole('listitem')
-  expect(items[0]).toHaveTextContent('brand new')
-  expect(screen.getByLabelText('Caption')).toHaveValue('')
+  await userEvent.type(screen.getByLabelText('Caption'), 'hello')
+  await userEvent.click(screen.getByRole('button', { name: 'Log in to post' }))
+  expect(login).toHaveBeenCalledTimes(1)
+  expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/posts' && init?.method === 'POST')).toBe(false)
 })
 
-test('creates profile, follows another person, and loads Home Feed', async () => {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/posts' && !init?.method) {
-      return jsonResponse(200, { posts: [] })
-    }
-    if (url === '/api/users' && !init?.method) {
-      return jsonResponse(200, {
-        users: [{ id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now }],
-      })
-    }
-    if (url === '/api/users' && init?.method === 'POST') {
-      return jsonResponse(201, { id: 'u-bob', username: 'bob', display_name: 'Bob', created_at: now })
-    }
-    if (url.endsWith('/followers')) {
-      return jsonResponse(200, { follower_ids: [] })
-    }
-    if (url === '/api/users/u-alice/follow' && init?.method === 'POST') {
-      return new Response(null, { status: 204 })
-    }
-    if (url === '/api/feed?user_id=u-bob') {
-      return jsonResponse(200, {
-        posts: [{ id: 'p-1', author_id: 'u-alice', caption: 'from alice', created_at: now }],
-      })
-    }
-    return jsonResponse(404, { error: 'not found' })
+test('follows another person with the token, then loads Home Feed', async () => {
+  authState.token = 'tok-bob'
+  const fetchMock = mockApi({
+    me: bob,
+    users: [alice, bob],
+    extra: (url, init) => {
+      if (url === '/api/users/u-alice/follow' && init?.method === 'POST') return new Response(null, { status: 204 })
+      if (url === '/api/feed' && authHeader(init) === 'Bearer tok-bob') {
+        return jsonResponse(200, {
+          posts: [{ id: 'p-1', author_id: 'u-alice', caption: 'from alice', created_at: now }],
+        })
+      }
+      return undefined
+    },
   })
-  vi.stubGlobal('fetch', fetchMock)
-
   render(<App />)
-
-  await userEvent.type(screen.getByLabelText('Username'), 'bob')
-  await userEvent.click(screen.getByRole('button', { name: 'Create profile' }))
 
   const followBtn = await screen.findByRole('button', { name: 'Follow' })
   await userEvent.click(followBtn)
   await screen.findByRole('button', { name: 'Unfollow' })
+  const follow = fetchMock.mock.calls.find(([url]) => url === '/api/users/u-alice/follow')!
+  expect(authHeader(follow[1])).toBe('Bearer tok-bob')
+  expect(follow[1]?.body ?? null).toBeNull()
 
   await userEvent.click(screen.getByRole('tab', { name: 'Home Feed' }))
   await screen.findByText('from alice')
   expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('@alice')
   expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Following')
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('user_id'))).toBe(false)
 })
 
-test('allows quick-following a post author directly from the vertical action rail', async () => {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/posts' && !init?.method) {
-      return jsonResponse(200, {
-        posts: [{ id: 'p-1', author_id: 'u-alice', caption: 'sunset walk', created_at: now }],
-      })
-    }
-    if (url === '/api/users' && !init?.method) {
-      return jsonResponse(200, {
-        users: [
-          { id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now },
-          { id: 'u-bob', username: 'bob', display_name: 'Bob', created_at: now },
-        ],
-      })
-    }
-    if (url.endsWith('/followers')) {
-      return jsonResponse(200, { follower_ids: [] })
-    }
-    if (url === '/api/users/u-alice/follow' && init?.method === 'POST') {
-      return new Response(null, { status: 204 })
-    }
-    return jsonResponse(404, { error: 'not found' })
+test('allows quick-following a post author from the action rail', async () => {
+  authState.token = 'tok-bob'
+  mockApi({
+    me: bob,
+    users: [alice, bob],
+    posts: [{ id: 'p-1', author_id: 'u-alice', caption: 'sunset walk', created_at: now }],
+    extra: (url, init) =>
+      url === '/api/users/u-alice/follow' && init?.method === 'POST' ? new Response(null, { status: 204 }) : undefined,
   })
-  vi.stubGlobal('fetch', fetchMock)
-
   render(<App />)
-  await screen.findByText('sunset walk')
+  await screen.findByText('Signed in as @bob')
 
-  await userEvent.selectOptions(screen.getByLabelText('Acting as'), 'u-bob')
-
-  const railFollowBtn = await screen.findByRole('button', { name: 'Follow @alice' })
-  await userEvent.click(railFollowBtn)
-
+  await userEvent.click(await screen.findByRole('button', { name: 'Follow @alice' }))
   expect(await screen.findByRole('button', { name: 'Unfollow @alice' })).toBeInTheDocument()
 })
 
-test('publishes as a profile without calling fan-out', async () => {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/posts' && init?.method === 'POST') {
-      return jsonResponse(201, { id: 'p-1', author_id: 'u-alice', caption: 'hello', created_at: now })
-    }
-    if (url === '/api/posts') return jsonResponse(200, { posts: [] })
-    if (url === '/api/users' && init?.method === 'POST') {
-      return jsonResponse(201, { id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now })
-    }
-    if (url === '/api/users') return jsonResponse(200, { users: [] })
-    if (url.endsWith('/followers')) return jsonResponse(200, { follower_ids: [] })
-    return jsonResponse(404, { error: 'not found' })
+test('a 401 from the API says the session expired', async () => {
+  authState.token = 'tok-alice'
+  mockApi({
+    me: alice,
+    extra: (url, init) =>
+      url === '/api/posts' && init?.method === 'POST' ? jsonResponse(401, { error: 'unauthorized' }) : undefined,
   })
-  vi.stubGlobal('fetch', fetchMock)
   render(<App />)
-
-  await userEvent.type(screen.getByLabelText('Username'), 'alice')
-  await userEvent.click(screen.getByRole('button', { name: 'Create profile' }))
   await screen.findByText('Posting as @alice')
-  await userEvent.type(screen.getByLabelText('Caption'), 'hello')
+
+  await userEvent.type(screen.getByLabelText('Caption'), 'late')
   await userEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-  expect((await screen.findByRole('status')).textContent).toBe('Published')
-  expect(fetchMock.mock.calls.filter(([url]) => url.includes('/fanout'))).toEqual([])
+  expect(await screen.findByText('Session expired, log in again')).toBeInTheDocument()
 })
 
-test('opens the Notifications tab', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) => {
-      if (url === '/api/posts') {
-        return jsonResponse(200, { posts: [{ id: 'p-1', caption: 'visible on all posts', created_at: now }] })
-      }
-      if (url === '/api/users') {
-        return jsonResponse(200, {
-          users: [
-            { id: 'u-alice', username: 'alice', display_name: 'Alice', created_at: now },
-            { id: 'u-bob', username: 'bob', display_name: 'Bob', created_at: now },
-          ],
-        })
-      }
-      if (url.endsWith('/followers')) {
-        return jsonResponse(200, { follower_ids: [] })
-      }
-      if (url === '/api/notifications?user_id=u-alice') {
-        return jsonResponse(200, {
-          notifications: [{ id: 'n-1', type: 'user.followed', actor_id: 'u-bob', created_at: now }],
-        })
-      }
-      return jsonResponse(404, { error: 'not found' })
-    }),
-  )
+test('Log out calls logout()', async () => {
+  authState.token = 'tok-alice'
+  mockApi({ me: alice })
+  render(<App />)
+  await screen.findByText('Signed in as @alice')
 
+  await userEvent.click(screen.getByRole('button', { name: 'Log out' }))
+  await waitFor(() => expect(logout).toHaveBeenCalledTimes(1))
+})
+
+test('opens the Notifications tab with your own inbox', async () => {
+  authState.token = 'tok-alice'
+  const fetchMock = mockApi({
+    me: alice,
+    users: [alice, bob],
+    posts: [{ id: 'p-1', caption: 'visible on all posts', created_at: now }],
+    extra: (url, init) =>
+      url === '/api/notifications' && authHeader(init) === 'Bearer tok-alice'
+        ? jsonResponse(200, {
+            notifications: [{ id: 'n-1', type: 'user.followed', actor_id: 'u-bob', created_at: now }],
+          })
+        : undefined,
+  })
   render(<App />)
   await screen.findByText('visible on all posts')
-  await userEvent.selectOptions(screen.getByLabelText('Acting as'), 'u-alice')
+  await screen.findByText('Signed in as @alice')
 
   const notifTab = screen.getByRole('tab', { name: 'Notifications' })
   await userEvent.click(notifTab)
 
   expect(notifTab).toHaveAttribute('aria-selected', 'true')
-  expect(await screen.findByText('Bob followed you')).toBeInTheDocument()
+  expect(await screen.findByText('bob followed you')).toBeInTheDocument()
   expect(screen.queryByText('visible on all posts')).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('user_id'))).toBe(false)
 
   await userEvent.click(screen.getByRole('tab', { name: /All Posts/ }))
   expect(await screen.findByText('visible on all posts')).toBeInTheDocument()

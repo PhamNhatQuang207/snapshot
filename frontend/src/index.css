@@ -684,20 +684,17 @@ select:focus {
   font-size: 0.8rem;
 }
 
-.field {
-  display: grid;
-  gap: 6px;
+/* Profile panel: who is signed in (with Log out), or a Log in prompt for guests. */
+.signed-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.field label {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.profile-form {
+.signed-out {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .btn-primary,
@@ -764,6 +761,14 @@ select:focus {
 .banner-error {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+/* A banner that also offers a fix, e.g. "Session expired" + Log in. */
+.banner-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .banner-ok {

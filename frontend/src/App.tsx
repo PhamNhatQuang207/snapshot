@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react'
 import {
   createPost,
-  createUser,
   followUser,
   getFeed,
+  getMe,
   listFollowers,
   listPosts,
   listUsers,
   unfollowUser,
+  UnauthorizedError,
   type Post,
   type User,
 } from './api'
+import { completeLoginIfCallback, getAccessToken, login, logout, onSessionExpired } from './auth'
 import { getAvatarStyle, getInitials, getStageBackdrop } from './avatar'
 import Notifications from './Notifications'
 import { timeAgo } from './time'
@@ -148,11 +150,12 @@ function Avatar({ seed, label, size = 'md' }: { seed: string; label: string; siz
 
 export default function App() {
   const [users, setUsers] = useState<User[]>([])
-  const [currentUserId, setCurrentUserId] = useState('')
+  // Who is logged in, from GET /api/me; null for a guest. There is no way to switch users here:
+  // to be someone else, log in as them (e.g. in another window).
+  const [me, setMe] = useState<User | null>(null)
+  const [sessionExpired, setSessionExpired] = useState(false)
+  const currentUserId = me?.id ?? ''
   const [following, setFollowing] = useState<Record<string, boolean>>({})
-  const [username, setUsername] = useState('')
-  const [displayName, setDisplayName] = useState('')
-  const [creatingUser, setCreatingUser] = useState(false)
 
   const [posts, setPosts] = useState<Post[]>([])
   const [homePosts, setHomePosts] = useState<Post[]>([])
@@ -168,15 +171,54 @@ export default function App() {
   const streamRef = useRef<HTMLUListElement | null>(null)
   const slideRefs = useRef<(HTMLLIElement | null)[]>([])
   const captionInputRef = useRef<HTMLTextAreaElement | null>(null)
-  const actingAsRef = useRef<HTMLSelectElement | null>(null)
+  const loginButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const usersById = useMemo(() => {
     const map: Record<string, User> = {}
     for (const u of users) {
       map[u.id] = u
     }
+    if (me) map[me.id] = me
     return map
-  }, [users])
+  }, [users, me])
+
+  // After the login redirect: finish logging in, then load (or create) your profile.
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        await completeLoginIfCallback()
+        const token = await getAccessToken()
+        if (!token || cancelled) return
+        const profile = await getMe(token)
+        if (!cancelled) setMe(profile)
+      } catch (err) {
+        if (cancelled) return
+        if (err instanceof UnauthorizedError) setSessionExpired(true)
+        else setProfileError((err as Error).message)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => onSessionExpired(() => setSessionExpired(true)), [])
+
+  // Runs fn with a fresh access token. A missing or rejected token marks the session as expired.
+  const withToken = useCallback(async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
+    const token = await getAccessToken()
+    if (!token) {
+      setSessionExpired(true)
+      throw new UnauthorizedError()
+    }
+    try {
+      return await fn(token)
+    } catch (err) {
+      if (err instanceof UnauthorizedError) setSessionExpired(true)
+      throw err
+    }
+  }, [])
 
   useEffect(() => {
     listPosts()
@@ -221,23 +263,23 @@ export default function App() {
     }
     try {
       setComposerError(null)
-      const list = await getFeed(userId)
+      const list = await withToken(getFeed)
       setHomePosts(list)
       setActiveSlide(0)
       if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
         streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
       }
     } catch (err) {
-      setComposerError((err as Error).message)
+      if (!(err instanceof UnauthorizedError)) setComposerError((err as Error).message)
     }
-  }, [])
+  }, [withToken])
 
   useEffect(() => {
     if (tab !== 'home' || !currentUserId) {
       return
     }
     let cancelled = false
-    getFeed(currentUserId)
+    withToken(getFeed)
       .then((list) => {
         if (!cancelled) {
           setHomePosts(list)
@@ -248,14 +290,14 @@ export default function App() {
         }
       })
       .catch((e: Error) => {
-        if (!cancelled) setComposerError(e.message)
+        if (!cancelled && !(e instanceof UnauthorizedError)) setComposerError(e.message)
       })
     return () => {
       cancelled = true
     }
-  }, [tab, currentUserId])
+  }, [tab, currentUserId, withToken])
 
-  const activeUser = currentUserId ? usersById[currentUserId] : undefined
+  const activeUser = me ?? undefined
   const displayedPosts = tab === 'all' ? posts : tab === 'home' ? (currentUserId ? homePosts : []) : []
   const clampedSlide = displayedPosts.length === 0 ? 0 : Math.min(activeSlide, displayedPosts.length - 1)
   const otherUsers = users.filter((u) => u.id !== currentUserId)
@@ -300,60 +342,53 @@ export default function App() {
     }
   }
 
-  function openProfilePicker(promptMessage?: string) {
+  // Opens the profile panel with a message and puts focus on its Log in button.
+  function promptLogin(promptMessage?: string) {
     if (promptMessage) {
       setProfileError(promptMessage)
     }
     setDrawerOpen(true)
     window.setTimeout(() => {
-      actingAsRef.current?.focus()
+      loginButtonRef.current?.focus()
     }, 60)
   }
 
-  async function onCreateUser(e: FormEvent) {
-    e.preventDefault()
-    setCreatingUser(true)
-    setProfileError(null)
-    try {
-      const user = await createUser(username, displayName)
-      setUsers((prev) => [user, ...prev])
-      setCurrentUserId(user.id)
-      setFollowing({})
-      setUsername('')
-      setDisplayName('')
-    } catch (err) {
-      setProfileError((err as Error).message)
-    } finally {
-      setCreatingUser(false)
-    }
+  function startLogin() {
+    login().catch((err: Error) => setProfileError(err.message))
+  }
+
+  function onLogout() {
+    logout().catch((err: Error) => setProfileError(err.message))
   }
 
   async function onToggleFollow(targetId: string) {
     if (!currentUserId) {
-      openProfilePicker('Select or create a profile to follow people.')
+      promptLogin('Log in to follow people.')
       return
     }
     setProfileError(null)
     const currentlyFollowing = Boolean(following[targetId])
     try {
-      if (currentlyFollowing) {
-        await unfollowUser(targetId, currentUserId)
-      } else {
-        await followUser(targetId, currentUserId)
-      }
+      await withToken((token) =>
+        currentlyFollowing ? unfollowUser(targetId, token) : followUser(targetId, token),
+      )
       setFollowing((prev) => ({ ...prev, [targetId]: !currentlyFollowing }))
     } catch (err) {
-      setProfileError((err as Error).message)
+      if (!(err instanceof UnauthorizedError)) setProfileError((err as Error).message)
     }
   }
 
   async function onSubmitPost(e: FormEvent) {
     e.preventDefault()
+    if (!currentUserId) {
+      startLogin()
+      return
+    }
     setSubmitting(true)
     setComposerError(null)
     setPublishedNote(null)
     try {
-      const post = await createPost(caption, currentUserId || undefined)
+      const post = await withToken((token) => createPost(caption, token))
       setPosts((prev) => [post, ...prev])
       setActiveSlide(0)
       if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
@@ -365,7 +400,7 @@ export default function App() {
         await loadHomeFeed(currentUserId)
       }
     } catch (err) {
-      setComposerError((err as Error).message)
+      if (!(err instanceof UnauthorizedError)) setComposerError((err as Error).message)
     } finally {
       setSubmitting(false)
     }
@@ -486,7 +521,8 @@ export default function App() {
             key={currentUserId}
             userId={currentUserId}
             users={users}
-            onChooseProfile={() => openProfilePicker()}
+            getToken={getAccessToken}
+            onLogin={startLogin}
           />
         ) : tab === 'home' && !currentUserId ? (
           <div className="stage-empty-wrap">
@@ -496,11 +532,11 @@ export default function App() {
               </span>
               <h2>Your personal Home Feed</h2>
               <p className="muted">
-                Choose or create a profile to follow people and see their moments here.
+                Log in to follow people and see their moments here.
               </p>
               <div className="empty-actions">
-                <button type="button" className="btn-primary" onClick={() => openProfilePicker()}>
-                  Choose profile
+                <button type="button" className="btn-primary" onClick={startLogin}>
+                  Log in
                 </button>
                 <button type="button" className="btn-secondary" onClick={() => setTab('all')}>
                   Browse All Posts
@@ -635,7 +671,7 @@ export default function App() {
                               ? isFollowingAuthor
                                 ? `Unfollow ${authorHandle}`
                                 : `Follow ${authorHandle}`
-                              : `Choose a profile to follow ${authorHandle}`
+                              : `Log in to follow ${authorHandle}`
                           }
                           onClick={() => void onToggleFollow(post.author_id!)}
                         >
@@ -710,19 +746,27 @@ export default function App() {
             placeholder={
               activeUser
                 ? `Share as @${activeUser.username}...`
-                : 'Share a moment as Guest...'
+                : 'Log in to share a moment...'
             }
           />
           <div className="composer-bar">
             <span className="muted small-label">
-              {activeUser ? `Posting as @${activeUser.username}` : 'Posting as Guest'}
+              {activeUser ? `Posting as @${activeUser.username}` : 'Browsing as Guest'}
             </span>
             <button type="submit" className="btn-primary composer-submit" disabled={submitting}>
-              {submitting ? 'Posting...' : 'Post'}
+              {!activeUser ? 'Log in to post' : submitting ? 'Posting...' : 'Post'}
             </button>
           </div>
         </div>
 
+        {sessionExpired && (
+          <div className="banner banner-error banner-action" role="alert">
+            <span>Session expired, log in again</span>
+            <button type="button" className="btn-secondary btn-sm" onClick={startLogin}>
+              Log in
+            </button>
+          </div>
+        )}
         {composerError && (
           <div className="banner banner-error" role="alert">
             {composerError}
@@ -762,47 +806,30 @@ export default function App() {
             <span className="mono muted">{users.length}</span>
           </div>
 
-          <div className="field">
-            <label htmlFor="acting-as">Acting as</label>
-            <select
-              ref={actingAsRef}
-              id="acting-as"
-              value={currentUserId}
-              onChange={(e) => {
-                const next = e.target.value
-                setCurrentUserId(next)
-                setFollowing({})
-                setProfileError(null)
-              }}
-            >
-              <option value="">Guest (browse only)</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  @{u.username} ({u.display_name})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <form className="profile-form" onSubmit={onCreateUser}>
-            <input
-              aria-label="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username (e.g. alice)"
-              maxLength={32}
-            />
-            <input
-              aria-label="Display name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Display name (optional)"
-              maxLength={64}
-            />
-            <button type="submit" className="btn-secondary btn-full" disabled={creatingUser}>
-              {creatingUser ? 'Creating...' : 'Create profile'}
-            </button>
-          </form>
+          {activeUser ? (
+            <div className="signed-in">
+              <div className="person-info">
+                <Avatar seed={activeUser.id} label={activeUser.display_name || activeUser.username} size="sm" />
+                <div className="person-names">
+                  <span className="person-display">{activeUser.display_name}</span>
+                  <span className="mono person-handle">Signed in as @{activeUser.username}</span>
+                </div>
+              </div>
+              <button type="button" className="btn-secondary btn-sm" onClick={onLogout}>
+                Log out
+              </button>
+            </div>
+          ) : (
+            <div className="signed-out">
+              <p className="muted small-note">
+                Log in to post, follow people and see your Home Feed. New here? You can sign up on the
+                login page.
+              </p>
+              <button ref={loginButtonRef} type="button" className="btn-primary btn-full" onClick={startLogin}>
+                Log in
+              </button>
+            </div>
+          )}
 
           {profileError && (
             <div className="banner banner-error" role="status">
@@ -820,11 +847,11 @@ export default function App() {
 
           {!currentUserId ? (
             <p className="muted small-note">
-              Select or create a profile above to follow people.
+              Log in to follow people.
             </p>
           ) : otherUsers.length === 0 ? (
             <p className="muted small-note">
-              Create a second profile to start following someone.
+              Nobody else has joined yet.
             </p>
           ) : (
             <div className="people-list">

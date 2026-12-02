@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { listNotifications, type Notification, type User } from './api'
+import { listNotifications, UnauthorizedError, type Notification, type User } from './api'
 import { getAvatarStyle, getInitials } from './avatar'
 import { timeAgo } from './time'
 
@@ -27,11 +27,15 @@ function BellEmptyIcon() {
 export default function Notifications({
   userId,
   users,
-  onChooseProfile,
+  getToken,
+  onLogin,
 }: {
+  /** Who is logged in ('' if nobody): the inbox shown always belongs to this user. */
   userId: string
   users: User[]
-  onChooseProfile: () => void
+  /** The caller's current access token, or null if the session is over. */
+  getToken: () => Promise<string | null>
+  onLogin: () => void
 }) {
   const [inbox, setInbox] = useState<InboxState>({
     forUserId: userId,
@@ -41,6 +45,11 @@ export default function Notifications({
   })
   const requestIdRef = useRef(0)
   const mountedRef = useRef(true)
+  // The latest getToken, without making loadInbox (and the load effect) change on every render.
+  const getTokenRef = useRef(getToken)
+  useEffect(() => {
+    getTokenRef.current = getToken
+  }, [getToken])
 
   useEffect(() => {
     mountedRef.current = true
@@ -71,7 +80,11 @@ export default function Notifications({
       loading: true,
       error: null,
     }))
-    listNotifications(targetUserId)
+    getTokenRef.current()
+      .then((token) => {
+        if (!token) throw new UnauthorizedError()
+        return listNotifications(token)
+      })
       .then((list) => {
         if (!mountedRef.current || reqId !== requestIdRef.current) return
         setInbox({ forUserId: targetUserId, items: list, loading: false, error: null })
@@ -94,10 +107,10 @@ export default function Notifications({
             <BellEmptyIcon />
           </span>
           <h2>Your Notifications</h2>
-          <p className="muted">Choose or create a profile to see who followed you.</p>
+          <p className="muted">Log in to see who followed you.</p>
           <div className="empty-actions">
-            <button type="button" className="btn-primary" onClick={onChooseProfile}>
-              Choose profile
+            <button type="button" className="btn-primary" onClick={onLogin}>
+              Log in
             </button>
           </div>
         </div>

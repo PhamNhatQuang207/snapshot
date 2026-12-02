@@ -20,9 +20,23 @@ export type Notification = {
   created_at: string
 }
 
+/** The API said 401: the login is missing or no longer valid. */
+export class UnauthorizedError extends Error {
+  constructor() {
+    super('Session expired, log in again')
+    this.name = 'UnauthorizedError'
+  }
+}
+
 // Relative paths: same origin locally (Vite proxy) and in AWS (CloudFront routes /api/*).
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init)
+// With a token, the request carries `Authorization: Bearer <token>`.
+async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(path, { ...init, headers })
+  if (res.status === 401) {
+    throw new UnauthorizedError()
+  }
   if (res.status === 204) {
     return undefined as T
   }
@@ -38,12 +52,9 @@ export async function listUsers(): Promise<User[]> {
   return users ?? []
 }
 
-export async function createUser(username: string, displayName?: string): Promise<User> {
-  return request<User>('/api/users', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, display_name: displayName ?? '' }),
-  })
+/** Your own profile; the first call after signing up creates it. */
+export async function getMe(token: string): Promise<User> {
+  return request<User>('/api/me', {}, token)
 }
 
 export async function listFollowers(userId: string): Promise<string[]> {
@@ -53,19 +64,12 @@ export async function listFollowers(userId: string): Promise<string[]> {
   return follower_ids ?? []
 }
 
-export async function followUser(followeeId: string, followerId: string): Promise<void> {
-  await request<void>(`/api/users/${encodeURIComponent(followeeId)}/follow`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ follower_id: followerId }),
-  })
+export async function followUser(followeeId: string, token: string): Promise<void> {
+  await request<void>(`/api/users/${encodeURIComponent(followeeId)}/follow`, { method: 'POST' }, token)
 }
 
-export async function unfollowUser(followeeId: string, followerId: string): Promise<void> {
-  await request<void>(
-    `/api/users/${encodeURIComponent(followeeId)}/follow?follower_id=${encodeURIComponent(followerId)}`,
-    { method: 'DELETE' },
-  )
+export async function unfollowUser(followeeId: string, token: string): Promise<void> {
+  await request<void>(`/api/users/${encodeURIComponent(followeeId)}/follow`, { method: 'DELETE' }, token)
 }
 
 export async function listPosts(): Promise<Post[]> {
@@ -73,24 +77,26 @@ export async function listPosts(): Promise<Post[]> {
   return posts ?? []
 }
 
-export async function createPost(caption: string, authorId?: string): Promise<Post> {
-  return request<Post>('/api/posts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(authorId ? { caption, author_id: authorId } : { caption }),
-  })
+export async function createPost(caption: string, token: string): Promise<Post> {
+  return request<Post>(
+    '/api/posts',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ caption }),
+    },
+    token,
+  )
 }
 
-export async function getFeed(userId: string): Promise<Post[]> {
-  const { posts } = await request<{ posts: Post[] }>(
-    `/api/feed?user_id=${encodeURIComponent(userId)}`,
-  )
+/** Your own Home Feed. */
+export async function getFeed(token: string): Promise<Post[]> {
+  const { posts } = await request<{ posts: Post[] }>('/api/feed', {}, token)
   return posts ?? []
 }
 
-export async function listNotifications(userId: string): Promise<Notification[]> {
-  const { notifications } = await request<{ notifications: Notification[] }>(
-    `/api/notifications?user_id=${encodeURIComponent(userId)}`,
-  )
+/** Your own inbox. */
+export async function listNotifications(token: string): Promise<Notification[]> {
+  const { notifications } = await request<{ notifications: Notification[] }>('/api/notifications', {}, token)
   return notifications ?? []
 }

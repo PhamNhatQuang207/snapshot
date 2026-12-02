@@ -257,7 +257,7 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
   - `api.ts`: `getMe(token)`, `followUser(followeeId, token)`, `unfollowUser(followeeId, token)`, `createPost(caption, token)`, `getFeed(token)`, `listNotifications(token)`. A `401` throws an `UnauthorizedError`. `createUser` is removed.
   - The `UserManager` uses `sessionStorage`, `redirect_uri = window.location.origin + "/"` and `scope = "openid profile"`.
 
-- [ ] **Step 1: Write the failing tests.** Mock `auth.ts`; `fetch` is already faked.
+- [x] **Step 1: Write the failing tests.** Mock `auth.ts`; `fetch` is already faked.
   - `App.test.tsx`:
     - Logged out, all posts and profiles show, plus a "Log in" button; Home Feed and Notifications prompt for login; there's no user switcher and no create-user form.
     - Logged in, `/api/me` is called once, with the bearer token, and the pill shows "@alice".
@@ -267,11 +267,11 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
     - "Log out" calls `logout()`.
   - `Notifications.test.tsx`: the inbox request carries the token and no `user_id`.
   - `auth.test.ts`: `completeLoginIfCallback` cleans the URL after a callback and does nothing without one.
-- [ ] **Step 2:** `npm test -- --run`. Expected: FAIL.
-- [ ] **Step 3:** `npm install --save-exact oidc-client-ts@3.5.0`. Implement `auth.ts`, `api.ts` and the `App` changes in the existing visual language (`DESIGN.md`).
+- [x] **Step 2:** `npm test -- --run`. Expected: FAIL.
+- [x] **Step 3:** `npm install --save-exact oidc-client-ts@3.5.0`. Implement `auth.ts`, `api.ts` and the `App` changes in the existing visual language (`DESIGN.md`).
   - Add the Vite proxy entry `'/api/me': 'http://localhost:8081'`.
   - `.env.development` sets `VITE_AUTH_AUTHORITY=http://localhost:8090/default` and `VITE_AUTH_CLIENT_ID=snapshot-local`.
-- [ ] **Step 4:** `npm test -- --run && npm run build && npm run lint`. Expected: PASS. Note 16: PKCE, why tokens live in `sessionStorage` (one login per tab, which is what makes the two-window demo work), and the XSS trade-off. Commit: `feat(frontend): log in with OIDC and send bearer tokens`.
+- [x] **Step 4:** `npm test -- --run && npm run build && npm run lint`. Expected: PASS. Note 16: PKCE, why tokens live in `sessionStorage` (one login per tab, which is what makes the two-window demo work), and the XSS trade-off. Commit: `feat(frontend): log in with OIDC and send bearer tokens`.
 
 ### Task 7: Local wiring, the seed, and the local proof
 

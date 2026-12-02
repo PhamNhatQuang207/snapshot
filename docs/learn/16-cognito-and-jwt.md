@@ -37,6 +37,10 @@
 - **post-service** takes the author from the token; an `author_id` in the body is ignored. It does **not** ask user-service whether the author has a profile yet: that would add a gRPC call and couple the two services. The author is always a real logged-in user now, and if their profile doesn't exist yet, `GetFollowers` simply returns nobody, so the post reaches no feeds until they follow/are followed. Accepted gap, on purpose.
 - **feed-service and notification-service** return only *your* feed and inbox: the user comes from the token, and a `?user_id=` in the URL is ignored. This closes the gap noted in Milestone 2B, where anyone could read anyone's notifications by changing the URL.
 - **Migration lock (2B leftover fixed):** two pods starting on an empty database both ran `CREATE SCHEMA IF NOT EXISTS`, and one crashed with a duplicate-key error (reproduced by `TestMigrate_ConcurrentOnFreshSchema`). `Migrate` in both user-service and post-service now runs inside a transaction that takes `pg_advisory_xact_lock`, so pods take turns.
+- **Frontend:** `frontend/src/auth.ts` is the only file that knows about `oidc-client-ts` (authorization code + PKCE). Login settings are fixed at build time: `VITE_AUTH_AUTHORITY` and `VITE_AUTH_CLIENT_ID` (plus `VITE_AUTH_LOGOUT_URL` for Cognito, whose `/logout` isn't in its discovery document). Locally they come from `frontend/.env.development`.
+- Tokens live in **`sessionStorage`**, so each tab or window has its own login. That's what makes the demo work: a normal window logged in as Alice, a private window as Bob.
+- After the login redirect the app swaps the one-time `?code=` for tokens, removes it from the address bar, then calls `GET /api/me`. Every protected call goes through `withToken`, which renews an expired token silently (refresh token) and, if that fails or the API answers `401`, shows **"Session expired, log in again"** with a Log in button instead of an empty feed.
+- The user switcher and "Create profile" form are gone. Guests can still browse all posts and profiles; anything else offers **Log in** (sign-up is on the login page).
 - **Free plan check (2026-12-02):** creating and then deleting an empty `ESSENTIALS` user pool in `ap-southeast-1` worked. Cognito is allowed on this account's Free plan.
 
 ## Interview talking points
@@ -46,6 +50,7 @@
 - Why check `token_use`: with Cognito, an ID token is signed by the same key and has the same `iss`. A service that only checks the signature would accept it, so a token meant for the browser could be used against the API.
 - Why each service checks instead of the ALB: if a request reaches a pod some other way (another pod, a misconfigured ingress, port-forward), the pod still refuses it.
 - Advisory locks: a lock on a number, not a row. Handy for "only one instance runs this at a time" (migrations, cron jobs) without a separate lock service.
+- Where to keep browser tokens: `sessionStorage`/`localStorage` can be read by any script on the page, so an XSS bug could steal them. The stricter pattern is a "backend for frontend" that keeps tokens server-side in an HttpOnly cookie. We accept the trade-off here: React escapes text, there's no third-party script, and tokens expire in an hour.
 - PKCE exists because a browser app can't keep a client secret: anyone can read its JavaScript.
 
 ## How to tear down
