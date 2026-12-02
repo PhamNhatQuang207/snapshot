@@ -1,15 +1,17 @@
 # Stage 1: compile a static binary with the full Go toolchain.
 # Build context must be the repo root (`docker build -f services/post-service/Dockerfile .`)
-# so the shared gen/go module is available alongside services/post-service.
+# so the shared gen/go and pkg/auth modules are available alongside services/post-service.
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETARCH
 WORKDIR /src
 COPY gen/go/go.mod gen/go/go.sum ./gen/go/
+COPY pkg/auth/go.mod pkg/auth/go.sum ./pkg/auth/
 COPY services/post-service/go.mod services/post-service/go.sum ./services/post-service/
 WORKDIR /src/services/post-service
 RUN go mod download
 WORKDIR /src
 COPY gen/go ./gen/go
+COPY pkg/auth ./pkg/auth
 COPY services/post-service ./services/post-service
 WORKDIR /src/services/post-service
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/post-service ./cmd/server

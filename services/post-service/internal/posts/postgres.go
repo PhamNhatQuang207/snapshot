@@ -31,12 +31,24 @@ func NewPostgresStore(ctx context.Context, databaseURL string) (*PostgresStore, 
 
 // Migrate applies the embedded schema. Every statement is idempotent, so running it
 // on each start (and from several pods at once) is safe.
+//
+// Every pod runs it at startup. Two pods starting on a brand-new database would race on
+// CREATE ... IF NOT EXISTS (both see "missing", one fails), so the schema is applied inside a
+// transaction holding a Postgres advisory lock: pods take turns, and the second finds it done.
 func (s *PostgresStore) Migrate(ctx context.Context) error {
-	if _, err := s.pool.Exec(ctx, schemaSQL); err != nil {
-		return fmt.Errorf("migrate: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", migrateLockKey); err != nil {
+			return fmt.Errorf("migrate lock: %w", err)
+		}
+		if _, err := tx.Exec(ctx, schemaSQL); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+		return nil
+	})
 }
+
+// migrateLockKey names post-service's migration lock (any constant unique to this service).
+const migrateLockKey int64 = 7_201_002
 
 func (s *PostgresStore) Close() { s.pool.Close() }
 

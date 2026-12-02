@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 )
 
@@ -66,5 +67,41 @@ func TestPostgresStore_CreateListAndMigrateTwice(t *testing.T) {
 	// Invalid UUID returns ErrInvalidID.
 	if _, err := store.GetByIDs(ctx, []string{"not-a-uuid"}); !errors.Is(err, ErrInvalidID) {
 		t.Fatalf("GetByIDs invalid uuid err = %v, want ErrInvalidID", err)
+	}
+}
+
+// Two pods starting on a brand-new database used to race on CREATE ... IF NOT EXISTS,
+// and the loser crashed once (leftover from the Milestone 2B review).
+func TestMigrate_ConcurrentOnFreshSchema(t *testing.T) {
+	url := os.Getenv("POSTS_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("POSTS_TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	store, err := NewPostgresStore(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	for round := 0; round < 5; round++ {
+		if _, err := store.pool.Exec(ctx, "DROP SCHEMA IF EXISTS posts CASCADE"); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		errs := make(chan error, 4)
+		for i := 0; i < 4; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if err := store.Migrate(ctx); err != nil {
+					errs <- err
+				}
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			t.Fatalf("round %d: concurrent Migrate: %v", round, err)
+		}
 	}
 }

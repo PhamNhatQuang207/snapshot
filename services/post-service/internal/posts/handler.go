@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"strings"
+
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 )
 
 // maxBodyBytes bounds request bodies; a 2200-rune caption is at most ~9 KiB of UTF-8.
@@ -16,13 +17,14 @@ type handler struct {
 }
 
 // NewHandler returns the post-service HTTP API, including health endpoints.
-func NewHandler(store Store, logger *slog.Logger) http.Handler {
+// Reading posts is public; creating one needs a valid login token.
+func NewHandler(store Store, verifier *auth.Verifier, logger *slog.Logger) http.Handler {
 	h := &handler{store: store, logger: logger}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.healthz)
 	mux.HandleFunc("GET /readyz", h.readyz)
 	mux.HandleFunc("GET /api/posts", h.list)
-	mux.HandleFunc("POST /api/posts", h.create)
+	mux.Handle("POST /api/posts", verifier.Require(http.HandlerFunc(h.create)))
 	return mux
 }
 
@@ -56,16 +58,10 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		AuthorID string `json:"author_id"`
-		Caption  string `json:"caption"`
+		Caption string `json:"caption"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
-		return
-	}
-	authorID := strings.TrimSpace(req.AuthorID)
-	if err := ValidateAuthorID(authorID); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	caption := normalizeCaption(req.Caption)
@@ -73,7 +69,9 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	post, err := h.store.Create(r.Context(), authorID, caption)
+	// The author is always the caller; an author_id in the body is ignored.
+	caller, _ := auth.FromContext(r.Context())
+	post, err := h.store.Create(r.Context(), caller.Subject, caption)
 	if err != nil {
 		h.internalError(w, r, err)
 		return

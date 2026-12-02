@@ -1,6 +1,7 @@
 package posts
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,10 +11,29 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth/authtest"
 )
 
-func newTestHandler(store Store) http.Handler {
-	return NewHandler(store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+const aliceID = "11111111-1111-4111-8111-111111111111"
+
+// newTestHandler wires the handler to a fresh fake login server and returns a valid token for alice.
+func newTestHandler(t *testing.T, store Store) (http.Handler, string) {
+	t.Helper()
+	iss := authtest.NewIssuer(t)
+	return NewHandler(store, auth.NewVerifier(iss.Config()), slog.New(slog.NewTextHandler(io.Discard, nil))), iss.Token(t, aliceID, "alice")
+}
+
+// doAs sends the request with `Authorization: Bearer <token>`.
+func doAs(t *testing.T, h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
 }
 
 func do(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -53,7 +73,7 @@ func assertError(t *testing.T, rec *httptest.ResponseRecorder, want string) {
 }
 
 func TestHealthz_Returns200EvenWhenStoreDown(t *testing.T) {
-	h := newTestHandler(&fakeStore{pingErr: errors.New("db down")})
+	h, _ := newTestHandler(t, &fakeStore{pingErr: errors.New("db down")})
 	rec := do(t, h, http.MethodGet, "/healthz", "")
 	assertStatus(t, rec, http.StatusOK)
 	if got := decode[map[string]string](t, rec)["status"]; got != "ok" {
@@ -62,14 +82,14 @@ func TestHealthz_Returns200EvenWhenStoreDown(t *testing.T) {
 }
 
 func TestReadyz_Returns503WhenStoreUnavailable(t *testing.T) {
-	h := newTestHandler(&fakeStore{pingErr: errors.New("db down")})
+	h, _ := newTestHandler(t, &fakeStore{pingErr: errors.New("db down")})
 	rec := do(t, h, http.MethodGet, "/readyz", "")
 	assertStatus(t, rec, http.StatusServiceUnavailable)
 	assertError(t, rec, "database unavailable")
 }
 
 func TestReadyz_Returns200WhenStoreOK(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
+	h, _ := newTestHandler(t, &fakeStore{})
 	rec := do(t, h, http.MethodGet, "/readyz", "")
 	assertStatus(t, rec, http.StatusOK)
 	if got := decode[map[string]string](t, rec)["status"]; got != "ready" {
@@ -78,8 +98,8 @@ func TestReadyz_Returns200WhenStoreOK(t *testing.T) {
 }
 
 func TestCreatePost_Returns201WithPost(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
-	rec := do(t, h, http.MethodPost, "/api/posts", `{"caption":"hello"}`)
+	h, tok := newTestHandler(t, &fakeStore{})
+	rec := doAs(t, h, http.MethodPost, "/api/posts", `{"caption":"hello"}`, tok)
 	assertStatus(t, rec, http.StatusCreated)
 	p := decode[Post](t, rec)
 	if p.Caption != "hello" || p.ID == "" {
@@ -88,45 +108,45 @@ func TestCreatePost_Returns201WithPost(t *testing.T) {
 }
 
 func TestCreatePost_RejectsEmptyCaption(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
-	rec := do(t, h, http.MethodPost, "/api/posts", `{"caption":"   "}`)
+	h, tok := newTestHandler(t, &fakeStore{})
+	rec := doAs(t, h, http.MethodPost, "/api/posts", `{"caption":"   "}`, tok)
 	assertStatus(t, rec, http.StatusBadRequest)
 	assertError(t, rec, "caption is required")
 }
 
 func TestCreatePost_RejectsCaptionOver2200Runes(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
+	h, tok := newTestHandler(t, &fakeStore{})
 	body, _ := json.Marshal(map[string]string{"caption": strings.Repeat("é", 2201)})
-	rec := do(t, h, http.MethodPost, "/api/posts", string(body))
+	rec := doAs(t, h, http.MethodPost, "/api/posts", string(body), tok)
 	assertStatus(t, rec, http.StatusBadRequest)
 	assertError(t, rec, "caption must be at most 2200 characters")
 }
 
 func TestCreatePost_Accepts2200Runes(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
+	h, tok := newTestHandler(t, &fakeStore{})
 	body, _ := json.Marshal(map[string]string{"caption": strings.Repeat("é", 2200)})
-	rec := do(t, h, http.MethodPost, "/api/posts", string(body))
+	rec := doAs(t, h, http.MethodPost, "/api/posts", string(body), tok)
 	assertStatus(t, rec, http.StatusCreated)
 }
 
 func TestCreatePost_RejectsMalformedJSON(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
-	rec := do(t, h, http.MethodPost, "/api/posts", `{`)
+	h, tok := newTestHandler(t, &fakeStore{})
+	rec := doAs(t, h, http.MethodPost, "/api/posts", `{`, tok)
 	assertStatus(t, rec, http.StatusBadRequest)
 	assertError(t, rec, "invalid JSON body")
 }
 
 func TestCreatePost_RejectsOversizedBody(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
+	h, tok := newTestHandler(t, &fakeStore{})
 	body := `{"caption":"` + strings.Repeat("a", 17*1024) + `"}`
-	rec := do(t, h, http.MethodPost, "/api/posts", body)
+	rec := doAs(t, h, http.MethodPost, "/api/posts", body, tok)
 	assertStatus(t, rec, http.StatusBadRequest)
 	assertError(t, rec, "invalid JSON body")
 }
 
 func TestCreatePost_Returns500JSONOnStoreError(t *testing.T) {
-	h := newTestHandler(&fakeStore{createErr: errors.New("insert failed")})
-	rec := do(t, h, http.MethodPost, "/api/posts", `{"caption":"hello"}`)
+	h, tok := newTestHandler(t, &fakeStore{createErr: errors.New("insert failed")})
+	rec := doAs(t, h, http.MethodPost, "/api/posts", `{"caption":"hello"}`, tok)
 	assertStatus(t, rec, http.StatusInternalServerError)
 	assertError(t, rec, "internal error")
 }
@@ -137,7 +157,8 @@ func TestListPosts_NewestFirst(t *testing.T) {
 		{ID: "1", Caption: "older", CreatedAt: now.Add(-time.Minute)},
 		{ID: "2", Caption: "newer", CreatedAt: now},
 	}}
-	rec := do(t, newTestHandler(store), http.MethodGet, "/api/posts", "")
+	h, _ := newTestHandler(t, store)
+	rec := do(t, h, http.MethodGet, "/api/posts", "")
 	assertStatus(t, rec, http.StatusOK)
 	got := decode[struct {
 		Posts []Post `json:"posts"`
@@ -148,7 +169,8 @@ func TestListPosts_NewestFirst(t *testing.T) {
 }
 
 func TestListPosts_EmptyIsEmptyArray(t *testing.T) {
-	rec := do(t, newTestHandler(&fakeStore{}), http.MethodGet, "/api/posts", "")
+	h, _ := newTestHandler(t, &fakeStore{})
+	rec := do(t, h, http.MethodGet, "/api/posts", "")
 	assertStatus(t, rec, http.StatusOK)
 	if strings.TrimSpace(rec.Body.String()) != `{"posts":[]}` {
 		t.Fatalf("body = %s, want {\"posts\":[]}", rec.Body.String())
@@ -156,27 +178,32 @@ func TestListPosts_EmptyIsEmptyArray(t *testing.T) {
 }
 
 func TestPosts_WrongMethodReturns405(t *testing.T) {
-	rec := do(t, newTestHandler(&fakeStore{}), http.MethodDelete, "/api/posts", "")
+	h, _ := newTestHandler(t, &fakeStore{})
+	rec := do(t, h, http.MethodDelete, "/api/posts", "")
 	assertStatus(t, rec, http.StatusMethodNotAllowed)
 }
 
-func TestCreatePost_WithAuthorID(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
-	rec := do(t, h, http.MethodPost, "/api/posts", `{"author_id":"  user-123  ","caption":"with author"}`)
+func TestCreate_AuthorFromToken(t *testing.T) {
+	h, tok := newTestHandler(t, &fakeStore{})
+	// author_id in the body is ignored: the author is whoever the token says.
+	rec := doAs(t, h, http.MethodPost, "/api/posts", `{"author_id":"someone-else","caption":"mine"}`, tok)
 	assertStatus(t, rec, http.StatusCreated)
-	p := decode[Post](t, rec)
-	if p.AuthorID != "user-123" || p.Caption != "with author" {
-		t.Fatalf("got %+v, want author_id user-123 and caption with author", p)
+	if p := decode[Post](t, rec); p.AuthorID != aliceID || p.Caption != "mine" {
+		t.Fatalf("got %+v, want author %s", p, aliceID)
 	}
 }
 
-func TestCreatePost_RejectsOversizedAuthorID(t *testing.T) {
-	h := newTestHandler(&fakeStore{})
-	body, _ := json.Marshal(map[string]string{
-		"author_id": strings.Repeat("a", MaxAuthorIDLen+1),
-		"caption":   "hello",
-	})
-	rec := do(t, h, http.MethodPost, "/api/posts", string(body))
-	assertStatus(t, rec, http.StatusBadRequest)
-	assertError(t, rec, "author_id must be at most 64 characters")
+func TestCreate_NoToken(t *testing.T) {
+	fs := &fakeStore{}
+	h, _ := newTestHandler(t, fs)
+	rec := do(t, h, http.MethodPost, "/api/posts", `{"author_id":"`+aliceID+`","caption":"sneaky"}`)
+	assertStatus(t, rec, http.StatusUnauthorized)
+	if posts, _ := fs.ListRecent(context.Background(), 10); len(posts) != 0 {
+		t.Fatalf("stored %d posts without a token", len(posts))
+	}
+}
+
+func TestList_Public(t *testing.T) {
+	h, _ := newTestHandler(t, &fakeStore{})
+	assertStatus(t, do(t, h, http.MethodGet, "/api/posts", ""), http.StatusOK)
 }

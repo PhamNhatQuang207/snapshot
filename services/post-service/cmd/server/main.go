@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/httpserver"
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/posts"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -39,6 +40,11 @@ func run(logger *slog.Logger) error {
 	// Pods can't look up their region from instance metadata, so it must be set.
 	if os.Getenv("AWS_REGION") == "" {
 		return errors.New("AWS_REGION is required")
+	}
+	// Login tokens are checked here; without an issuer and client ID the service refuses to start.
+	authCfg, err := auth.ConfigFromEnv()
+	if err != nil {
+		return err
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -73,7 +79,7 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           posts.NewHandler(store, logger),
+		Handler:           posts.NewHandler(store, auth.NewVerifier(authCfg), logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	grpcSrv := grpc.NewServer()

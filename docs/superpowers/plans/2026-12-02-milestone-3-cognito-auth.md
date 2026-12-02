@@ -208,18 +208,18 @@ Native (owner, 2026-12-02): I implement every task in this session; one fresh wh
 - Consumes: Task 2's API.
 - Produces: `NewHandler(store Store, verifier *auth.Verifier, logger *slog.Logger) http.Handler`. `Store.Create(ctx, authorID, caption)` is unchanged.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `TestCreate_AuthorFromToken`: a body with `author_id: "someone-else"` → the store gets the token sub.
   - `TestCreate_NoToken`: 401, and nothing is stored.
   - `TestList_Public`: works without a token.
   - Postgres `TestMigrate_ConcurrentOnFreshSchema`: same as in Task 3, for schema `posts`.
-- [ ] **Step 2:** Run them. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2:** Run them. Expected: FAIL.
+- [x] **Step 3: Implement.**
   - Put `Require` on `POST /api/posts`.
   - Drop `author_id` from the request struct, and drop `ValidateAuthorID`/`MaxAuthorIDLen` and their tests.
   - Add the advisory-lock migration.
   - Wire `main.go`.
-- [ ] **Step 4:** Tests, `go vet`, and `docker build`. Expected: PASS. Note 16: the accepted "author without a profile yet" gap (spec §7.4). Commit: `feat(post-service): author comes from the login token`.
+- [x] **Step 4:** Tests, `go vet`, and `docker build`. Expected: PASS. Note 16: the accepted "author without a profile yet" gap (spec §7.4). Commit: `feat(post-service): author comes from the login token`.
 
 ### Task 5: feed-service and notification-service: your own feed and inbox
 
