@@ -16,6 +16,7 @@ message Post {
   string author_id = 2;
   string caption = 3;
   google.protobuf.Timestamp created_at = 4;
+  string media_key = 5;
 }
 
 message GetPostsRequest {

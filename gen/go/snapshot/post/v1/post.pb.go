@@ -28,6 +28,7 @@ type Post struct {
 	AuthorId      string                 `protobuf:"bytes,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	Caption       string                 `protobuf:"bytes,3,opt,name=caption,proto3" json:"caption,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	MediaKey      string                 `protobuf:"bytes,5,opt,name=media_key,json=mediaKey,proto3" json:"media_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -88,6 +89,13 @@ func (x *Post) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *Post) GetMediaKey() string {
+	if x != nil {
+		return x.MediaKey
+	}
+	return ""
 }
 
 type GetPostsRequest struct {
@@ -182,13 +190,14 @@ var File_snapshot_post_v1_post_proto protoreflect.FileDescriptor
 
 const file_snapshot_post_v1_post_proto_rawDesc = "" +
 	"\n" +
-	"\x1bsnapshot/post/v1/post.proto\x12\x10snapshot.post.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x88\x01\n" +
+	"\x1bsnapshot/post/v1/post.proto\x12\x10snapshot.post.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa5\x01\n" +
 	"\x04Post\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x18\n" +
 	"\acaption\x18\x03 \x01(\tR\acaption\x129\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\",\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1b\n" +
+	"\tmedia_key\x18\x05 \x01(\tR\bmediaKey\",\n" +
 	"\x0fGetPostsRequest\x12\x19\n" +
 	"\bpost_ids\x18\x01 \x03(\tR\apostIds\"@\n" +
 	"\x10GetPostsResponse\x12,\n" +

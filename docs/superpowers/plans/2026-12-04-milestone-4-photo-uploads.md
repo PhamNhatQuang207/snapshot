@@ -325,7 +325,7 @@ git commit -m "feat(local): Moto media bucket, S3->SQS trigger and proof test"
 **Interfaces:**
 - Produces: `postv1.Post.MediaKey` (`string` field #5, getter `GetMediaKey() string`).
 
-- [ ] **Step 1: Add `media_key = 5` to `proto/snapshot/post/v1/post.proto`**
+- [x] **Step 1: Add `media_key = 5` to `proto/snapshot/post/v1/post.proto`**
 
 ```protobuf
 message Post {
@@ -337,7 +337,7 @@ message Post {
 }
 ```
 
-- [ ] **Step 2: Run `make proto` and verify `buf breaking`, vet, and build**
+- [x] **Step 2: Run `make proto` and verify `buf breaking`, vet, and build**
 
 ```bash
 make proto
@@ -346,7 +346,7 @@ buf breaking --against '.git#branch=origin/main'
 ```
 Expected: `buf lint` and `buf breaking` exit 0, `gen/go/snapshot/post/v1/post.pb.go` contains `MediaKey string`, and `go vet`/`go build` pass.
 
-- [ ] **Step 3: Commit Task 2**
+- [x] **Step 3: Commit Task 2**
 
 ```bash
 git add proto/snapshot/post/v1/post.proto gen/go/ docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md
