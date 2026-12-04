@@ -118,3 +118,31 @@ func TestGRPCClients_SuccessAndDeadlineExceeded(t *testing.T) {
 		t.Fatalf("slow GetPosts code = %v, want DeadlineExceeded", status.Code(err))
 	}
 }
+
+func TestGRPCPostClient_GetPostsMapsMediaKey(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	postStub := &stubPostServer{posts: []*postv1.Post{
+		{Id: "p1", AuthorId: "alice", Caption: "photo", MediaKey: "media/uploads/u1/p1.png", CreatedAt: timestamppb.New(now)},
+		{Id: "p2", AuthorId: "alice", Caption: "text", MediaKey: "", CreatedAt: timestamppb.New(now)},
+	}}
+	conn, cleanup := dialBufconn(t, func(s *grpc.Server) {
+		postv1.RegisterPostServiceServer(s, postStub)
+	})
+	defer cleanup()
+
+	pc := NewGRPCPostClient(conn, time.Second)
+	got, err := pc.GetPosts(ctx, []string{"p1", "p2"})
+	if err != nil {
+		t.Fatalf("GetPosts failed: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("len = %d, want 2", len(got))
+	}
+	if got[0].ImageURL != "/media/uploads/u1/p1.png" || got[0].ThumbURL != "/media/thumbs/u1/p1.jpg" {
+		t.Fatalf("photo post urls = (%q, %q)", got[0].ImageURL, got[0].ThumbURL)
+	}
+	if got[1].ImageURL != "" || got[1].ThumbURL != "" {
+		t.Fatalf("text post unexpected urls = (%q, %q)", got[1].ImageURL, got[1].ThumbURL)
+	}
+}

@@ -82,10 +82,13 @@ func (c *GRPCPostClient) GetPosts(ctx context.Context, postIDs []string) ([]Post
 		if p.GetCreatedAt() != nil {
 			createdAt = p.GetCreatedAt().AsTime()
 		}
+		imgURL, thumbURL := MediaURLs(p.GetMediaKey())
 		out = append(out, Post{
 			ID:        p.GetId(),
 			AuthorID:  p.GetAuthorId(),
 			Caption:   p.GetCaption(),
+			ImageURL:  imgURL,
+			ThumbURL:  thumbURL,
 			CreatedAt: createdAt,
 		})
 	}

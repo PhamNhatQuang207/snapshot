@@ -244,3 +244,26 @@ func TestFanout_IsRemoved(t *testing.T) {
 	h, _ := newTestHandler(t, newFakeStore(), &fakePosts{})
 	assertStatus(t, doReq(t, h, http.MethodPost, "/api/feed/fanout", `{"author_id":"alice","post_id":"p1"}`), http.StatusNotFound)
 }
+
+func TestGetFeed_SerializesPhotoURLs(t *testing.T) {
+	now := time.Now().UTC()
+	fs := newFakeStore()
+	fs.feeds[bobID] = []string{"p1"}
+	posts := &fakePosts{byID: map[string]Post{
+		"p1": {
+			ID:        "p1",
+			AuthorID:  aliceID,
+			Caption:   "sunset",
+			ImageURL:  "/media/uploads/u1/p1.jpg",
+			ThumbURL:  "/media/thumbs/u1/p1.jpg",
+			CreatedAt: now,
+		},
+	}}
+	h, iss := newTestHandler(t, fs, posts)
+	rec := doAs(t, h, http.MethodGet, "/api/feed", "", iss.Token(t, bobID, "bob"))
+	assertStatus(t, rec, http.StatusOK)
+	body := rec.Body.String()
+	if !strings.Contains(body, `"/media/uploads/u1/p1.jpg"`) || !strings.Contains(body, `"/media/thumbs/u1/p1.jpg"`) {
+		t.Fatalf("missing photo urls in body: %s", body)
+	}
+}

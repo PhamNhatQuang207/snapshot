@@ -3,6 +3,8 @@ package feed
 
 import (
 	"context"
+	"path"
+	"strings"
 	"time"
 )
 
@@ -20,7 +22,24 @@ type Post struct {
 	ID        string    `json:"id"`
 	AuthorID  string    `json:"author_id,omitempty"`
 	Caption   string    `json:"caption"`
+	ImageURL  string    `json:"image_url,omitempty"`
+	ThumbURL  string    `json:"thumb_url,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+// MediaURLs converts an S3 upload key ("media/uploads/<u>/<id>.<ext>") into CloudFront paths.
+func MediaURLs(mediaKey string) (imageURL, thumbURL string) {
+	const prefix = "media/uploads/"
+	if !strings.HasPrefix(mediaKey, prefix) {
+		return "", ""
+	}
+	rest := strings.TrimPrefix(mediaKey, prefix)
+	ext := path.Ext(rest)
+	if ext == "" || len(rest) <= len(ext) {
+		return "", ""
+	}
+	stem := strings.TrimSuffix(rest, ext)
+	return "/media/uploads/" + rest, "/media/thumbs/" + stem + ".jpg"
 }
 
 // Store persists per-user feed post IDs.

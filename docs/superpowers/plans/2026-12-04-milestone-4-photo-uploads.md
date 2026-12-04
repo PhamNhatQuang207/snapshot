@@ -552,7 +552,7 @@ git commit -m "feat(post-service): presigned S3 upload URLs and media_key valida
 - Consumes: `postv1.Post.GetMediaKey()` from Task 2.
 - Produces: `feed.Post` with `ImageURL string \`json:"image_url,omitempty"\`` and `ThumbURL string \`json:"thumb_url,omitempty"\``; `feed.MediaURLs(mediaKey string) (imageURL, thumbURL string)`.
 
-- [ ] **Step 1: Write failing tests in `grpc_clients_test.go` and `handler_test.go`**
+- [x] **Step 1: Write failing tests in `grpc_clients_test.go` and `handler_test.go`**
 
 In `services/feed-service/internal/feed/grpc_clients_test.go`, add `TestGRPCPostClient_GetPostsMapsMediaKey`:
 - Stub `PostService` returns two posts: one with `MediaKey: "media/uploads/u1/p1.png"` and one with `MediaKey: ""`.
@@ -560,14 +560,14 @@ In `services/feed-service/internal/feed/grpc_clients_test.go`, add `TestGRPCPost
 
 In `services/feed-service/internal/feed/handler_test.go`, verify `GET /api/feed` serializes `image_url` and `thumb_url` when present and omits them when empty.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd services/feed-service && go test ./...
 ```
 Expected: FAIL (`ImageURL`/`ThumbURL` missing on `feed.Post`).
 
-- [ ] **Step 3: Implement `MediaURLs` in `feed.go` and mapping in `grpc_clients.go`**
+- [x] **Step 3: Implement `MediaURLs` in `feed.go` and mapping in `grpc_clients.go`**
 
 In `services/feed-service/internal/feed/feed.go`:
 - Add `ImageURL string \`json:"image_url,omitempty"\`` and `ThumbURL string \`json:"thumb_url,omitempty"\`` to `Post`.
@@ -591,14 +591,14 @@ In `services/feed-service/internal/feed/feed.go`:
 In `services/feed-service/internal/feed/grpc_clients.go`:
 - Inside `GRPCPostClient.GetPosts`, call `imgURL, thumbURL := MediaURLs(p.GetMediaKey())` and set `ImageURL: imgURL, ThumbURL: thumbURL`.
 
-- [ ] **Step 4: Run tests and `go vet`**
+- [x] **Step 4: Run tests and `go vet`**
 
 ```bash
 cd services/feed-service && go vet ./... && go test -race ./...
 ```
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 4**
+- [x] **Step 5: Commit Task 4**
 
 ```bash
 git add services/feed-service/ docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md
