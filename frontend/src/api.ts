@@ -9,7 +9,14 @@ export type Post = {
   id: string
   author_id?: string
   caption: string
+  image_url?: string
+  thumb_url?: string
   created_at: string
+}
+
+export type UploadURLResponse = {
+  upload_url: string
+  media_key: string
 }
 
 export type Notification = {
@@ -77,13 +84,41 @@ export async function listPosts(): Promise<Post[]> {
   return posts ?? []
 }
 
-export async function createPost(caption: string, token: string): Promise<Post> {
+export async function requestUploadUrl(
+  contentType: string,
+  sizeBytes: number,
+  token: string,
+): Promise<UploadURLResponse> {
+  return request<UploadURLResponse>(
+    '/api/posts/upload-url',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content_type: contentType, size_bytes: sizeBytes }),
+    },
+    token,
+  )
+}
+
+export async function uploadFileToPresignedUrl(uploadUrl: string, file: File): Promise<void> {
+  const res = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  })
+  if (!res.ok) {
+    throw new Error(`photo upload failed (${res.status})`)
+  }
+}
+
+export async function createPost(caption: string, token: string, mediaKey?: string): Promise<Post> {
+  const payload = mediaKey ? { caption, media_key: mediaKey } : { caption }
   return request<Post>(
     '/api/posts',
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caption }),
+      body: JSON.stringify(payload),
     },
     token,
   )

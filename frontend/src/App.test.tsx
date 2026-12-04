@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
@@ -19,6 +19,12 @@ beforeEach(() => {
   vi.mocked(login).mockClear()
   vi.mocked(logout).mockClear()
   vi.mocked(getAccessToken).mockClear()
+  if (typeof URL.createObjectURL !== 'function') {
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview')
+  }
+  if (typeof URL.revokeObjectURL !== 'function') {
+    URL.revokeObjectURL = vi.fn()
+  }
 })
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -275,4 +281,91 @@ test('All Posts refetches when returning from another tab', async () => {
   posts = [{ id: 'p-2', caption: 'posted while away', created_at: now }, ...posts]
   await userEvent.click(screen.getByRole('tab', { name: /All Posts/ }))
   expect(await screen.findByText('posted while away')).toBeInTheDocument()
+})
+
+test('rejects disallowed photo type or oversized photo without calling upload-url', async () => {
+  authState.token = 'tok-alice'
+  const fetchMock = mockApi({ me: alice })
+  render(<App />)
+  await screen.findByText('Posting as @alice')
+
+  const input = screen.getByLabelText('Attach photo') as HTMLInputElement
+  const badType = new File(['gif'], 'anim.gif', { type: 'image/gif' })
+  fireEvent.change(input, { target: { files: [badType] } })
+  expect(await screen.findByRole('alert')).toHaveTextContent(/JPEG, PNG, or WebP/i)
+
+  const huge = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.jpg', { type: 'image/jpeg' })
+  fireEvent.change(input, { target: { files: [huge] } })
+  expect(await screen.findByRole('alert')).toHaveTextContent(/5 MB/i)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/posts/upload-url')).toBe(false)
+})
+
+test('uploads photo via presigned URL and creates post with media_key', async () => {
+  authState.token = 'tok-alice'
+  const fetchMock = mockApi({
+    me: alice,
+    extra: (url, init) => {
+      if (url === '/api/posts/upload-url' && init?.method === 'POST') {
+        return jsonResponse(200, {
+          upload_url: 'https://s3.test/media/uploads/u-alice/p-9.jpg',
+          media_key: 'media/uploads/u-alice/p-9.jpg',
+        })
+      }
+      if (url === 'https://s3.test/media/uploads/u-alice/p-9.jpg' && init?.method === 'PUT') {
+        return new Response(null, { status: 200 })
+      }
+      if (url === '/api/posts' && init?.method === 'POST') {
+        return jsonResponse(201, {
+          id: 'p-9',
+          author_id: 'u-alice',
+          caption: 'photo post',
+          image_url: '/media/uploads/u-alice/p-9.jpg',
+          thumb_url: '/media/thumbs/u-alice/p-9.jpg',
+          created_at: now,
+        })
+      }
+      return undefined
+    },
+  })
+  render(<App />)
+  await screen.findByText('Posting as @alice')
+
+  const file = new File(['jpeg-bytes'], 'sunset.jpg', { type: 'image/jpeg' })
+  await userEvent.upload(screen.getByLabelText('Attach photo'), file)
+  expect(screen.getByAltText('Selected photo preview')).toBeInTheDocument()
+
+  await userEvent.type(screen.getByLabelText('Caption'), 'photo post')
+  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+  const img = (await screen.findByAltText('photo post')) as HTMLImageElement
+  expect(img).toHaveAttribute('src', '/media/thumbs/u-alice/p-9.jpg')
+  expect(screen.queryByAltText('Selected photo preview')).not.toBeInTheDocument()
+
+  const putCall = fetchMock.mock.calls.find(([url]) => url === 'https://s3.test/media/uploads/u-alice/p-9.jpg')!
+  expect(new Headers(putCall[1]?.headers).get('Content-Type')).toBe('image/jpeg')
+  const postCall = fetchMock.mock.calls.find(([url, init]) => url === '/api/posts' && init?.method === 'POST')!
+  expect(JSON.parse(String(postCall[1]?.body))).toEqual({
+    caption: 'photo post',
+    media_key: 'media/uploads/u-alice/p-9.jpg',
+  })
+})
+
+test('falls back once from thumb_url to image_url when thumbnail fails to load', async () => {
+  mockApi({
+    posts: [
+      {
+        id: 'p-1',
+        caption: 'fresh photo',
+        image_url: '/media/uploads/u1/p1.png',
+        thumb_url: '/media/thumbs/u1/p1.jpg',
+        created_at: now,
+      },
+    ],
+  })
+  render(<App />)
+  const img = (await screen.findByAltText('fresh photo')) as HTMLImageElement
+  expect(img).toHaveAttribute('src', '/media/thumbs/u1/p1.jpg')
+
+  fireEvent.error(img)
+  expect(img).toHaveAttribute('src', '/media/uploads/u1/p1.png')
 })

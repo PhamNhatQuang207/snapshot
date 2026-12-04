@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type UIEvent } from 'react'
 import {
   createPost,
   followUser,
@@ -7,7 +7,9 @@ import {
   listFollowers,
   listPosts,
   listUsers,
+  requestUploadUrl,
   unfollowUser,
+  uploadFileToPresignedUrl,
   UnauthorizedError,
   type Post,
   type User,
@@ -18,6 +20,8 @@ import Notifications from './Notifications'
 import { timeAgo } from './time'
 
 const MAX_CAPTION = 2200
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_VISIBLE_DOTS = 7
 
 function formatFrameIndex(index: number, total: number): string {
@@ -148,6 +152,25 @@ function Avatar({ seed, label, size = 'md' }: { seed: string; label: string; siz
   )
 }
 
+function PostImage({ thumbUrl, imageUrl, alt }: { thumbUrl?: string; imageUrl?: string; alt: string }) {
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)
+  const src = fallbackUrl ?? thumbUrl ?? imageUrl
+  if (!src) return null
+
+  return (
+    <img
+      className="stage-photo-img"
+      src={src}
+      alt={alt}
+      onError={() => {
+        if (thumbUrl && imageUrl && src === thumbUrl && fallbackUrl !== imageUrl) {
+          setFallbackUrl(imageUrl)
+        }
+      }}
+    />
+  )
+}
+
 export default function App() {
   const [users, setUsers] = useState<User[]>([])
   // Who is logged in, from GET /api/me; null for a guest. There is no way to switch users here:
@@ -162,7 +185,10 @@ export default function App() {
   const [tab, setTab] = useState<FeedTab>('all')
   const [activeSlide, setActiveSlide] = useState(0)
   const [caption, setCaption] = useState('')
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [composerError, setComposerError] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [publishedNote, setPublishedNote] = useState<string | null>(null)
@@ -171,7 +197,16 @@ export default function App() {
   const streamRef = useRef<HTMLUListElement | null>(null)
   const slideRefs = useRef<(HTMLLIElement | null)[]>([])
   const captionInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const photoInputRef = useRef<HTMLInputElement | null>(null)
   const loginButtonRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl) {
+        URL.revokeObjectURL(photoPreviewUrl)
+      }
+    }
+  }, [photoPreviewUrl])
 
   const usersById = useMemo(() => {
     const map: Record<string, User> = {}
@@ -411,6 +446,33 @@ export default function App() {
     }
   }
 
+  function clearPhoto() {
+    setPhotoFile(null)
+    setPhotoPreviewUrl(null)
+    if (photoInputRef.current) {
+      photoInputRef.current.value = ''
+    }
+  }
+
+  function onPhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setComposerError(null)
+    if (publishedNote) setPublishedNote(null)
+    if (!ALLOWED_PHOTO_TYPES.has(file.type)) {
+      setComposerError('Photo must be JPEG, PNG, or WebP')
+      e.target.value = ''
+      return
+    }
+    if (file.size <= 0 || file.size > MAX_PHOTO_BYTES) {
+      setComposerError('Photo must be at most 5 MB')
+      e.target.value = ''
+      return
+    }
+    setPhotoFile(file)
+    setPhotoPreviewUrl(URL.createObjectURL(file))
+  }
+
   async function onSubmitPost(e: FormEvent) {
     e.preventDefault()
     if (!currentUserId) {
@@ -421,13 +483,22 @@ export default function App() {
     setComposerError(null)
     setPublishedNote(null)
     try {
-      const post = await withToken((token) => createPost(caption, token))
+      let mediaKey: string | undefined
+      if (photoFile) {
+        setUploadingPhoto(true)
+        const signed = await withToken((token) => requestUploadUrl(photoFile.type, photoFile.size, token))
+        await uploadFileToPresignedUrl(signed.upload_url, photoFile)
+        mediaKey = signed.media_key
+        setUploadingPhoto(false)
+      }
+      const post = await withToken((token) => createPost(caption, token, mediaKey))
       setPosts((prev) => [post, ...prev])
       setActiveSlide(0)
       if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
         streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
       }
       setCaption('')
+      clearPhoto()
       setPublishedNote('Published')
       if (tab === 'home' && currentUserId) {
         await loadHomeFeed(currentUserId)
@@ -435,6 +506,7 @@ export default function App() {
     } catch (err) {
       if (!(err instanceof UnauthorizedError)) setComposerError((err as Error).message)
     } finally {
+      setUploadingPhoto(false)
       setSubmitting(false)
     }
   }
@@ -642,9 +714,21 @@ export default function App() {
                 >
                   <div className="stage-frame-group">
                     <article
-                      className="stage-card"
-                      style={{ backgroundImage: getStageBackdrop(post.author_id || post.id) }}
+                      className={post.thumb_url || post.image_url ? 'stage-card stage-card-photo' : 'stage-card'}
+                      style={
+                        post.thumb_url || post.image_url
+                          ? undefined
+                          : { backgroundImage: getStageBackdrop(post.author_id || post.id) }
+                      }
                     >
+                      {(post.thumb_url || post.image_url) && (
+                        <PostImage
+                          key={post.id}
+                          thumbUrl={post.thumb_url}
+                          imageUrl={post.image_url}
+                          alt={post.caption || 'Snapshot photo'}
+                        />
+                      )}
                       <header className="stage-top">
                         <span className="frame-index mono">{frameLabel}</span>
                         <time className="stage-time mono" dateTime={post.created_at}>
@@ -787,12 +871,35 @@ export default function App() {
                 : 'Log in to share a moment...'
             }
           />
+          {photoPreviewUrl && (
+            <div className="composer-photo-preview">
+              <img src={photoPreviewUrl} alt="Selected photo preview" />
+              <button type="button" className="btn-secondary btn-sm" onClick={clearPhoto} disabled={submitting}>
+                Remove photo
+              </button>
+            </div>
+          )}
           <div className="composer-bar">
-            <span className="muted small-label">
-              {activeUser ? `Posting as @${activeUser.username}` : 'Browsing as Guest'}
-            </span>
+            <div className="composer-photo-row">
+              <label htmlFor="photo-upload" className="btn-secondary btn-sm photo-picker-btn">
+                {photoFile ? 'Change photo' : 'Add photo'}
+              </label>
+              <input
+                ref={photoInputRef}
+                id="photo-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Attach photo"
+                className="sr-only"
+                onChange={onPhotoChange}
+                disabled={submitting}
+              />
+              <span className="muted small-label">
+                {activeUser ? `Posting as @${activeUser.username}` : 'Browsing as Guest'}
+              </span>
+            </div>
             <button type="submit" className="btn-primary composer-submit" disabled={submitting}>
-              {!activeUser ? 'Log in to post' : submitting ? 'Posting...' : 'Post'}
+              {!activeUser ? 'Log in to post' : uploadingPhoto ? 'Uploading photo...' : submitting ? 'Posting...' : 'Post'}
             </button>
           </div>
         </div>

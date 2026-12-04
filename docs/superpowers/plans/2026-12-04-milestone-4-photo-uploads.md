@@ -730,7 +730,7 @@ git commit -m "feat(lambda): Go thumbnail processor, Lambda entrypoint, local wo
   - `api.ts`: `requestUploadUrl(contentType, sizeBytes, token)`, `uploadFileToPresignedUrl(uploadUrl, file)`, `createPost(caption, token, mediaKey?)`.
   - `App.tsx`: photo composer UI + stage image rendering (`thumb_url` → one-shot fallback to `image_url` on `error`).
 
-- [ ] **Step 1: Write failing tests in `frontend/src/App.test.tsx`**
+- [x] **Step 1: Write failing tests in `frontend/src/App.test.tsx`**
 
 Add tests covering:
 1. Selecting a disallowed file (e.g. `image/gif`) or > 5 MiB file shows a clear error banner without calling `/api/posts/upload-url`.
@@ -738,14 +738,14 @@ Add tests covering:
 3. Rendering a post with `thumb_url` and `image_url` shows `<img src={thumb_url} ...>`; firing an `error` event on that `<img>` swaps `src` once to `image_url`.
 4. Text-only posts continue to submit `{ caption }` with no upload-url call.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 bash -c 'if [ -s "$HOME/.nvm/nvm.sh" ]; then source "$HOME/.nvm/nvm.sh" && nvm use "$(cat frontend/.nvmrc)" >/dev/null; fi && cd frontend && npm test'
 ```
 Expected: new tests FAIL.
 
-- [ ] **Step 3: Implement `vite.config.ts`, `api.ts`, `App.tsx`, and `index.css`**
+- [x] **Step 3: Implement `vite.config.ts`, `api.ts`, `App.tsx`, and `index.css`**
 
 1. `frontend/vite.config.ts`: add proxy rule:
    ```ts
@@ -775,14 +775,14 @@ Expected: new tests FAIL.
    - In `onSubmitPost`: if `photoFile` is set, call `withToken((t) => requestUploadUrl(photoFile.type, photoFile.size, t))` → `uploadFileToPresignedUrl` → `withToken((t) => createPost(caption, t, media_key))`; otherwise `createPost(caption, t)`.
    - Extract a small `PostImage` helper component managing `src = thumbUrl || imageUrl` and switching once to `imageUrl` on `onError` (resetting when `thumbUrl`/`imageUrl` props change). Add styles in `index.css` for `.composer-photo-row`, `.composer-photo-preview`, `.stage-card-photo` (relative positioning, full-bleed `object-fit: cover` `.stage-photo-img` under `.stage-top` and `.stage-scrim` with higher z-index so header/caption remain readable on desktop and mobile).
 
-- [ ] **Step 4: Run Vitest, oxlint, and Vite build**
+- [x] **Step 4: Run Vitest, oxlint, and Vite build**
 
 ```bash
 bash -c 'if [ -s "$HOME/.nvm/nvm.sh" ]; then source "$HOME/.nvm/nvm.sh" && nvm use "$(cat frontend/.nvmrc)" >/dev/null; fi && cd frontend && npm test && npm run lint && npm run build'
 ```
 Expected: all tests PASS, 0 lint errors, build succeeds.
 
-- [ ] **Step 5: Commit Task 6**
+- [x] **Step 5: Commit Task 6**
 
 ```bash
 git add frontend/ docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md

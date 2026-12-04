@@ -318,6 +318,35 @@ h2 {
   overflow: hidden;
 }
 
+.stage-card-photo {
+  background: #0a0c12;
+}
+
+.stage-card-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 12, 18, 0.55) 0%,
+    rgba(10, 12, 18, 0.08) 32%,
+    rgba(10, 12, 18, 0.72) 78%,
+    rgba(10, 12, 18, 0.92) 100%
+  );
+}
+
+.stage-photo-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 /* Subtle film-grain atmosphere layer inside the darkroom stage */
 .stage-card::before {
   content: '';
@@ -674,6 +703,37 @@ select:focus {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.composer-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.composer-photo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-elevated);
+}
+
+.composer-photo-preview img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
 }
 
 .composer-submit {

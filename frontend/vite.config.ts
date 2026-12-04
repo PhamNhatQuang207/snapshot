@@ -14,6 +14,10 @@ export default defineConfig({
       '/api/feed': 'http://localhost:8082',
       '/api/notifications': 'http://localhost:8083',
       '/api/posts': 'http://localhost:8080',
+      '/media': {
+        target: 'http://localhost:5000',
+        rewrite: (path) => `/snapshot-media${path}`,
+      },
     },
   },
   test: {
