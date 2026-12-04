@@ -60,4 +60,27 @@ if ! aws dynamodb describe-table --table-name snapshot-notifications >/dev/null 
 fi
 aws dynamodb wait table-exists --table-name snapshot-notifications
 
+if ! aws s3api head-bucket --bucket snapshot-media >/dev/null 2>&1; then
+  aws s3api create-bucket --bucket snapshot-media \
+    --create-bucket-configuration LocationConstraint=ap-southeast-1 >/dev/null
+fi
+aws s3api put-bucket-cors --bucket snapshot-media --cors-configuration '{
+  "CORSRules": [{
+    "AllowedOrigins": ["http://localhost:5173"],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }]
+}'
+
+thumb_arn="$(consumer_queue snapshot-thumbnails)"
+aws s3api put-bucket-notification-configuration --bucket snapshot-media --notification-configuration "{
+  \"QueueConfigurations\": [{
+    \"QueueArn\": \"$thumb_arn\",
+    \"Events\": [\"s3:ObjectCreated:*\"],
+    \"Filter\": {\"Key\": {\"FilterRules\": [{\"Name\": \"prefix\", \"Value\": \"media/uploads/\"}]}}
+  }]
+}"
+
 echo "local AWS ready"

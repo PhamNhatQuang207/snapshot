@@ -5,17 +5,25 @@
 package motocheck
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	ddbtypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/aws-sdk-go-v2/service/sns"
 	snstypes "github.com/aws/aws-sdk-go-v2/service/sns/types"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
@@ -290,5 +298,142 @@ func TestDynamoDBConditionAndOrder(t *testing.T) {
 	}
 	if !slices.Equal(got, []string{"c", "b", "a"}) {
 		t.Fatalf("query order = %v, want [c b a]", got)
+	}
+}
+
+func TestS3PresignedPutAndSQSNotification(t *testing.T) {
+	ctx := context.Background()
+	cfg := testConfig(t)
+	s3c := s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.UsePathStyle = true
+		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+	})
+	presigner := s3.NewPresignClient(s3c)
+	sqsc := sqs.NewFromConfig(cfg)
+
+	bucket := uniqueName("moto-media")
+	must[*s3.CreateBucketOutput](t)(s3c.CreateBucket(ctx, &s3.CreateBucketInput{
+		Bucket: aws.String(bucket),
+		CreateBucketConfiguration: &s3types.CreateBucketConfiguration{
+			LocationConstraint: s3types.BucketLocationConstraintApSoutheast1,
+		},
+	}))
+	t.Cleanup(func() {
+		listed, err := s3c.ListObjectsV2(context.Background(), &s3.ListObjectsV2Input{Bucket: aws.String(bucket)})
+		if err == nil {
+			for _, obj := range listed.Contents {
+				_, _ = s3c.DeleteObject(context.Background(), &s3.DeleteObjectInput{Bucket: aws.String(bucket), Key: obj.Key})
+			}
+		}
+		_, _ = s3c.DeleteBucket(context.Background(), &s3.DeleteBucketInput{Bucket: aws.String(bucket)})
+	})
+
+	qURL, qARN := createQueue(t, sqsc, "moto-thumb", nil)
+	_, err := s3c.PutBucketNotificationConfiguration(ctx, &s3.PutBucketNotificationConfigurationInput{
+		Bucket: aws.String(bucket),
+		NotificationConfiguration: &s3types.NotificationConfiguration{
+			QueueConfigurations: []s3types.QueueConfiguration{{
+				QueueArn: aws.String(qARN),
+				Events:   []s3types.Event{s3types.Event("s3:ObjectCreated:*")},
+				Filter: &s3types.NotificationConfigurationFilter{
+					Key: &s3types.S3KeyFilter{
+						FilterRules: []s3types.FilterRule{{
+							Name:  s3types.FilterRuleNamePrefix,
+							Value: aws.String("media/uploads/"),
+						}},
+					},
+				},
+			}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("put bucket notification: %v", err)
+	}
+
+	// Non-upload key (media/thumbs/...) must NOT notify the queue (loop guard).
+	payload := []byte("fake-jpeg-bytes")
+	_, err = s3c.PutObject(ctx, &s3.PutObjectInput{
+		Bucket: aws.String(bucket),
+		Key:    aws.String("media/thumbs/u1/p1.jpg"),
+		Body:   bytes.NewReader(payload),
+	})
+	if err != nil {
+		t.Fatalf("put thumb object: %v", err)
+	}
+
+	// Upload via presigned PUT URL with locked ContentType and ContentLength.
+	uploadKey := "media/uploads/u1/p1.jpg"
+	signed, err := presigner.PresignPutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(bucket),
+		Key:           aws.String(uploadKey),
+		ContentType:   aws.String("image/jpeg"),
+		ContentLength: aws.Int64(int64(len(payload))),
+	}, s3.WithPresignExpires(5*time.Minute))
+	if err != nil {
+		t.Fatalf("presign put: %v", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, signed.URL, bytes.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "image/jpeg")
+	req.ContentLength = int64(len(payload))
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("HTTP PUT presigned URL: %v", err)
+	}
+	_, _ = io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		t.Fatalf("presigned PUT status = %d, want 2xx", resp.StatusCode)
+	}
+
+	head, err := s3c.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(uploadKey)})
+	if err != nil {
+		t.Fatalf("HeadObject after presigned PUT: %v", err)
+	}
+	if aws.ToString(head.ContentType) != "image/jpeg" {
+		t.Fatalf("HeadObject ContentType = %q, want image/jpeg", aws.ToString(head.ContentType))
+	}
+
+	var keys []string
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		msgOut := must[*sqs.ReceiveMessageOutput](t)(sqsc.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
+			QueueUrl:        aws.String(qURL),
+			WaitTimeSeconds: 1,
+		}))
+		for _, m := range msgOut.Messages {
+			var body struct {
+				Event   string `json:"Event"`
+				Records []struct {
+					S3 struct {
+						Object struct {
+							Key string `json:"key"`
+						} `json:"object"`
+					} `json:"s3"`
+				} `json:"Records"`
+			}
+			_ = json.Unmarshal([]byte(aws.ToString(m.Body)), &body)
+			for _, rec := range body.Records {
+				decoded, err := url.QueryUnescape(rec.S3.Object.Key)
+				if err != nil {
+					t.Fatalf("unescape key %q: %v", rec.S3.Object.Key, err)
+				}
+				keys = append(keys, decoded)
+			}
+		}
+		if slices.Contains(keys, uploadKey) {
+			break
+		}
+	}
+	if !slices.Contains(keys, uploadKey) {
+		t.Fatalf("expected %q in S3->SQS notification keys, got %v", uploadKey, keys)
+	}
+	for _, k := range keys {
+		if strings.HasPrefix(k, "media/thumbs/") {
+			t.Fatalf("unexpected notification for thumb prefix key %q", k)
+		}
 	}
 }

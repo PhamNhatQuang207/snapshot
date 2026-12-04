@@ -82,7 +82,7 @@
 **Interfaces:**
 - Produces: Moto bucket `snapshot-media` (with CORS for `http://localhost:5173`), SQS queue `snapshot-thumbnails` + DLQ `snapshot-thumbnails-dlq`, and S3 prefix notification `media/uploads/` → `snapshot-thumbnails`, proven by `TestS3PresignedPutAndSQSNotification` in `local/moto-check/moto_test.go`.
 
-- [ ] **Step 1: Scaffold learning note 17**
+- [x] **Step 1: Scaffold learning note 17**
 
 Create `docs/learn/17-s3-presigned-uploads-and-lambda.md` with the five standard headings and initial notes for presigned S3 uploads and S3 → Lambda:
 
@@ -115,7 +115,7 @@ Create `docs/learn/17-s3-presigned-uploads-and-lambda.md` with the five standard
 - Local: `docker compose down` stops Moto (in-memory S3/SQS state is discarded).
 ```
 
-- [ ] **Step 2: Write the failing Moto S3 + S3→SQS proof test**
+- [x] **Step 2: Write the failing Moto S3 + S3→SQS proof test**
 
 In `local/moto-check/`, add `github.com/aws/aws-sdk-go-v2/service/s3` to `local/moto-check/go.mod` (`go get github.com/aws/aws-sdk-go-v2/service/s3`), and append `TestS3PresignedPutAndSQSNotification` to `local/moto-check/moto_test.go`:
 
@@ -260,7 +260,7 @@ func TestS3PresignedPutAndSQSNotification(t *testing.T) {
 }
 ```
 
-- [ ] **Step 3: Run `moto-check` against Moto to verify the S3 + SQS test passes**
+- [x] **Step 3: Run `moto-check` against Moto to verify the S3 + SQS test passes**
 
 ```bash
 docker compose up -d --wait moto
@@ -268,7 +268,7 @@ docker compose up -d --wait moto
 ```
 Expected: `PASS` (`TestS3PresignedPutAndSQSNotification`), confirming Moto supports presigned PUT, `HeadObject`, and `media/uploads/` prefix filtering for S3 → SQS notifications.
 
-- [ ] **Step 4: Update `local/aws-setup.sh` to create `snapshot-media`, CORS, `snapshot-thumbnails`, and S3 notification**
+- [x] **Step 4: Update `local/aws-setup.sh` to create `snapshot-media`, CORS, `snapshot-thumbnails`, and S3 notification**
 
 Append to `local/aws-setup.sh` (right before `echo "local AWS ready"`):
 
@@ -297,7 +297,7 @@ aws s3api put-bucket-notification-configuration --bucket snapshot-media --notifi
 }"
 ```
 
-- [ ] **Step 5: Verify `local/aws-setup.sh` runs cleanly in Compose twice (idempotent)**
+- [x] **Step 5: Verify `local/aws-setup.sh` runs cleanly in Compose twice (idempotent)**
 
 ```bash
 docker compose up -d --wait moto
@@ -307,7 +307,7 @@ docker compose down
 ```
 Expected: both runs print `local AWS ready` and exit 0, then `docker compose down` stops Moto cleanly.
 
-- [ ] **Step 6: Commit Task 1**
+- [x] **Step 6: Commit Task 1**
 
 ```bash
 git add local/moto-check/go.mod local/moto-check/go.sum local/moto-check/moto_test.go local/aws-setup.sh docs/learn/17-s3-presigned-uploads-and-lambda.md docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md
