@@ -88,8 +88,6 @@ services:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       EVENTS_TOPIC_ARN: arn:aws:sns:ap-southeast-1:123456789012:snapshot-events
-      MEDIA_BUCKET: snapshot-media
-      MEDIA_PUBLIC_ENDPOINT: http://localhost:5000
     ports:
       - "8081:8080"
     depends_on:

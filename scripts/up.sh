@@ -28,12 +28,12 @@ done
 echo "==> 4/6 waiting for the API through CloudFront"
 api_up=0
 for _ in $(seq 1 60); do
-  posts_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/posts")"
-  users_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/users")"
+  posts_code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "https://$domain/api/posts" || true)"
+  users_code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "https://$domain/api/users" || true)"
   # Feed, inbox, and upload-url need a login: 401 without a token proves the service is up and checking tokens.
-  feed_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/feed")"
-  notif_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/notifications")"
-  upload_code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$domain/api/posts/upload-url")"
+  feed_code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "https://$domain/api/feed" || true)"
+  notif_code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "https://$domain/api/notifications" || true)"
+  upload_code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -X POST "https://$domain/api/posts/upload-url" || true)"
   if [ "$posts_code" = 200 ] && [ "$users_code" = 200 ] && [ "$feed_code" = 401 ] && [ "$notif_code" = 401 ] && [ "$upload_code" = 401 ]; then
     api_up=1
     break

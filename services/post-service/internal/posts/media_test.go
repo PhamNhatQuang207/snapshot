@@ -48,10 +48,14 @@ func TestValidateMediaKey(t *testing.T) {
 		"media/uploads/" + owner + "/../" + photo + ".jpg",
 		"media/uploads/" + owner + "/not-a-uuid.jpg",
 		"media/uploads/" + owner + "/" + photo + ".gif",
+		"media/uploads/" + owner + "/AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA.jpg",
 	} {
 		if err := ValidateMediaKey(owner, bad); !errors.Is(err, errInvalidMediaKey) {
 			t.Errorf("key %q: got %v, want errInvalidMediaKey", bad, err)
 		}
+	}
+	if err := ValidateMediaKey("", "media/uploads//"+photo+".jpg"); !errors.Is(err, errInvalidMediaKey) {
+		t.Errorf("empty authorID: got %v, want errInvalidMediaKey", err)
 	}
 }
 

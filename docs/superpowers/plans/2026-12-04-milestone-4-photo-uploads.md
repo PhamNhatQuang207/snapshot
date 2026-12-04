@@ -970,7 +970,7 @@ git commit -m "feat(infra): S3 media bucket, thumbnail Lambda, CloudFront /media
 
 ### Task 9: Whole-branch review, push, and AWS live verification (`make up` → proof → `make down`)
 
-- [ ] **Step 1: Fresh whole-branch review**
+- [x] **Step 1: Fresh whole-branch review**
 
 Dispatch a fresh code reviewer against `origin/main..HEAD`, the spec (`docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md`), this plan, and `Review Focus`. Fix any Critical or Important findings test-first, rerun affected test suites, and report all findings/fixes/deferred items to the owner.
 

@@ -6,6 +6,7 @@ locals {
   service_permissions = {
     post-service = [
       { actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] },
+      { actions = ["s3:ListBucket"], resources = [aws_s3_bucket.media.arn] },
       { actions = ["s3:PutObject", "s3:GetObject"], resources = ["${aws_s3_bucket.media.arn}/media/uploads/*"] },
     ]
     user-service = [{ actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] }]

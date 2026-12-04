@@ -153,8 +153,8 @@ function Avatar({ seed, label, size = 'md' }: { seed: string; label: string; siz
 }
 
 function PostImage({ thumbUrl, imageUrl, alt }: { thumbUrl?: string; imageUrl?: string; alt: string }) {
-  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)
-  const src = fallbackUrl ?? thumbUrl ?? imageUrl
+  const [failedThumb, setFailedThumb] = useState<string | null>(null)
+  const src = thumbUrl && failedThumb !== thumbUrl ? thumbUrl : (imageUrl ?? thumbUrl)
   if (!src) return null
 
   return (
@@ -163,8 +163,8 @@ function PostImage({ thumbUrl, imageUrl, alt }: { thumbUrl?: string; imageUrl?: 
       src={src}
       alt={alt}
       onError={() => {
-        if (thumbUrl && imageUrl && src === thumbUrl && fallbackUrl !== imageUrl) {
-          setFallbackUrl(imageUrl)
+        if (thumbUrl && imageUrl && src === thumbUrl) {
+          setFailedThumb(thumbUrl)
         }
       }}
     />
@@ -479,6 +479,11 @@ export default function App() {
       startLogin()
       return
     }
+    const trimmedCaption = caption.trim()
+    if (!trimmedCaption) {
+      setComposerError('caption is required')
+      return
+    }
     setSubmitting(true)
     setComposerError(null)
     setPublishedNote(null)
@@ -491,7 +496,7 @@ export default function App() {
         mediaKey = signed.media_key
         setUploadingPhoto(false)
       }
-      const post = await withToken((token) => createPost(caption, token, mediaKey))
+      const post = await withToken((token) => createPost(trimmedCaption, token, mediaKey))
       setPosts((prev) => [post, ...prev])
       setActiveSlide(0)
       if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {

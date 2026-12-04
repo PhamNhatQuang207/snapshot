@@ -54,7 +54,7 @@ func ValidateUploadRequest(contentType string, sizeBytes int64) (string, error) 
 // ValidateMediaKey ensures mediaKey belongs to authorID and follows media/uploads/<uuid>/<uuid>.<ext>.
 func ValidateMediaKey(authorID, mediaKey string) error {
 	const prefix = "media/uploads/"
-	if !strings.HasPrefix(mediaKey, prefix) {
+	if authorID == "" || !strings.HasPrefix(mediaKey, prefix) {
 		return errInvalidMediaKey
 	}
 	rest := strings.TrimPrefix(mediaKey, prefix)
@@ -69,7 +69,7 @@ func ValidateMediaKey(authorID, mediaKey string) error {
 		return errInvalidMediaKey
 	}
 	stem := strings.TrimSuffix(filename, ext)
-	if _, err := uuid.Parse(stem); err != nil {
+	if id, err := uuid.Parse(stem); err != nil || id.String() != stem {
 		return errInvalidMediaKey
 	}
 	return nil

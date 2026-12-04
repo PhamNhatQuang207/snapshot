@@ -369,3 +369,17 @@ test('falls back once from thumb_url to image_url when thumbnail fails to load',
   fireEvent.error(img)
   expect(img).toHaveAttribute('src', '/media/uploads/u1/p1.png')
 })
+
+test('validates non-empty caption before requesting upload-url for an attached photo', async () => {
+  authState.token = 'tok-alice'
+  const fetchMock = mockApi({ me: alice })
+  render(<App />)
+  await screen.findByText('Posting as @alice')
+
+  const file = new File(['jpeg-bytes'], 'sunset.jpg', { type: 'image/jpeg' })
+  await userEvent.upload(screen.getByLabelText('Attach photo'), file)
+  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('caption is required')
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/posts/upload-url')).toBe(false)
+})

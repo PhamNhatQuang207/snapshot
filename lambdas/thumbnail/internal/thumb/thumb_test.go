@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -96,11 +98,21 @@ func TestResize(t *testing.T) {
 
 	// Dimension bomb guard (>8000 px) rejects before full pixel decode.
 	tiny := encodeTestPNG(t, 1, 1)
-	bomb := append([]byte(nil), tiny...)
-	// PNG IHDR width is at bytes 16..20, height at 20..24.
-	binary.BigEndian.PutUint32(bomb[16:20], 9000)
-	if _, err := Resize(bytes.NewReader(bomb)); err == nil {
-		t.Fatal("expected error for >8000px image dimension")
+	withPNGSize := func(w, h uint32) []byte {
+		b := append([]byte(nil), tiny...)
+		// PNG IHDR chunk: type "IHDR" [12:16], width [16:20], height [20:24], remaining data [24:29], CRC [29:33].
+		binary.BigEndian.PutUint32(b[16:20], w)
+		binary.BigEndian.PutUint32(b[20:24], h)
+		binary.BigEndian.PutUint32(b[29:33], crc32.ChecksumIEEE(b[12:29]))
+		return b
+	}
+	if _, err := Resize(bytes.NewReader(withPNGSize(9000, 1))); !errors.Is(err, errInvalidDimension) {
+		t.Fatalf("9000x1 err = %v, want errInvalidDimension", err)
+	}
+
+	// Pixel-count bomb guard (8000x8000 = 64MP > 25MP) rejects before full pixel decode.
+	if _, err := Resize(bytes.NewReader(withPNGSize(8000, 8000))); !errors.Is(err, errInvalidDimension) {
+		t.Fatalf("8000x8000 err = %v, want errInvalidDimension", err)
 	}
 }
 

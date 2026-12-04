@@ -73,6 +73,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "media" {
 resource "aws_sqs_queue" "thumbnail_dlq" {
   name                      = "${var.name}-thumbnail-dlq"
   message_retention_seconds = 1209600 # 14 days
+  sqs_managed_sse_enabled   = true
 }
 
 # Explicit log group owned by Terraform so `make down` destroys logs cleanly.
@@ -133,7 +134,7 @@ resource "aws_lambda_function" "thumbnail" {
   runtime          = "provided.al2023"
   handler          = "bootstrap"
   architectures    = ["arm64"]
-  memory_size      = 256
+  memory_size      = 512
   timeout          = 30
   filename         = local.thumbnail_zip_path
   source_code_hash = fileexists(local.thumbnail_zip_path) ? filebase64sha256(local.thumbnail_zip_path) : null

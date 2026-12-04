@@ -102,6 +102,10 @@ if [ "${#post_ids[@]}" -lt "${#captions[@]}" ]; then
   echo "seed failed: expected ${#captions[@]} posts by alice, found ${#post_ids[@]}" >&2
   exit 1
 fi
+if [ "${#thumb_urls[@]}" -lt "${#caption_fixtures[@]}" ]; then
+  echo "seed failed: expected at least ${#caption_fixtures[@]} photo posts with thumb_url, found ${#thumb_urls[@]}" >&2
+  exit 1
+fi
 
 # Feeds update in the background, so wait for all the posts. A failed request counts as one try.
 feed_ready=0
@@ -138,7 +142,7 @@ fi
 for thumb in "${thumb_urls[@]}"; do
   thumb_ready=0
   for _ in $(seq 1 30); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' "$base$thumb" || true)"
+    code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "$base$thumb" || true)"
     if [ "$code" = 200 ]; then
       thumb_ready=1
       break

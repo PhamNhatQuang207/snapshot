@@ -187,7 +187,6 @@ resource "helm_release" "argocd_apps" {
               { name = "env.AUTH_ISSUER", value = local.auth_issuer },
               { name = "env.AUTH_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
               { name = "env.EVENTS_TOPIC_ARN", value = aws_sns_topic.events.arn },
-              { name = "env.MEDIA_BUCKET", value = aws_s3_bucket.media.bucket },
             ]
           }
         }

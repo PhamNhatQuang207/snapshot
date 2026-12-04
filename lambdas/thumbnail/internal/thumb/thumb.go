@@ -23,6 +23,7 @@ import (
 const (
 	MaxInputBytes     = 5 << 20
 	MaxDimension      = 8000
+	MaxPixels   int64 = 25_000_000
 	MaxThumbEdge      = 600
 	JPEGQuality       = 85
 	ThumbCacheControl = "public, max-age=31536000, immutable"
@@ -65,6 +66,9 @@ func Resize(r io.Reader) ([]byte, error) {
 		return nil, fmt.Errorf("decode image header: %w", err)
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > MaxDimension || cfg.Height > MaxDimension {
+		return nil, errInvalidDimension
+	}
+	if int64(cfg.Width)*int64(cfg.Height) > MaxPixels {
 		return nil, errInvalidDimension
 	}
 
