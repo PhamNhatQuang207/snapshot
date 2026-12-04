@@ -6,9 +6,10 @@
 tfplan
 crash.log
 
-# Node / frontend
+# Node / frontend & Lambda dist
 node_modules/
 dist/
+lambdas/thumbnail/dist/
 
 # Local env
 .env

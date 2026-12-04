@@ -629,7 +629,7 @@ git commit -m "feat(feed-service): return image_url and thumb_url from gRPC medi
     - `Processor` (`NewProcessor(store ObjectStore)`, `Process(ctx, bucket, key) error`)
   - Script `scripts/build-thumbnail-lambda.sh` → produces `lambdas/thumbnail/dist/thumbnail.zip` containing `bootstrap` (`linux/arm64`).
 
-- [ ] **Step 1: Initialize `lambdas/thumbnail/go.mod` and write failing tests**
+- [x] **Step 1: Initialize `lambdas/thumbnail/go.mod` and write failing tests**
 
 Create `lambdas/thumbnail/go.mod` targeting `go 1.27.3` with:
 - `github.com/aws/aws-lambda-go`
@@ -650,14 +650,14 @@ Write failing unit tests in `lambdas/thumbnail/internal/thumb/thumb_test.go`:
   - Object > `5 MiB` → returns error without uploading.
 - Also write `cmd/lambda/main_test.go` testing URL-encoded S3 key decoding (`media%2Fuploads%2Fu1%2Fp1.jpg` → `media/uploads/u1/p1.jpg`) and `cmd/local/main_test.go` testing `s3:TestEvent` ignore + record extraction.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd lambdas/thumbnail && go test ./...
 ```
 Expected: FAIL (missing implementation packages).
 
-- [ ] **Step 3: Implement `thumb.go`, `cmd/lambda/main.go`, `cmd/local/main.go`, `Dockerfile`, `build-thumbnail-lambda.sh`, `.gitignore`, and CI workflow**
+- [x] **Step 3: Implement `thumb.go`, `cmd/lambda/main.go`, `cmd/local/main.go`, `Dockerfile`, `build-thumbnail-lambda.sh`, `.gitignore`, and CI workflow**
 
 1. `lambdas/thumbnail/internal/thumb/thumb.go`:
    - `const MaxInputBytes = 5 << 20`, `MaxDimension = 8000`, `MaxThumbEdge = 600`, `JPEGQuality = 85`, `ThumbCacheControl = "public, max-age=31536000, immutable"`.
@@ -696,7 +696,7 @@ Expected: FAIL (missing implementation packages).
    - Path-filtered on `lambdas/thumbnail/**`, `scripts/build-thumbnail-lambda.sh`, `.github/workflows/thumbnail-lambda.yml`.
    - Checks `go vet ./...`, `go test -race ./...`, and runs `scripts/build-thumbnail-lambda.sh`.
 
-- [ ] **Step 4: Run tests, `go vet`, and `scripts/build-thumbnail-lambda.sh`**
+- [x] **Step 4: Run tests, `go vet`, and `scripts/build-thumbnail-lambda.sh`**
 
 ```bash
 (cd lambdas/thumbnail && go vet ./... && go test -race -v ./...)
@@ -705,7 +705,7 @@ ls -lh lambdas/thumbnail/dist/thumbnail.zip
 ```
 Expected: all tests PASS and `lambdas/thumbnail/dist/thumbnail.zip` is created (~5 MB) and untracked by git.
 
-- [ ] **Step 5: Update note 17 & commit Task 5**
+- [x] **Step 5: Update note 17 & commit Task 5**
 
 Update `## How it's wired here` in `docs/learn/17-s3-presigned-uploads-and-lambda.md` to document `lambdas/thumbnail/` (`internal/thumb`, `cmd/lambda`, `cmd/local`, `provided.al2023`/`arm64` zip build, decompression-bomb guard, loop prevention).
 
