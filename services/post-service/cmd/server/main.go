@@ -41,6 +41,11 @@ func run(logger *slog.Logger) error {
 	if os.Getenv("AWS_REGION") == "" {
 		return errors.New("AWS_REGION is required")
 	}
+	mediaBucket := os.Getenv("MEDIA_BUCKET")
+	if mediaBucket == "" {
+		return errors.New("MEDIA_BUCKET is required")
+	}
+	mediaPublicEndpoint := os.Getenv("MEDIA_PUBLIC_ENDPOINT")
 	// Login tokens are checked here; without an issuer and client ID the service refuses to start.
 	authCfg, err := auth.ConfigFromEnv()
 	if err != nil {
@@ -77,9 +82,11 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
+	media := posts.NewS3MediaStore(mediaBucket, mediaPublicEndpoint, awsCfg)
+
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           posts.NewHandler(store, auth.NewVerifier(authCfg), logger),
+		Handler:           posts.NewHandler(store, media, auth.NewVerifier(authCfg), logger),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	grpcSrv := grpc.NewServer()

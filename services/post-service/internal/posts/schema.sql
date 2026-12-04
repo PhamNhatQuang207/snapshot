@@ -3,9 +3,11 @@ CREATE TABLE IF NOT EXISTS posts.posts (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   author_id  text NOT NULL DEFAULT '',
   caption    text NOT NULL CHECK (char_length(caption) BETWEEN 1 AND 2200),
+  media_key  text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE posts.posts ADD COLUMN IF NOT EXISTS author_id text NOT NULL DEFAULT '';
+ALTER TABLE posts.posts ADD COLUMN IF NOT EXISTS media_key text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS posts_created_at_idx ON posts.posts (created_at DESC);
 
 -- Events waiting to be announced. Each is saved in the same transaction as its post, so neither

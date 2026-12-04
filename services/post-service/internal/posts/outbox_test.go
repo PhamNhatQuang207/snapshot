@@ -50,7 +50,7 @@ func mustCount(t *testing.T, store *PostgresStore, sql string, args ...any) int 
 
 func mustCreate(t *testing.T, store *PostgresStore, authorID, caption string) Post {
 	t.Helper()
-	p, err := store.Create(context.Background(), authorID, caption)
+	p, err := store.Create(context.Background(), authorID, caption, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestPostgresOutbox_CreateIsAtomic(t *testing.T) {
 	// If the event can't be saved, the post must not be saved either.
 	mustExec(t, store, "ALTER TABLE posts.outbox ADD CONSTRAINT force_fail CHECK (false) NOT VALID")
 	t.Cleanup(func() { mustExec(t, store, "ALTER TABLE posts.outbox DROP CONSTRAINT force_fail") })
-	if _, err := store.Create(context.Background(), testAuthor, "must roll back"); err == nil {
+	if _, err := store.Create(context.Background(), testAuthor, "must roll back", ""); err == nil {
 		t.Fatal("Create succeeded although its event could not be saved")
 	}
 	assertCounts(2, 1)

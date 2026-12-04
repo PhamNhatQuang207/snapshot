@@ -60,6 +60,7 @@ func (s *GRPCServer) GetPosts(ctx context.Context, req *postv1.GetPostsRequest) 
 			Id:        p.ID,
 			AuthorId:  p.AuthorID,
 			Caption:   p.Caption,
+			MediaKey:  p.MediaKey,
 			CreatedAt: timestamppb.New(p.CreatedAt),
 		})
 	}

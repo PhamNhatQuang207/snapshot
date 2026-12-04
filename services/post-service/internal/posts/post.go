@@ -22,13 +22,22 @@ type Post struct {
 	ID        string    `json:"id"`
 	AuthorID  string    `json:"author_id,omitempty"`
 	Caption   string    `json:"caption"`
+	MediaKey  string    `json:"-"`
+	ImageURL  string    `json:"image_url,omitempty"`
+	ThumbURL  string    `json:"thumb_url,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+// WithMedia populates ImageURL and ThumbURL from MediaKey.
+func WithMedia(p Post) Post {
+	p.ImageURL, p.ThumbURL = MediaURLs(p.MediaKey)
+	return p
 }
 
 // Store is the persistence contract the HTTP and gRPC layers depend on.
 type Store interface {
 	Ping(ctx context.Context) error
-	Create(ctx context.Context, authorID, caption string) (Post, error)
+	Create(ctx context.Context, authorID, caption, mediaKey string) (Post, error)
 	ListRecent(ctx context.Context, limit int) ([]Post, error) // newest first
 	GetByIDs(ctx context.Context, ids []string) ([]Post, error)
 }

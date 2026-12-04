@@ -16,6 +16,7 @@
 ## How it's wired here
 
 - **Local (`Moto`):** `local/aws-setup.sh` creates the `snapshot-media` bucket with CORS for `http://localhost:5173`, creates SQS queue `snapshot-thumbnails` (plus `snapshot-thumbnails-dlq`), and wires S3 `s3:ObjectCreated:*` notifications filtered on `media/uploads/` into that queue. `local/moto-check/moto_test.go` verifies Moto supports presigned `PUT`, `HeadObject`, and prefix-filtered S3 → SQS notifications.
+- **`post-service` (`POST /api/posts/upload-url` & `POST /api/posts`):** `MEDIA_BUCKET` is required at startup (failing fast if missing). `POST /api/posts/upload-url` checks that `content_type` is JPEG/PNG/WebP and `size_bytes` is `1..5,242,880`, then returns a 5-minute presigned S3 PUT URL locked to `media/uploads/<caller_sub>/<photo_id>.<ext>`. Locally `MEDIA_PUBLIC_ENDPOINT=http://localhost:5000` lets browsers upload directly to Moto from outside Docker while `HeadObject` checks stay on `http://moto:5000`. When creating a post with `media_key`, `post-service` validates ownership against the token's `sub`, calls S3 `HeadObject` to confirm the file exists, stores `media_key` in Postgres, and derives `image_url` (`/media/uploads/...`) and `thumb_url` (`/media/thumbs/...jpg`) on responses.
 
 ## Interview talking points
 

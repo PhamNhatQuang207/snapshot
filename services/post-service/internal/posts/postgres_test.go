@@ -35,15 +35,16 @@ func TestPostgresStore_CreateListAndMigrateTwice(t *testing.T) {
 		t.Fatalf("ping: %v", err)
 	}
 
-	first, err := store.Create(ctx, "", "first")
+	first, err := store.Create(ctx, "", "first", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.Create(ctx, "11111111-1111-1111-1111-111111111111", "second")
+	photoKey := "media/uploads/11111111-1111-1111-1111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png"
+	second, err := store.Create(ctx, "11111111-1111-1111-1111-111111111111", "second", photoKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if second.ID == "" || second.AuthorID != "11111111-1111-1111-1111-111111111111" || second.CreatedAt.IsZero() {
+	if second.ID == "" || second.AuthorID != "11111111-1111-1111-1111-111111111111" || second.CreatedAt.IsZero() || second.ThumbURL != "/media/thumbs/11111111-1111-1111-1111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg" {
 		t.Fatalf("created post invalid: %+v", second)
 	}
 
@@ -51,7 +52,7 @@ func TestPostgresStore_CreateListAndMigrateTwice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[0].Caption != "second" || got[1].Caption != "first" {
+	if len(got) != 2 || got[0].Caption != "second" || got[0].ImageURL != "/media/uploads/11111111-1111-1111-1111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png" || got[1].Caption != "first" {
 		t.Fatalf("got %+v, want [second first]", got)
 	}
 
@@ -60,7 +61,7 @@ func TestPostgresStore_CreateListAndMigrateTwice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(byIDs) != 2 || byIDs[0].ID != second.ID || byIDs[1].ID != first.ID {
+	if len(byIDs) != 2 || byIDs[0].ID != second.ID || byIDs[0].MediaKey != photoKey || byIDs[1].ID != first.ID {
 		t.Fatalf("GetByIDs = %+v, want [second first]", byIDs)
 	}
 

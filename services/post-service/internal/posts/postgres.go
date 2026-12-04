@@ -57,13 +57,13 @@ func (s *PostgresStore) Ping(ctx context.Context) error { return s.pool.Ping(ctx
 // Create saves the post. If it has an author, it also saves a post.created event in the same
 // transaction, so a crash can't leave a post that is never announced. A post without an
 // author has no followers to tell.
-func (s *PostgresStore) Create(ctx context.Context, authorID, caption string) (Post, error) {
+func (s *PostgresStore) Create(ctx context.Context, authorID, caption, mediaKey string) (Post, error) {
 	var p Post
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx,
-			`INSERT INTO posts.posts (author_id, caption) VALUES ($1, $2) RETURNING id::text, author_id, caption, created_at`,
-			authorID, caption,
-		).Scan(&p.ID, &p.AuthorID, &p.Caption, &p.CreatedAt); err != nil {
+			`INSERT INTO posts.posts (author_id, caption, media_key) VALUES ($1, $2, $3) RETURNING id::text, author_id, caption, media_key, created_at`,
+			authorID, caption, mediaKey,
+		).Scan(&p.ID, &p.AuthorID, &p.Caption, &p.MediaKey, &p.CreatedAt); err != nil {
 			return fmt.Errorf("insert post: %w", err)
 		}
 		if authorID == "" {
@@ -85,12 +85,12 @@ func (s *PostgresStore) Create(ctx context.Context, authorID, caption string) (P
 	if err != nil {
 		return Post{}, err
 	}
-	return p, nil
+	return WithMedia(p), nil
 }
 
 func (s *PostgresStore) ListRecent(ctx context.Context, limit int) ([]Post, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT id::text, author_id, caption, created_at FROM posts.posts ORDER BY created_at DESC, id DESC LIMIT $1`,
+		`SELECT id::text, author_id, caption, media_key, created_at FROM posts.posts ORDER BY created_at DESC, id DESC LIMIT $1`,
 		limit,
 	)
 	if err != nil {
@@ -101,10 +101,10 @@ func (s *PostgresStore) ListRecent(ctx context.Context, limit int) ([]Post, erro
 	posts := []Post{}
 	for rows.Next() {
 		var p Post
-		if err := rows.Scan(&p.ID, &p.AuthorID, &p.Caption, &p.CreatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.AuthorID, &p.Caption, &p.MediaKey, &p.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan post: %w", err)
 		}
-		posts = append(posts, p)
+		posts = append(posts, WithMedia(p))
 	}
 	return posts, rows.Err()
 }
@@ -122,7 +122,7 @@ func (s *PostgresStore) GetByIDs(ctx context.Context, ids []string) ([]Post, err
 		return []Post{}, nil
 	}
 	rows, err := s.pool.Query(ctx,
-		`SELECT id::text, author_id, caption, created_at FROM posts.posts WHERE id = ANY($1::uuid[]) ORDER BY created_at DESC, id DESC`,
+		`SELECT id::text, author_id, caption, media_key, created_at FROM posts.posts WHERE id = ANY($1::uuid[]) ORDER BY created_at DESC, id DESC`,
 		ids,
 	)
 	if err != nil {
@@ -136,10 +136,10 @@ func (s *PostgresStore) GetByIDs(ctx context.Context, ids []string) ([]Post, err
 	posts := []Post{}
 	for rows.Next() {
 		var p Post
-		if err := rows.Scan(&p.ID, &p.AuthorID, &p.Caption, &p.CreatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.AuthorID, &p.Caption, &p.MediaKey, &p.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan post: %w", err)
 		}
-		posts = append(posts, p)
+		posts = append(posts, WithMedia(p))
 	}
 	if err := rows.Err(); err != nil {
 		if mapped := mapInvalidID(err); errors.Is(mapped, ErrInvalidID) {

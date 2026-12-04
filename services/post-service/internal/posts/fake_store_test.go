@@ -16,16 +16,17 @@ type fakeStore struct {
 
 func (f *fakeStore) Ping(ctx context.Context) error { return f.pingErr }
 
-func (f *fakeStore) Create(ctx context.Context, authorID, caption string) (Post, error) {
+func (f *fakeStore) Create(ctx context.Context, authorID, caption, mediaKey string) (Post, error) {
 	if f.createErr != nil {
 		return Post{}, f.createErr
 	}
-	p := Post{
+	p := WithMedia(Post{
 		ID:        fmt.Sprintf("post-%d", len(f.posts)+1),
 		AuthorID:  authorID,
 		Caption:   caption,
+		MediaKey:  mediaKey,
 		CreatedAt: time.Now().UTC(),
-	}
+	})
 	f.posts = append(f.posts, p)
 	return p, nil
 }

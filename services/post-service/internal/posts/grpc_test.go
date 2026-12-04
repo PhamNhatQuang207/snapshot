@@ -50,9 +50,9 @@ func startTestGRPC(t *testing.T, store Store) (*grpc.ClientConn, func()) {
 func TestGRPC_GetPosts(t *testing.T) {
 	ctx := context.Background()
 	fs := &fakeStore{}
-	p1, _ := fs.Create(ctx, "user-1", "first")
-	_, _ = fs.Create(ctx, "user-2", "second")
-	p3, _ := fs.Create(ctx, "user-1", "third")
+	p1, _ := fs.Create(ctx, "user-1", "first", "")
+	_, _ = fs.Create(ctx, "user-2", "second", "")
+	p3, _ := fs.Create(ctx, "user-1", "third", "media/uploads/user-1/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg")
 
 	conn, cleanup := startTestGRPC(t, fs)
 	defer cleanup()
@@ -67,7 +67,7 @@ func TestGRPC_GetPosts(t *testing.T) {
 	if len(got) != 2 || got[0].GetId() != p3.ID || got[1].GetId() != p1.ID {
 		t.Fatalf("got posts = %+v, want [%s, %s]", got, p3.ID, p1.ID)
 	}
-	if got[0].GetAuthorId() != "user-1" || got[0].GetCaption() != "third" || !got[0].GetCreatedAt().IsValid() {
+	if got[0].GetAuthorId() != "user-1" || got[0].GetCaption() != "third" || !got[0].GetCreatedAt().IsValid() || got[0].GetMediaKey() != p3.MediaKey {
 		t.Fatalf("unexpected post fields: %+v", got[0])
 	}
 

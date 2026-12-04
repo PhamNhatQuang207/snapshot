@@ -385,7 +385,7 @@ git commit -m "feat(proto): add media_key field to Post message"
   - `posts.MediaURLs(mediaKey string) (imageURL, thumbURL string)` and `posts.ValidateMediaKey(authorID, mediaKey string) error`
   - `posts.NewS3MediaStore(bucket, publicEndpoint string, baseCfg aws.Config) *S3MediaStore`
 
-- [ ] **Step 1: Write failing unit & handler tests**
+- [x] **Step 1: Write failing unit & handler tests**
 
 Add `services/post-service/internal/posts/media_test.go` testing `ExtensionForContentType`, `ValidateUploadRequest`, `ValidateMediaKey` (accepts `media/uploads/<callerSub>/<uuid>.jpg|png|webp`; rejects another user's sub, `media/thumbs/...`, traversal `..`, bad ext, empty photo ID), and `MediaURLs`:
 
@@ -467,14 +467,14 @@ Also update `services/post-service/internal/posts/handler_test.go`, `grpc_test.g
 - `grpc_test.go`: `GetPosts` returns `MediaKey` on `postv1.Post`.
 - `postgres_test.go`: `Create` with `media_key` persists it and `ListRecent`/`GetByIDs` return `ImageURL`/`ThumbURL`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd services/post-service && go test ./...
 ```
 Expected: FAIL (compile errors for missing `ValidateUploadRequest`, `ValidateMediaKey`, `MediaStore`, updated `Create`/`NewHandler`).
 
-- [ ] **Step 3: Implement `schema.sql`, `post.go`, `media.go`, `postgres.go`, `handler.go`, `grpc.go`, `cmd/server/main.go`, and update `fake_store_test.go`**
+- [x] **Step 3: Implement `schema.sql`, `post.go`, `media.go`, `postgres.go`, `handler.go`, `grpc.go`, `cmd/server/main.go`, and update `fake_store_test.go`**
 
 1. Add `github.com/aws/aws-sdk-go-v2/service/s3` to `services/post-service/go.mod`:
    ```bash
@@ -519,7 +519,7 @@ Expected: FAIL (compile errors for missing `ValidateUploadRequest`, `ValidateMed
 8. Update `services/post-service/cmd/server/main.go`:
    - Require `MEDIA_BUCKET` env var (`os.Getenv("MEDIA_BUCKET")`), read optional `MEDIA_PUBLIC_ENDPOINT`, instantiate `media := posts.NewS3MediaStore(mediaBucket, os.Getenv("MEDIA_PUBLIC_ENDPOINT"), awsCfg)`, pass to `posts.NewHandler(store, media, auth.NewVerifier(authCfg), logger)`.
 
-- [ ] **Step 4: Run unit tests, Postgres integration tests, and `go vet`**
+- [x] **Step 4: Run unit tests, Postgres integration tests, and `go vet`**
 
 ```bash
 (cd services/post-service && go vet ./... && go test -race ./...)
@@ -529,7 +529,7 @@ docker compose down
 ```
 Expected: all unit, race, and Postgres tests PASS.
 
-- [ ] **Step 5: Update note 17 (`docs/learn/17-s3-presigned-uploads-and-lambda.md`) & commit Task 3**
+- [x] **Step 5: Update note 17 (`docs/learn/17-s3-presigned-uploads-and-lambda.md`) & commit Task 3**
 
 Add a bullet to `## How it's wired here` covering `post-service` (`MEDIA_BUCKET`, `MEDIA_PUBLIC_ENDPOINT`, `POST /api/posts/upload-url`, `ValidateMediaKey`, `HeadObject`, `image_url`/`thumb_url`).
 
