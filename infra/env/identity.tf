@@ -4,7 +4,10 @@
 
 locals {
   service_permissions = {
-    post-service = [{ actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] }]
+    post-service = [
+      { actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] },
+      { actions = ["s3:PutObject", "s3:GetObject"], resources = ["${aws_s3_bucket.media.arn}/media/uploads/*"] },
+    ]
     user-service = [{ actions = ["sns:Publish"], resources = [aws_sns_topic.events.arn] }]
     feed-service = [{ actions = ["sqs:ReceiveMessage", "sqs:DeleteMessage"], resources = [aws_sqs_queue.feed.arn] }]
     notification-service = [

@@ -14,6 +14,9 @@ mkdir "$tmp/bin"
 #   TOPIC, TABLE  what list-topics or list-tables returns
 #   POOL          what list-user-pools returns
 #   ROLES         every IAM role name, unfiltered (the script picks out ours)
+#   BUCKETS       every S3 bucket name, unfiltered (the script picks out web/media, never tfstate)
+#   LAMBDAS       what lambda list-functions returns
+#   LOG_GROUPS    what logs describe-log-groups returns
 cat > "$tmp/bin/aws" <<'FAKE'
 #!/usr/bin/env bash
 case "$1 $2" in
@@ -33,6 +36,9 @@ case "$1 $2" in
   "dynamodb list-tables") echo "${TABLE:-}" ;;
   "cognito-idp list-user-pools") echo "${POOL:-}" ;;
   "iam list-roles") echo "${ROLES:-AWSServiceRoleForAmazonEKS}" ;;
+  "s3api list-buckets") echo "${BUCKETS:-snapshot-tfstate-668302078083}" ;;
+  "lambda list-functions") echo "${LAMBDAS:-}" ;;
+  "logs describe-log-groups") echo "${LOG_GROUPS:-}" ;;
   *) echo "None" ;;
 esac
 FAKE
@@ -72,6 +78,11 @@ expect "a leftover user pool is reported" 1 "LEFT: Cognito user pools" "clean:" 
 expect "a leftover service role is reported" 1 "LEFT: IAM roles: snapshot-feed-service" "clean:" \
   ROLES="AWSServiceRoleForAmazonEKS	snapshot-github-actions	snapshot-feed-service"
 expect "the permanent CI role is not a leftover" 0 "$clean" "LEFT" ROLES="AWSServiceRoleForAmazonEKS	snapshot-github-actions"
+expect "a leftover media bucket is reported" 1 "LEFT: S3 buckets: snapshot-media-123" "clean:" \
+  BUCKETS="snapshot-tfstate-668302078083	snapshot-media-123"
+expect "the permanent tfstate bucket is not a leftover" 0 "$clean" "LEFT" BUCKETS="snapshot-tfstate-668302078083"
+expect "a leftover lambda function is reported" 1 "LEFT: Lambda functions: snapshot-thumbnail" "clean:" LAMBDAS=snapshot-thumbnail
+expect "a leftover lambda log group is reported" 1 "LEFT: CloudWatch log groups: /aws/lambda/snapshot-thumbnail" "clean:" LOG_GROUPS=/aws/lambda/snapshot-thumbnail
 expect "an SQS error is never reported as clean" 2 "ERROR:" "clean:" SQS_ERROR=1
 
 exit "$failed"

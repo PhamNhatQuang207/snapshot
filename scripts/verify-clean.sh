@@ -46,6 +46,18 @@ leftover_roles() { # roles named snapshot*, except the bootstrap layer's CI role
   done
 }
 check "IAM roles" leftover_roles
+leftover_buckets() { # disposable buckets only; keep the bootstrap tfstate bucket untouched
+  local names name
+  names="$(aws s3api list-buckets --query 'Buckets[].Name' --output text)" || return 1
+  for name in $names; do
+    if [[ "$name" == snapshot-web-* || "$name" == snapshot-media-* ]]; then
+      printf '%s ' "$name"
+    fi
+  done
+}
+check "S3 buckets" leftover_buckets
+check "Lambda functions" aws lambda list-functions --query "Functions[?starts_with(FunctionName, 'snapshot')].FunctionName" --output text
+check "CloudWatch log groups" aws logs describe-log-groups --log-group-name-prefix /aws/lambda/snapshot --query 'logGroups[].logGroupName' --output text
 
 list_queues() { aws sqs list-queues --queue-name-prefix snapshot --query 'QueueUrls' --output text; }
 # SQS can list a deleted queue for up to 60 seconds. Wait up to 110 seconds (12 checks, 10 seconds

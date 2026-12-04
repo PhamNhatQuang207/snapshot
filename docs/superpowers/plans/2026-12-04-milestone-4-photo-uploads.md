@@ -888,7 +888,7 @@ git commit -m "feat(local): wire thumbnail-worker, photo seed fixtures and local
   - `infra/env/outputs.tf`: `media_bucket`, `thumbnail_lambda_name`, `thumbnail_dlq_url`.
   - Updated `scripts/verify-clean.sh` checking `S3 buckets`, `Lambda functions`, `CloudWatch log groups` alongside existing checks.
 
-- [ ] **Step 1: Write failing tests in `scripts/verify-clean_test.sh`**
+- [x] **Step 1: Write failing tests in `scripts/verify-clean_test.sh`**
 
 Teach the fake `aws` in `scripts/verify-clean_test.sh` to respond to:
 - `"s3api list-buckets"` (returning `BUCKETS` env var, e.g. `snapshot-tfstate-668302078083`, `snapshot-media-668302078083`, `snapshot-web-668302078083`)
@@ -903,7 +903,7 @@ Add test cases:
 
 Run `bash scripts/verify-clean_test.sh` and confirm the new cases FAIL.
 
-- [ ] **Step 2: Update `scripts/verify-clean.sh` and re-run tests**
+- [x] **Step 2: Update `scripts/verify-clean.sh` and re-run tests**
 
 Add to `scripts/verify-clean.sh`:
 - `leftover_buckets`: filters `aws s3api list-buckets --query 'Buckets[].Name' --output text` for names starting with `snapshot-web-` or `snapshot-media-` (explicitly leaving `snapshot-tfstate-*` untouched).
@@ -912,7 +912,7 @@ Add to `scripts/verify-clean.sh`:
 
 Run `bash scripts/verify-clean_test.sh`. Expected: all `ok`.
 
-- [ ] **Step 3: Write `infra/env/media.tf` and update `edge.tf`, `identity.tf`, `addons.tf`, `outputs.tf`**
+- [x] **Step 3: Write `infra/env/media.tf` and update `edge.tf`, `identity.tf`, `addons.tf`, `outputs.tf`**
 
 1. `infra/env/media.tf`:
    - `locals { thumbnail_zip_path = "${path.module}/../../lambdas/thumbnail/dist/thumbnail.zip" }`.
@@ -937,7 +937,7 @@ Run `bash scripts/verify-clean_test.sh`. Expected: all `ok`.
 5. `infra/env/outputs.tf`:
    - Export `media_bucket`, `thumbnail_lambda_name`, `thumbnail_dlq_url`.
 
-- [ ] **Step 4: Update `scripts/up.sh` and `.github/workflows/terraform.yml`**
+- [x] **Step 4: Update `scripts/up.sh` and `.github/workflows/terraform.yml`**
 
 1. In `scripts/up.sh`:
    - Run `scripts/build-thumbnail-lambda.sh` right before `terraform -chdir=infra/env apply`.
@@ -946,7 +946,7 @@ Run `bash scripts/verify-clean_test.sh`. Expected: all `ok`.
    - Add `"lambdas/thumbnail/**"` and `"scripts/build-thumbnail-lambda.sh"` to `on.pull_request.paths` and `on.push.paths`.
    - In the `validate` job (before `terraform validate` when `matrix.dir == 'infra/env'`) and in the `checkov` job (before `checkov`), install Go with `actions/setup-go` (`go-version-file: lambdas/thumbnail/go.mod`) and run `bash scripts/build-thumbnail-lambda.sh` from the repository root so `lambdas/thumbnail/dist/thumbnail.zip` exists during `validate` and `checkov`.
 
-- [ ] **Step 5: Run Terraform static checks and `terraform plan` against `quang-son-free-acc` (plan file outside repo)**
+- [x] **Step 5: Run Terraform static checks and `terraform plan` against `quang-son-free-acc` (plan file outside repo)**
 
 ```bash
 bash scripts/build-thumbnail-lambda.sh
@@ -957,7 +957,7 @@ rm -f /tmp/m4.tfplan
 ```
 Expected: `fmt`, `validate`, `tflint` pass; `terraform plan` shows clean additions (no errors, no unexpected destroys). Show the plan summary to the owner.
 
-- [ ] **Step 6: Update note 17 & commit Task 8**
+- [x] **Step 6: Update note 17 & commit Task 8**
 
 Document the AWS Terraform wiring (`media.tf`, CloudFront `/media/*` + `error_caching_min_ttl = 0`, Pod Identity S3 access, `verify-clean.sh` additions) in `docs/learn/17-s3-presigned-uploads-and-lambda.md`.
 

@@ -42,6 +42,18 @@ output "web_bucket" {
   value = aws_s3_bucket.web.bucket
 }
 
+output "media_bucket" {
+  value = aws_s3_bucket.media.bucket
+}
+
+output "thumbnail_lambda_name" {
+  value = aws_lambda_function.thumbnail.function_name
+}
+
+output "thumbnail_dlq_url" {
+  value = aws_sqs_queue.thumbnail_dlq.url
+}
+
 output "post_service_target_group_arn" {
   value = aws_lb_target_group.post_service.arn
 }

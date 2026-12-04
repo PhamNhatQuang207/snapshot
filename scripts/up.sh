@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 start=$SECONDS
 region=ap-southeast-1
 
-echo "==> 1/6 terraform apply (network, EKS, RDS, ElastiCache Redis, SNS/SQS, DynamoDB, add-ons, ALB, CloudFront, Argo CD) ~20 min"
+echo "==> 1/6 build thumbnail Lambda & terraform apply (network, EKS, RDS, ElastiCache Redis, SNS/SQS, S3/Lambda, DynamoDB, add-ons, ALB, CloudFront, Argo CD) ~20 min"
+scripts/build-thumbnail-lambda.sh >/dev/null
 terraform -chdir=infra/env init -input=false >/dev/null
 terraform -chdir=infra/env apply -auto-approve -input=false
 domain="$(terraform -chdir=infra/env output -raw cloudfront_domain)"
@@ -29,10 +30,11 @@ api_up=0
 for _ in $(seq 1 60); do
   posts_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/posts")"
   users_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/users")"
-  # Feed and inbox need a login: 401 without a token proves the service is up and checking tokens.
+  # Feed, inbox, and upload-url need a login: 401 without a token proves the service is up and checking tokens.
   feed_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/feed")"
   notif_code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/notifications")"
-  if [ "$posts_code" = 200 ] && [ "$users_code" = 200 ] && [ "$feed_code" = 401 ] && [ "$notif_code" = 401 ]; then
+  upload_code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$domain/api/posts/upload-url")"
+  if [ "$posts_code" = 200 ] && [ "$users_code" = 200 ] && [ "$feed_code" = 401 ] && [ "$notif_code" = 401 ] && [ "$upload_code" = 401 ]; then
     api_up=1
     break
   fi
