@@ -41,6 +41,7 @@
 | `POST /api/posts/upload-url` auth checks | `401` without token and `401` with Cognito ID token (`token_use=access` enforced) |
 | Corrupt upload (`media/uploads/probe/bad.jpg`) | CloudWatch `/aws/lambda/snapshot-thumbnail` logged `decode image header: image: unknown format`; after 3 total async attempts (`RetriesExhausted`), failure event arrived in `snapshot-thumbnail-dlq`; probe object and DLQ message cleaned up |
 | `kubectl -n snapshot get pods` | All 8 pods (`feed-service`, `notification-service`, `post-service`, `user-service`) `1/1 Running` with `0` restarts |
+| `AWS_PROFILE=quang-son-free-acc make down` + `make verify-clean` | `Destroy complete! Resources: 155 destroyed.` and `clean: nothing billable left` (zero leftover S3 media/web buckets, Lambda functions, log groups, SQS queues, or IAM roles; `snapshot-tfstate-*` untouched) |
 
 ## Interview talking points
 

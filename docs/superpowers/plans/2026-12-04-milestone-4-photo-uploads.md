@@ -990,7 +990,7 @@ Expected: `thumbnail.zip` builds, `terraform apply` succeeds cleanly, `seed.sh` 
 - Upload a tiny invalid/corrupt byte payload directly to `s3://<media_bucket>/media/uploads/probe/bad.jpg` (using `aws s3 cp`) and verify after Lambda retries that the failure event arrives in `snapshot-thumbnail-dlq` (and clean up the test message/object or let `make down` wipe both).
 - Verify `kubectl -n snapshot get pods` shows `0` restarts.
 
-- [ ] **Step 5: ASK, then `AWS_PROFILE=quang-son-free-acc make down`**
+- [x] **Step 5: ASK, then `AWS_PROFILE=quang-son-free-acc make down`**
 
 Expected: `Destroy complete!` and `verify-clean.sh` outputs `clean: nothing billable left` (zero leftover S3 buckets, Lambda functions, log groups, SQS queues, or IAM roles).
 
