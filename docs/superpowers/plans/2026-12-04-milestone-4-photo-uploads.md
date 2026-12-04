@@ -974,15 +974,15 @@ git commit -m "feat(infra): S3 media bucket, thumbnail Lambda, CloudFront /media
 
 Dispatch a fresh code reviewer against `origin/main..HEAD`, the spec (`docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md`), this plan, and `Review Focus`. Fix any Critical or Important findings test-first, rerun affected test suites, and report all findings/fixes/deferred items to the owner.
 
-- [ ] **Step 2: ASK, then push (`git push origin HEAD:main`)**
+- [x] **Step 2: ASK, then push (`git push origin HEAD:main`)**
 
 Wait for all CI workflows (`proto`, `post-service`, `feed-service`, `frontend`, `terraform`, `thumbnail-lambda`) to pass and for the CI image-tag bump commits, then `git pull --rebase origin main`.
 
-- [ ] **Step 3: ASK, then `AWS_PROFILE=quang-son-free-acc make up`**
+- [x] **Step 3: ASK, then `AWS_PROFILE=quang-son-free-acc make up`**
 
 Expected: `thumbnail.zip` builds, `terraform apply` succeeds cleanly, `seed.sh` uploads the 2 fixture photos and confirms `/media/thumbs/...jpg` returns `200`, CloudFront URL prints.
 
-- [ ] **Step 4: Prove it on AWS & record in note 17's `### AWS proof (2026-12-04)` table**
+- [x] **Step 4: Prove it on AWS & record in note 17's `### AWS proof (2026-12-04)` table**
 
 - Verify seeded photo posts render thumbnails from `https://<cloudfront>/media/thumbs/...jpg`.
 - Log in as Alice in a browser, upload a new photo + caption, confirm thumbnail loads and appears in Bob's Home Feed.
@@ -998,7 +998,7 @@ Expected: `Destroy complete!` and `verify-clean.sh` outputs `clean: nothing bill
 
 ### Task 10: Wrap up
 
-- [ ] **Step 1: Finish learning note 17 (`docs/learn/17-s3-presigned-uploads-and-lambda.md`)**
+- [x] **Step 1: Finish learning note 17 (`docs/learn/17-s3-presigned-uploads-and-lambda.md`)**
 
 Ensure `## Interview talking points` covers:
 - Presigned URLs vs proxying uploads through backend pods/ALB (and how `Content-Type` + `Content-Length` + key prefix ownership protect the bucket).
@@ -1006,14 +1006,14 @@ Ensure `## Interview talking points` covers:
 - CloudFront `error_caching_min_ttl = 0` on 403/404 + UI fallback (`thumb_url` → `image_url`) for eventual consistency right after upload.
 - How `make down` cleans up non-empty S3 buckets (`force_destroy = true`), Lambda log groups, and DLQs without touching `snapshot-tfstate-*`.
 
-- [ ] **Step 2: Update `CLAUDE.md` and `README.md`**
+- [x] **Step 2: Update `CLAUDE.md` and `README.md`**
 
 - Mark **Milestone 4** complete in `CLAUDE.md` and `README.md`, set next milestone to **observability**, update `Latest plan` to `docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md`.
 - Add `lambdas/thumbnail/` and `scripts/build-thumbnail-lambda.sh` to the layout and add the `lambdas/thumbnail` test command (`cd lambdas/thumbnail && go vet ./... && go test -race ./...`).
 - Update `How it runs on AWS` in `README.md` to show `/media/*` → S3 media bucket and `S3 upload → thumbnail Lambda → snapshot-thumbnail-dlq`.
 - Link note `17` and the Milestone 4 spec/plan in `README.md`.
 
-- [ ] **Step 3: Commit (`docs: complete Milestone 4`), show unpushed commits, and ASK before pushing**
+- [x] **Step 3: Commit (`docs: complete Milestone 4`), show unpushed commits, and ASK before pushing**
 
 ```bash
 git add docs/learn/17-s3-presigned-uploads-and-lambda.md docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md CLAUDE.md README.md

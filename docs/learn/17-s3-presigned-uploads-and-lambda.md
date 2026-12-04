@@ -30,9 +30,24 @@
 | Alice logs in & uploads 800×600 JPEG in Playwright | Presigned `PUT` to Moto succeeded; stage fell back to `/media/uploads/...` (`800×600`) immediately on 404, then reload served `/media/thumbs/...jpg` (`600×450`); Bob's `/api/feed` included both URLs |
 | `POST /api/posts/upload-url` without token | `401` |
 
+### AWS proof (2026-12-04)
+
+| Check | Result |
+|---|---|
+| `make up` + `scripts/seed.sh` (`https://d3ditr5brv4uw.cloudfront.net`) | `155` Terraform resources created; 5 seeded posts (2 with photos); `curl -sI` on `/media/thumbs/...jpg` returned `HTTP/2 200`, `content-type: image/jpeg`, `cache-control: public, max-age=31536000, immutable` |
+| Seeded photo posts in browser (`All Posts`) | Both rendered `/media/thumbs/...jpg` at `600 × 450` (`complete: true`) |
+| Alice logs in via Cognito Hosted UI & uploads JPEG | Presigned `PUT` to S3 succeeded; card fell back to `/media/uploads/...jpg` (`800 × 600`) immediately after post, then reload served `/media/thumbs/...jpg` (`600 × 450`, `complete: true`), proving `error_caching_min_ttl = 0` |
+| Bob's Home Feed (`GET /api/feed`) | Contained Alice's new upload (`"AWS live upload check"`) with both `/media/uploads/...` and `/media/thumbs/...jpg`; thumbnail header check returned `HTTP/2 200` |
+| `POST /api/posts/upload-url` auth checks | `401` without token and `401` with Cognito ID token (`token_use=access` enforced) |
+| Corrupt upload (`media/uploads/probe/bad.jpg`) | CloudWatch `/aws/lambda/snapshot-thumbnail` logged `decode image header: image: unknown format`; after 3 total async attempts (`RetriesExhausted`), failure event arrived in `snapshot-thumbnail-dlq`; probe object and DLQ message cleaned up |
+| `kubectl -n snapshot get pods` | All 8 pods (`feed-service`, `notification-service`, `post-service`, `user-service`) `1/1 Running` with `0` restarts |
+
 ## Interview talking points
 
-- Why presigned URLs instead of uploading `multipart/form-data` through `post-service`: keeps large binary payloads out of EKS pods and ALB memory/timeouts while still enforcing auth, MIME type, and max byte size at URL-issue time.
+- **Presigned URLs vs proxying uploads through backend pods/ALB:** uploading directly from the browser to S3 keeps large binary payloads out of EKS pods and ALB memory/timeouts. `POST /api/posts/upload-url` still acts as the security gate: it checks Cognito `access` JWT auth, enforces MIME allowlist (`image/jpeg`, `image/png`, `image/webp`) and byte size (`1..5 MiB`), locks the presigned `PUT` URL to `Content-Type`, `Content-Length`, and key `media/uploads/<sub_id>/<uuid>.<ext>`, and `POST /api/posts` validates key ownership + calls `HeadObject` before persisting (`post-service` Pod Identity also grants `s3:ListBucket` so missing keys return `404` instead of `403`).
+- **S3 → Lambda directly vs S3 → SQS → Lambda:** direct `s3:ObjectCreated:*` → Lambda keeps the path simple with zero idle cost at low/moderate traffic (with `maximum_retry_attempts = 2` and `snapshot-thumbnail-dlq` capturing failed events). Big tech inserts an SQS queue between S3 and Lambda (or ECS workers) when they need burst smoothing, concurrency capping to avoid overwhelming downstream databases/APIs, batching, or explicit backpressure/replay.
+- **CloudFront `error_caching_min_ttl = 0` + UI fallback (`thumb_url` → `image_url`):** because thumbnail generation runs asynchronously after S3 upload, a browser loading a brand-new post may request `/media/thumbs/...jpg` before the Lambda finishes writing it. Setting `error_caching_min_ttl = 0` on `403` and `404` prevents CloudFront from caching that transient miss for minutes, while `PostImage` falls back to `/media/uploads/...` immediately and picks up the cached `600 px` thumbnail on later views.
+- **Clean teardown (`make down`) without touching shared state:** `aws_s3_bucket.media` sets `force_destroy = true` so Terraform can remove non-empty uploaded objects and thumbnails during `make down` along with the Lambda function, `/aws/lambda/snapshot-thumbnail` log group, SQS DLQ, and IAM role. `scripts/verify-clean.sh` then checks that no `snapshot-web-*` or `snapshot-media-*` buckets, Lambda functions, log groups, SQS queues, or IAM roles remain while leaving the bootstrap `snapshot-tfstate-*` bucket untouched.
 
 ## How to tear down
 

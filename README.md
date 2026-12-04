@@ -12,15 +12,18 @@ The app is deliberately small. The interesting part is everything around it: how
 | **Milestone 2A** | `user-service`, `feed-service`, internal gRPC (`proto/` + `buf`), headless Kubernetes Services, ElastiCache Redis | ✅ Complete |
 | **Milestone 2B** | Event-driven fan-out & notifications: transactional outbox, SNS (`snapshot-events`), SQS + DLQs + `snapshot-audit`, EKS Pod Identity, DynamoDB (`snapshot-notifications`), `notification-service`, Moto local stack | ✅ Complete |
 | **Milestone 3** | Cognito authentication: Managed Login v2 (OIDC + PKCE), shared `pkg/auth` JWKS JWT verifier, `/api/me` profile auto-provisioning, `mock-oauth2` local OIDC server, DB migration advisory locks | ✅ Complete |
+| **Milestone 4** | Photo uploads & thumbnails: presigned S3 `PUT` URLs (`POST /api/posts/upload-url`), CloudFront `/media/*` OAC, Go thumbnail Lambda (`provided.al2023`, `arm64`) + DLQ (`snapshot-thumbnail-dlq`), local Moto `thumbnail-worker` | ✅ Complete |
 
-Remaining milestones, in order: photo uploads to S3 + thumbnail Lambda, observability (Prometheus, Grafana, Loki, Tempo/OTel), Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
+Remaining milestones, in order: observability (Prometheus, Grafana, Loki, Tempo/OTel), Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
 
 ## How it runs on AWS
 
 ```
 Browser ──OIDC/PKCE──> Amazon Cognito (User Pool + Managed Login v2) ──> JWT (JWKS public keys)
+Browser ──presigned HTTPS PUT──> S3 media bucket (`media/uploads/*`)
 
 Browser ──HTTPS──> CloudFront ─┬─ /*                   → S3 web bucket (React build, private via OAC)
+                               ├─ /media/*             → S3 media bucket (uploads & thumbs, private via OAC)
                                └─ /api/*               → ALB (HTTP, CloudFront prefix list only; each Go service verifies JWTs via JWKS)
                                     ├─ /api/posts*         → post-service pods (EKS)  ──> RDS Postgres (`posts` + outbox)
                                     ├─ /api/users*, /api/me → user-service pods (EKS) ──> RDS Postgres (`users`)
@@ -28,6 +31,7 @@ Browser ──HTTPS──> CloudFront ─┬─ /*                   → S3 web 
                                     └─ /api/notifications* → notification-service pods ─> DynamoDB (`snapshot-notifications`)
 
 Async & internal paths inside EKS / AWS (pod credentials via EKS Pod Identity, DB/Redis creds via External Secrets):
+  S3 media (`media/uploads/*`) ──ObjectCreated──> Lambda `snapshot-thumbnail` ──> `media/thumbs/*.jpg` (on failure ──> SQS `snapshot-thumbnail-dlq`)
   post-service ──outbox relay──┐
                                ├─> SNS `snapshot-events` ─┬─ post.created               ──> SQS `snapshot-feed` (+ DLQ) ──> feed-service
   user-service ──direct────────┘                          ├─ user.followed, post.created ─> SQS `snapshot-notification` (+ DLQ) ──> notification-service
@@ -65,17 +69,18 @@ services/post-service/   Posts HTTP API + gRPC (`GetPosts`), Postgres + transact
 services/user-service/   Users & follows HTTP API (`/api/me`, `/api/users*`) + gRPC (`GetFollowers`), Postgres → direct SNS
 services/feed-service/   Home feed HTTP API + SQS consumer (`snapshot-feed`) + gRPC clients → Redis
 services/notification-service/  Notifications HTTP API + SQS consumer (`snapshot-notification`) + gRPC client → DynamoDB
+lambdas/thumbnail/       Pure-Go image resizer: AWS Lambda (`provided.al2023`, `arm64`) + local Moto SQS worker
 frontend/                React 19 + Vite + TypeScript UI (Home Feed, All Posts, Notifications, OIDC login)
 local/                   `aws-setup.sh` (Moto setup), `moto-check/`, `mock-oauth2/` (local OIDC server), `auth-check.sh`
 infra/bootstrap/         Terraform, created once and kept: state bucket, 4 ECR repos, GitHub OIDC role
-infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, Pod Identity, Cognito, ALB, CloudFront, Argo CD
+infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, S3 media + thumbnail Lambda, Pod Identity, Cognito, ALB, CloudFront, Argo CD
 deploy/charts/service/   Shared Helm chart for every Go service
 deploy/values/           Per-service values (CI bumps image.tag here; Argo CD deploys it)
 deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by Argo CD
-scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `push-image.sh`, `deploy-frontend.sh`
-.github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, proto, frontend, terraform
+scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`
+.github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, thumbnail-lambda, proto, frontend, terraform
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
-docs/learn/              Learning notes 00–16, one per topic
+docs/learn/              Learning notes 00–17, one per topic
 docs/superpowers/        Design specs and implementation plans
 .archify/                Architecture and delivery-flow HTML diagrams (Milestone 1 / 2A)
 ```
@@ -85,13 +90,13 @@ docs/superpowers/        Design specs and implementation plans
 Requirements: Docker, Go 1.27, Node 24 (`nvm use` in `frontend/`).
 
 ```bash
-# Postgres (port 5433) + Redis (6379) + Moto (5000) + aws-setup + mock-oauth2 (8090) + all 4 Go services (8080-8083)
+# Postgres (port 5433) + Redis (6379) + Moto (5000) + aws-setup + mock-oauth2 (8090) + all 4 Go services (8080-8083) + thumbnail-worker
 docker compose up -d --build
 
-# Seed demo users (Alice, Bob via /api/me), follow, 5 posts, and wait for feed + notification delivery
+# Seed demo users (Alice, Bob via /api/me), follow, 5 posts (2 with photos), and wait for feed + notification + thumbnail delivery
 ./scripts/seed.sh http://localhost:5173
 
-# Frontend dev server (proxies /api/posts -> 8080, /api/users -> 8081, /api/feed -> 8082, /api/notifications -> 8083)
+# Frontend dev server (proxies /api/posts -> 8080, /api/users -> 8081, /api/feed -> 8082, /api/notifications -> 8083, /media -> Moto)
 cd frontend && npm install && npm run dev
 ```
 
@@ -102,6 +107,9 @@ Open the URL Vite prints to view Home Feed, All Posts, and Notifications. Note: 
 ```bash
 # Shared Go auth module (JWKS / JWT verifier)
 (cd pkg/auth && go vet ./... && go test -race ./...)
+
+# Thumbnail Lambda unit & worker tests
+(cd lambdas/thumbnail && go vet ./... && go test -race ./...)
 
 # Go unit tests across all four services
 for svc in post-service user-service feed-service notification-service; do
@@ -145,7 +153,7 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 
 ## Releasing
 
-- **Automatic:** push to `main`. GitHub Actions runs path-filtered workflows for each changed Go service (`post-service`, `user-service`, `feed-service`, `notification-service`), `proto` (`buf lint`/`breaking` and generated-code freshness), `terraform` (`fmt`, `validate`, `tflint`), and `frontend`. Each service workflow runs tests, scans the image with Trivy, pushes it to ECR, and commits the new SHA tag to `deploy/values/<service>.yaml` so Argo CD rolls it out. When the env is down, the tags still update in Git and deploy on the next `make up`.
+- **Automatic:** push to `main`. GitHub Actions runs path-filtered workflows for each changed Go service (`post-service`, `user-service`, `feed-service`, `notification-service`), `thumbnail-lambda`, `proto` (`buf lint`/`breaking` and generated-code freshness), `terraform` (`fmt`, `validate`, `tflint`), and `frontend`. Each service workflow runs tests, scans the image with Trivy, pushes it to ECR, and commits the new SHA tag to `deploy/values/<service>.yaml` so Argo CD rolls it out. When the env is down, the tags still update in Git and deploy on the next `make up`.
 - **Manual image:** `make push SERVICE=<service>` (e.g. `post-service`, `user-service`, `feed-service`, `notification-service`) builds and pushes an image tagged with the current commit.
 - AWS access from CI uses GitHub OIDC (no stored keys), limited to `main` of this repo.
 - **Argo CD UI:** `kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:443`, user `admin`, password from `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
@@ -169,11 +177,14 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [14 · EKS Pod Identity: AWS Permissions Without Keys](docs/learn/14-pod-identity.md)
 - [15 · DynamoDB and SNS Fan-Out](docs/learn/15-dynamodb-and-sns-fanout.md)
 - [16 · Cognito, OIDC and JWT checks](docs/learn/16-cognito-and-jwt.md)
+- [17 · S3 presigned uploads and thumbnail Lambda](docs/learn/17-s3-presigned-uploads-and-lambda.md)
 
 Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
 [Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·
 [Milestone 3 Cognito auth](docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md) ·
+[Milestone 4 photo uploads](docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md) ·
 Plans: [Milestone 1](docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md) ·
 [Milestone 2A](docs/superpowers/plans/2026-11-29-milestone-2a-grpc-redis.md) ·
 [Milestone 2B](docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md) ·
-[Milestone 3](docs/superpowers/plans/2026-12-02-milestone-3-cognito-auth.md)
+[Milestone 3](docs/superpowers/plans/2026-12-02-milestone-3-cognito-auth.md) ·
+[Milestone 4](docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md)
