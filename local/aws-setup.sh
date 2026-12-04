@@ -64,6 +64,18 @@ if ! aws s3api head-bucket --bucket snapshot-media >/dev/null 2>&1; then
   aws s3api create-bucket --bucket snapshot-media \
     --create-bucket-configuration LocationConstraint=ap-southeast-1 >/dev/null
 fi
+# Locally Vite's /media proxy stands in for CloudFront OAC, so allow Moto to serve GET /media/*
+# directly (on AWS, infra/env/media.tf keeps public access blocked and allows only CloudFront OAC).
+aws s3api delete-public-access-block --bucket snapshot-media >/dev/null 2>&1 || true
+aws s3api put-bucket-policy --bucket snapshot-media --policy '{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": "*",
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::snapshot-media/media/*"
+  }]
+}'
 aws s3api put-bucket-cors --bucket snapshot-media --cors-configuration '{
   "CORSRules": [{
     "AllowedOrigins": ["http://localhost:5173"],

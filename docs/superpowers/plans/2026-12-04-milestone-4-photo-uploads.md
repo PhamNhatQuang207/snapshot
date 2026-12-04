@@ -803,7 +803,7 @@ git commit -m "feat(frontend): photo picker, S3 presigned upload and thumbnail d
 - Consumes: `post-service` (`MEDIA_BUCKET`, `MEDIA_PUBLIC_ENDPOINT`), `lambdas/thumbnail/Dockerfile` (`thumbnail-worker`), Vite `/media` proxy.
 - Produces: Working `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173` end-to-end with real photos and resized thumbnails, proven in a browser via Playwright.
 
-- [ ] **Step 1: Wire `MEDIA_BUCKET`, `MEDIA_PUBLIC_ENDPOINT`, and `thumbnail-worker` into `docker-compose.yml`**
+- [x] **Step 1: Wire `MEDIA_BUCKET`, `MEDIA_PUBLIC_ENDPOINT`, and `thumbnail-worker` into `docker-compose.yml`**
 
 - In `post-service` environment:
   ```yaml
@@ -829,7 +829,7 @@ git commit -m "feat(frontend): photo picker, S3 presigned upload and thumbnail d
         condition: service_completed_successfully
   ```
 
-- [ ] **Step 2: Create 2 small valid JPEG fixtures in `scripts/fixtures/` and update `scripts/seed.sh`**
+- [x] **Step 2: Create 2 small valid JPEG fixtures in `scripts/fixtures/` and update `scripts/seed.sh`**
 
 - Generate two tiny valid 800×600 JPEG images (`scripts/fixtures/saigon-sunrise.jpg` and `scripts/fixtures/eks-cluster.jpg`, clean color gradients, ~5–10 KiB each).
 - Update `scripts/seed.sh`:
@@ -841,7 +841,7 @@ git commit -m "feat(frontend): photo picker, S3 presigned upload and thumbnail d
   - After checking feed and notifications, verify every Alice post with a non-empty `thumb_url` returns HTTP `200` from `"$base$thumb_url"` (polling up to 60 seconds so both `thumbnail-worker` locally and Lambda on AWS have time to finish).
   - Preserve idempotency: a second `seed.sh` run skips existing captions (`0 new`) and still verifies `thumb_url` returns `200`.
 
-- [ ] **Step 3: Start local stack + run `seed.sh` twice**
+- [x] **Step 3: Start local stack + run `seed.sh` twice**
 
 ```bash
 docker compose down -v
@@ -852,7 +852,7 @@ docker compose up -d --build
 ```
 Expected: both runs exit 0; first prints `(5 new)` and verifies photo thumbnails return `200`; second prints `(0 new)` and still verifies thumbnails return `200`.
 
-- [ ] **Step 4: Prove in a real browser (Playwright) & record results in note 17**
+- [x] **Step 4: Prove in a real browser (Playwright) & record results in note 17**
 
 Start Vite dev server (`cd frontend && npm run dev`), open Playwright against `http://localhost:5173`:
 1. Confirm seeded photo posts show `thumb_url` (`/media/thumbs/...jpg`) with `naturalWidth > 0` (`<= 600 px`).
@@ -861,7 +861,7 @@ Start Vite dev server (`cd frontend && npm run dev`), open Playwright against `h
 4. Check `GET /api/posts/upload-url` without token → `401`.
 5. Clean up local Vite process and `docker compose down`, record the `### Local proof (2026-12-04)` table in `docs/learn/17-s3-presigned-uploads-and-lambda.md`.
 
-- [ ] **Step 5: Commit Task 7**
+- [x] **Step 5: Commit Task 7**
 
 ```bash
 git add docker-compose.yml scripts/fixtures/ scripts/seed.sh docs/learn/17-s3-presigned-uploads-and-lambda.md docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md

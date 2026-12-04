@@ -88,6 +88,8 @@ services:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       EVENTS_TOPIC_ARN: arn:aws:sns:ap-southeast-1:123456789012:snapshot-events
+      MEDIA_BUCKET: snapshot-media
+      MEDIA_PUBLIC_ENDPOINT: http://localhost:5000
     ports:
       - "8081:8080"
     depends_on:
@@ -117,6 +119,8 @@ services:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       EVENTS_TOPIC_ARN: arn:aws:sns:ap-southeast-1:123456789012:snapshot-events
+      MEDIA_BUCKET: snapshot-media
+      MEDIA_PUBLIC_ENDPOINT: http://localhost:5000
     ports:
       - "8080:8080"
     depends_on:
@@ -189,3 +193,19 @@ services:
         condition: service_completed_successfully
       user-service:
         condition: service_started
+
+  thumbnail-worker:
+    build:
+      context: .
+      dockerfile: lambdas/thumbnail/Dockerfile
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      THUMBNAIL_QUEUE_URL: http://moto:5000/123456789012/snapshot-thumbnails
+    depends_on:
+      moto:
+        condition: service_healthy
+      aws-setup:
+        condition: service_completed_successfully

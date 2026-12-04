@@ -55,6 +55,11 @@ captions=(
   "Hello from EKS in Singapore"
 )
 
+declare -A caption_fixtures=(
+  ["Sunrise over the Saigon river"]="scripts/fixtures/saigon-sunrise.jpg"
+  ["Hello from EKS in Singapore"]="scripts/fixtures/eks-cluster.jpg"
+)
+
 # Only create the captions alice doesn't have yet, so a rerun doesn't duplicate posts.
 existing="$(curl -fsS "$base/api/posts" | jq -c --arg a "$alice_id" '[.posts[] | select(.author_id == $a)]')"
 created=0
@@ -62,9 +67,21 @@ for caption in "${captions[@]}"; do
   if jq -e --arg c "$caption" 'any(.[]; .caption == $c)' <<<"$existing" >/dev/null; then
     continue
   fi
+  media_key=""
+  fixture="${caption_fixtures[$caption]:-}"
+  if [ -n "$fixture" ]; then
+    size_bytes="$(wc -c < "$fixture")"
+    signed="$(curl -fsS -X POST "$base/api/posts/upload-url" \
+      -H "Authorization: Bearer $alice_token" -H 'content-type: application/json' \
+      -d "$(jq -n --argjson sz "$size_bytes" '{content_type: "image/jpeg", size_bytes: $sz}')")"
+    upload_url="$(jq -er '.upload_url' <<<"$signed")"
+    media_key="$(jq -er '.media_key' <<<"$signed")"
+    curl -fsS -X PUT -H "Content-Type: image/jpeg" --data-binary @"$fixture" "$upload_url" >/dev/null
+  fi
+  post_body="$(jq -n --arg c "$caption" --arg k "$media_key" 'if $k == "" then {caption: $c} else {caption: $c, media_key: $k} end')"
   resp="$(curl -sS -w '\n%{http_code}' -X POST "$base/api/posts" \
     -H "Authorization: Bearer $alice_token" -H 'content-type: application/json' \
-    -d "$(jq -n --arg c "$caption" '{caption: $c}')")"
+    -d "$post_body")"
   code="${resp##*$'\n'}"
   if [ "$code" != 201 ]; then
     echo "seed failed: \"$caption\" -> HTTP $code" >&2
@@ -73,9 +90,14 @@ for caption in "${captions[@]}"; do
   created=$((created + 1))
 done
 
-# The IDs of alice's seeded posts, old and new.
-mapfile -t post_ids < <(curl -fsS "$base/api/posts" |
-  jq -r --arg a "$alice_id" --args '.posts[] | select(.author_id == $a and (.caption | IN($ARGS.positional[]))) | .id' "${captions[@]}")
+# The IDs and thumbnail URLs of alice's seeded posts, old and new.
+all_posts_json="$(curl -fsS "$base/api/posts")"
+mapfile -t post_ids < <(
+  jq -r --arg a "$alice_id" --args '.posts[] | select(.author_id == $a and (.caption | IN($ARGS.positional[]))) | .id' "${captions[@]}" <<<"$all_posts_json"
+)
+mapfile -t thumb_urls < <(
+  jq -r --arg a "$alice_id" --args '.posts[] | select(.author_id == $a and (.caption | IN($ARGS.positional[])) and (.thumb_url // "") != "") | .thumb_url' "${captions[@]}" <<<"$all_posts_json"
+)
 if [ "${#post_ids[@]}" -lt "${#captions[@]}" ]; then
   echo "seed failed: expected ${#captions[@]} posts by alice, found ${#post_ids[@]}" >&2
   exit 1
@@ -112,4 +134,21 @@ if [ "$notif_ready" -ne 1 ]; then
   exit 1
 fi
 
-echo "seeded: bob follows alice; alice has ${#post_ids[@]} posts ($created new); feed and inbox checked"
+# Thumbnails are generated asynchronously (Lambda on AWS, thumbnail-worker locally).
+for thumb in "${thumb_urls[@]}"; do
+  thumb_ready=0
+  for _ in $(seq 1 30); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' "$base$thumb" || true)"
+    if [ "$code" = 200 ]; then
+      thumb_ready=1
+      break
+    fi
+    sleep 2
+  done
+  if [ "$thumb_ready" -ne 1 ]; then
+    echo "seed failed: thumbnail $base$thumb did not return 200 within 1 minute" >&2
+    exit 1
+  fi
+done
+
+echo "seeded: bob follows alice; alice has ${#post_ids[@]} posts ($created new, ${#thumb_urls[@]} with photos); feed, inbox, and thumbnails checked"

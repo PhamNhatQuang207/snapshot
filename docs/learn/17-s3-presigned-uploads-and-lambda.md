@@ -18,6 +18,16 @@
 - **Local (`Moto`):** `local/aws-setup.sh` creates the `snapshot-media` bucket with CORS for `http://localhost:5173`, creates SQS queue `snapshot-thumbnails` (plus `snapshot-thumbnails-dlq`), and wires S3 `s3:ObjectCreated:*` notifications filtered on `media/uploads/` into that queue. `local/moto-check/moto_test.go` verifies Moto supports presigned `PUT`, `HeadObject`, and prefix-filtered S3 → SQS notifications.
 - **`post-service` (`POST /api/posts/upload-url` & `POST /api/posts`):** `MEDIA_BUCKET` is required at startup (failing fast if missing). `POST /api/posts/upload-url` checks that `content_type` is JPEG/PNG/WebP and `size_bytes` is `1..5,242,880`, then returns a 5-minute presigned S3 PUT URL locked to `media/uploads/<caller_sub>/<photo_id>.<ext>`. Locally `MEDIA_PUBLIC_ENDPOINT=http://localhost:5000` lets browsers upload directly to Moto from outside Docker while `HeadObject` checks stay on `http://moto:5000`. When creating a post with `media_key`, `post-service` validates ownership against the token's `sub`, calls S3 `HeadObject` to confirm the file exists, stores `media_key` in Postgres, and derives `image_url` (`/media/uploads/...`) and `thumb_url` (`/media/thumbs/...jpg`) on responses.
 - **Thumbnail processor (`lambdas/thumbnail/`):** `internal/thumb` holds pure Go resize logic (`CGO_ENABLED=0`) that guards against > `5 MiB` objects and > `8000 × 8000` decompression bombs, scales down (never up) to max `600 px` on the longest edge using `CatmullRom`, composites transparent PNG/WebP over white, and writes `image/jpeg` (`Quality: 85`, `Cache-Control: public, max-age=31536000, immutable`) to `media/thumbs/<user_id>/<photo_id>.jpg`. Any key outside `media/uploads/` is ignored as a loop guard. `cmd/lambda` packages into `lambdas/thumbnail/dist/thumbnail.zip` (`provided.al2023`, `arm64`, gitignored) via `scripts/build-thumbnail-lambda.sh`; `cmd/local` polls Moto's `snapshot-thumbnails` SQS queue (`s3:TestEvent` ignored, S3 object keys URL-unescaped).
+- **Local stack & Vite proxy:** `docker-compose.yml` wires `MEDIA_BUCKET=snapshot-media` + `MEDIA_PUBLIC_ENDPOINT=http://localhost:5000` into `post-service` and adds `thumbnail-worker`. `local/aws-setup.sh` clears Moto's default block-public-access and adds a `media/*` read policy so Vite's `/media` proxy (`rewrite: /media/* -> /snapshot-media/media/*`) stands in for CloudFront OAC. `scripts/seed.sh` uploads two 800×600 JPEG fixtures (`scripts/fixtures/`) via the presigned-URL flow and polls `/media/thumbs/...jpg` until `200`.
+
+### Local proof (2026-12-04)
+
+| Check | Result |
+|---|---|
+| `scripts/seed.sh http://localhost:5173` (twice) | First run `5 new, 2 with photos`; second run `0 new, 2 with photos`; both verified thumbnails return `200` |
+| Seeded photo posts in browser (`All Posts`) | Both rendered `/media/thumbs/...jpg` at `600 × 450` (`complete: true`) |
+| Alice logs in & uploads 800×600 JPEG in Playwright | Presigned `PUT` to Moto succeeded; stage fell back to `/media/uploads/...` (`800×600`) immediately on 404, then reload served `/media/thumbs/...jpg` (`600×450`); Bob's `/api/feed` included both URLs |
+| `POST /api/posts/upload-url` without token | `401` |
 
 ## Interview talking points
 
