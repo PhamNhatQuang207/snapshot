@@ -19,7 +19,12 @@ Two ways to move data:
 
 ## Why big tech uses it
 
-_(Filled in during the milestone.)_
+- **One click in a product touches dozens of services.** When checkout is slow, nobody can SSH into 400 pods and read logs by hand. A trace shows which of the 30 steps took the time; that is why Google built Dapper (the paper behind Zipkin, Jaeger and Tempo) for its own systems.
+- **Failures in event-driven systems are silent.** An HTTP call fails loudly at the caller. A message that sits in a queue, or fails in a consumer three hops later, fails where nobody is looking. Carrying the trace through the outbox, SNS and SQS (as here) is what makes those failures findable at all.
+- **You can't fix what you can't measure, and you can't page on a feeling.** SLOs ("99.9 % of feed requests succeed in under 300 ms") are written in metrics. Alerts on the error *share* (not on single errors) wake someone only when users are actually hurt; `for: 2m` stops a blip from waking anyone.
+- **Faster incidents cost less.** The standard loop is: an **alert** (metrics) says something is wrong → a **dashboard** shows where → a **trace** shows which step → its **logs** show why. Each link saved minutes; at scale, minutes of downtime are money and trust. That loop is exactly what Grafana's linked data sources do here.
+- **OpenTelemetry avoids lock-in.** Companies change vendors (Datadog, New Relic, Honeycomb, Grafana Cloud) for cost reasons. With OTel, the code stays the same and only the Collector's exporters change. That is why OTel is the second most active CNCF project after Kubernetes.
+- **Cost is a real design constraint.** Big companies spend a noticeable share of their infrastructure budget on telemetry, so they control volume: route labels instead of raw paths (cardinality), no spans for probes and background polls, sampling of traces, short retention for detail and longer retention for aggregates. The same decisions, at small scale, are in this milestone.
 
 ## How it's wired here
 
@@ -157,7 +162,17 @@ Shared with the laptop setup: the alert rule file (`additionalPrometheusRulesMap
 
 ## Interview talking points
 
-_(Filled in during the milestone.)_
+- **"Three signals, one ID."** Metrics tell you *that* something is wrong, traces *where*, logs *why*. I linked them with the W3C `trace_id`: Grafana jumps from an alert's dashboard to a trace to its log lines.
+- **Tracing across an outbox and a queue.** HTTP and gRPC propagate trace context automatically in headers. Asynchronous hops don't, so I saved the `traceparent` in the outbox row next to the event (same transaction), sent it as an SNS message attribute, enabled raw delivery so SQS keeps it, and started a *Consumer* span from it. Result: one trace from `POST /api/posts` to the follower's feed and inbox.
+- **Old data during a rollout.** The new outbox column has a default of `{}`; events queued before the deploy, or sent without the attribute, just start a new trace. Tests cover both.
+- **Telemetry must never take the app down.** Export is asynchronous and batched, the SDK never waits for the Collector, and shutdown has a 3 s budget inside a 35 s grace period. I proved it by stopping the Collector: the API kept answering 200 in ~1.5 ms.
+- **Cardinality.** Labels use the route pattern (`/api/users/{id}`), never the path, because every distinct label value is a new time series. Unmatched paths get no route label.
+- **Noise is a bug.** Probes, the SQS long poll and the Redis readiness ping were each creating traces, burying real ones. Fix: trace client calls only when they're part of an existing trace. The final review found it, and a test pins it.
+- **Pull vs push.** Prometheus pulls metrics, so a dead pod shows as `up == 0`; traces and logs are pushed over OTLP. Metrics sit on their own port (9464) that the public load balancer never routes to.
+- **Alerting on symptoms.** The alert is on the 5xx *share* per service for 2 minutes, not on any single error. The `for:` clause trades a little detection time for no false pages. The rule is unit-tested with `promtool`, and I demoed it firing (122 s) and resolving.
+- **Same config in both places.** The collector pipeline, alert rule, dashboards and data-source UIDs are one set of files used by docker-compose and by Terraform/Helm on EKS, so "works locally" means the same config.
+- **Cheap and disposable by design.** Everything runs in-cluster with no persistent volumes (nothing to orphan on `terraform destroy`), Grafana is reached by `kubectl port-forward` (no public endpoint), and AWS-managed services (RDS, SQS, Lambda) come from CloudWatch through a read-only Pod Identity role.
+- **What I'd do at real scale:** tail-based sampling in the Collector, object storage (S3) for Loki and Tempo, Alertmanager routing to on-call, SLO-based burn-rate alerts, and recording rules for expensive dashboard queries.
 
 ## How to tear down
 
