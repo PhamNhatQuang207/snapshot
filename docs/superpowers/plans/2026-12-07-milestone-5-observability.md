@@ -177,17 +177,17 @@
 - Consumes: Task 1 `Setup`, `HTTPHandler`, `GRPCDialOption`, `InstrumentAWS`, `ContextFromSQS`, `Tracer`, `Meter`.
 - Produces: span `<event type> process` (kind Consumer); counter `snapshot.events.handled{result}`.
 
-- [ ] **Step 1: Write the failing tests** (`consumer_test.go`, span recorder + `ManualReader`)
+- [x] **Step 1: Write the failing tests** (`consumer_test.go`, span recorder + `ManualReader`)
   - `TestConsumerRequestsMessageAttributes`: fake SQS captures `ReceiveMessageInput.MessageAttributeNames == []string{"All"}`.
   - `TestConsumerContinuesTrace`: message with a `traceparent` attribute from span S → handler ctx span has `TraceID == S.TraceID`, parent `S.SpanID`, kind Consumer, name `post.created process` (type from the body).
   - `TestConsumerWithoutTraceAttributes`: message with no attributes → handler is called, span is a root span (no parent), message deleted.
   - `TestConsumerCountsResults`: one handler success + one failure → `snapshot.events.handled` has `result=ok` = 1 and `result=error` = 1; failing span has status Error.
   - `local/moto-check`: `TestSNSRawDeliveryForwardsTraceparent`: publish to a raw-delivery subscription with `traceparent` + `event_type` attributes → `ReceiveMessage(MessageAttributeNames: All)` returns both attributes unchanged.
-- [ ] **Step 2: Run to verify fail** — `cd services/feed-service && go test ./internal/consumer/`; `MOTO_ENDPOINT=http://localhost:5000 go test -C local/moto-check -count=1 -run TraceparentForward -v ./...` — Expected: FAIL (consumer); the Moto test may already PASS — if so, it is the proof, keep it; if it FAILS, stop and report (the local trace demo would need another carrier).
-- [ ] **Step 3: Implement** the consumer change once in feed-service, copy the file to notification-service; wiring in both `main.go` (as Task 2, plus `grpc.NewClient(..., telemetry.GRPCDialOption())`); feed-service Redis `redisotel.InstrumentTracing(client)`; Dockerfiles.
-- [ ] **Step 4: Run to verify pass** — `for s in feed-service notification-service; do (cd services/$s && go vet ./... && go test ./...); done`; `FEED_TEST_REDIS_ADDR=localhost:6379 go test -C services/feed-service -count=1 ./internal/feed/`; `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT=http://localhost:5000 go test -C services/notification-service -count=1 ./internal/notifications/`; `diff services/feed-service/internal/consumer/consumer.go services/notification-service/internal/consumer/consumer.go` (no output); both `docker build`s — Expected: PASS / no diff / builds.
-- [ ] **Step 5: Note 18** — trace context across SNS → SQS (raw delivery keeps attributes; SQS 10-attribute limit; why a consumer span is a child here and when OTel recommends links instead, e.g. batches).
-- [ ] **Step 6: Commit** `feat(feed,notification): continue traces from SQS and count handled events`
+- [x] **Step 2: Run to verify fail** — `cd services/feed-service && go test ./internal/consumer/`; `MOTO_ENDPOINT=http://localhost:5000 go test -C local/moto-check -count=1 -run TraceparentForward -v ./...` — Expected: FAIL (consumer); the Moto test may already PASS — if so, it is the proof, keep it; if it FAILS, stop and report (the local trace demo would need another carrier).
+- [x] **Step 3: Implement** the consumer change once in feed-service, copy the file to notification-service; wiring in both `main.go` (as Task 2, plus `grpc.NewClient(..., telemetry.GRPCDialOption())`); feed-service Redis `redisotel.InstrumentTracing(client)`; Dockerfiles.
+- [x] **Step 4: Run to verify pass** — `for s in feed-service notification-service; do (cd services/$s && go vet ./... && go test ./...); done`; `FEED_TEST_REDIS_ADDR=localhost:6379 go test -C services/feed-service -count=1 ./internal/feed/`; `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT=http://localhost:5000 go test -C services/notification-service -count=1 ./internal/notifications/`; `diff services/feed-service/internal/consumer/consumer.go services/notification-service/internal/consumer/consumer.go` (no output); both `docker build`s — Expected: PASS / no diff / builds.
+- [x] **Step 5: Note 18** — trace context across SNS → SQS (raw delivery keeps attributes; SQS 10-attribute limit; why a consumer span is a child here and when OTel recommends links instead, e.g. batches).
+- [x] **Step 6: Commit** `feat(feed,notification): continue traces from SQS and count handled events`
 
 ---
 

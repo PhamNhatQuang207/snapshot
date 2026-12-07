@@ -57,6 +57,21 @@ gRPC needs no hand work: `telemetry.GRPCDialOption()` on the client writes `trac
 
 user-service publishes `user.followed` **directly** to SNS (no outbox), right after the follow is saved. The publish uses a context detached from the browser's connection (`context.WithoutCancel`) so a closed tab can't cancel it. That detached context still carries the request's span, so `SNSAttributes` adds the same `traceparent` the request had.
 
+### Picking the trace up from SQS (feed-service, notification-service)
+
+Both SNS → SQS subscriptions use **raw message delivery** (note 15): the SQS message body is exactly the event JSON, and SNS copies the message attributes (`event_type`, `traceparent`) to SQS message attributes. Two details make this work:
+
+- SQS only returns attributes you ask for, so the consumer's `ReceiveMessage` sets `MessageAttributeNames: ["All"]`. Without it, `traceparent` silently disappears and every event starts a new trace.
+- An SQS message holds at most **10 attributes**. We use 2 (3 if `tracestate` is ever set).
+
+The consumer reads the attributes (`telemetry.ContextFromSQS`) and runs the handler inside a `post.created process` span (kind *Consumer*) whose parent is the publish span. A message without `traceparent` (sent before this change, or by anything that doesn't add it) is handled exactly as before, in a brand-new trace.
+
+**Parent or link?** Here each message is handled on its own, so making the consumer span a *child* of the publish span gives one readable trace from the click to the last Redis write. OpenTelemetry's messaging guidance prefers **span links** when one span handles a *batch* of messages from many different traces: a span can't have many parents, but it can link to many. We receive one message at a time, so a parent is the simple, correct choice.
+
+Each consumer also counts what it did: `snapshot_events_handled_total{result="ok"|"error"}`. A rising `error` count means events are heading for the DLQ.
+
+`local/moto-check` has `TestSNSRawDeliveryForwardsTraceparent`, which proves the local fake AWS (Moto) forwards the attribute the same way, so the local demo shows the full trace.
+
 ## Interview talking points
 
 _(Filled in during the milestone.)_

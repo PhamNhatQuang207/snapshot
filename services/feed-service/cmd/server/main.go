@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/consumer"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/feed"
 	"github.com/PhamNhatQuang207/snapshot/services/feed-service/internal/httpserver"
@@ -21,14 +22,26 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(logger); err != nil {
-		logger.Error("feed-service stopped", "err", err)
+	tel, err := telemetry.Setup(context.Background(), "feed-service")
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("telemetry setup failed", "err", err)
+		os.Exit(1)
+	}
+	err = run(tel)
+	// Flush buffered spans and logs; 3s keeps the whole shutdown inside the pod's grace period.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	if shutdownErr := tel.Shutdown(ctx); shutdownErr != nil {
+		tel.Logger.Warn("telemetry flush failed", "err", shutdownErr)
+	}
+	cancel()
+	if err != nil {
+		tel.Logger.Error("feed-service stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(tel *telemetry.Telemetry) error {
+	logger := tel.Logger
 	redisAddr := os.Getenv("REDIS_ADDR")
 	if redisAddr == "" {
 		return errors.New("REDIS_ADDR is required")
@@ -68,6 +81,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	telemetry.InstrumentAWS(&awsCfg) // a span for every SQS call
 
 	store := feed.NewRedisStore(redisAddr, useTLS)
 	defer func() { _ = store.Close() }()
@@ -89,7 +103,7 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           feed.NewHandler(store, posts, auth.NewVerifier(authCfg), logger),
+		Handler:           telemetry.HTTPHandler(feed.NewHandler(store, posts, auth.NewVerifier(authCfg), logger)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, feed.NewEventHandler(store, followers), logger)
@@ -107,6 +121,7 @@ func run(logger *slog.Logger) error {
 	// it. Wait returns only after both have stopped, so Redis and gRPC stay open while they finish.
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return events.Run(gctx) })
+	g.Go(func() error { return tel.ServeMetrics(gctx, ":9464") }) // Prometheus scrapes this port
 	g.Go(func() error { return httpserver.Run(gctx, srv, 20*time.Second) })
 	if err := g.Wait(); err != nil {
 		return err

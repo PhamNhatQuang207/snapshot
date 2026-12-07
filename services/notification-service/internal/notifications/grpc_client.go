@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
 	"time"
 
 	userv1 "github.com/PhamNhatQuang207/snapshot/gen/go/snapshot/user/v1"
@@ -19,6 +20,7 @@ func DialGRPC(target string) (*grpc.ClientConn, error) {
 		target,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultServiceConfig(roundRobinServiceConfig),
+		telemetry.GRPCDialOption(), // a client span per call, and traceparent in the call metadata
 	)
 }
 

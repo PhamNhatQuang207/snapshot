@@ -23,8 +23,9 @@ const (
 )
 
 type receiveResult struct {
-	body string
-	err  error
+	body  string
+	attrs map[string]types.MessageAttributeValue
+	err   error
 }
 
 // fakeSQS returns its results in order, then blocks like an empty long poll until cancelled.
@@ -58,9 +59,10 @@ func (f *fakeSQS) ReceiveMessage(ctx context.Context, in *sqs.ReceiveMessageInpu
 		}
 		suffix := string(rune('0' + n))
 		return &sqs.ReceiveMessageOutput{Messages: []types.Message{{
-			Body:          aws.String(r.body),
-			MessageId:     aws.String("m" + suffix),
-			ReceiptHandle: aws.String("r" + suffix),
+			Body:              aws.String(r.body),
+			MessageAttributes: r.attrs,
+			MessageId:         aws.String("m" + suffix),
+			ReceiptHandle:     aws.String("r" + suffix),
 		}}}, nil
 	}
 	if n == len(f.results)+1 {

@@ -47,7 +47,7 @@ func (h *handler) listNotifications(w http.ResponseWriter, r *http.Request) {
 
 	list, err := h.store.List(ctx, userID, ListLimit)
 	if err != nil {
-		h.logger.Error("list notifications failed", "user_id", userID, "err", err)
+		h.logger.ErrorContext(ctx, "list notifications failed", "user_id", userID, "err", err)
 		writeError(w, http.StatusServiceUnavailable, "notifications unavailable")
 		return
 	}

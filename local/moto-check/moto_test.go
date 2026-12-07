@@ -437,3 +437,42 @@ func TestS3PresignedPutAndSQSNotification(t *testing.T) {
 		}
 	}
 }
+
+// Tracing relies on this: with raw delivery, SNS copies message attributes (traceparent) to SQS.
+func TestSNSRawDeliveryForwardsTraceparent(t *testing.T) {
+	cfg := testConfig(t)
+	ctx := context.Background()
+	snsClient, sqsClient := sns.NewFromConfig(cfg), sqs.NewFromConfig(cfg)
+
+	topic := must[*sns.CreateTopicOutput](t)(snsClient.CreateTopic(ctx, &sns.CreateTopicInput{Name: aws.String(uniqueName("traced"))}))
+	t.Cleanup(func() { _, _ = snsClient.DeleteTopic(context.Background(), &sns.DeleteTopicInput{TopicArn: topic.TopicArn}) })
+	url, arn := createQueue(t, sqsClient, "traced", nil)
+	must[*sns.SubscribeOutput](t)(snsClient.Subscribe(ctx, &sns.SubscribeInput{
+		TopicArn: topic.TopicArn, Protocol: aws.String("sqs"), Endpoint: aws.String(arn),
+		Attributes: map[string]string{"RawMessageDelivery": "true", "FilterPolicy": `{"event_type":["post.created"]}`},
+	}))
+
+	const traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	must[*sns.PublishOutput](t)(snsClient.Publish(ctx, &sns.PublishInput{
+		TopicArn: topic.TopicArn,
+		Message:  aws.String(`{"id":"1","type":"post.created"}`),
+		MessageAttributes: map[string]snstypes.MessageAttributeValue{
+			"event_type":  {DataType: aws.String("String"), StringValue: aws.String("post.created")},
+			"traceparent": {DataType: aws.String("String"), StringValue: aws.String(traceparent)},
+		},
+	}))
+
+	out := must[*sqs.ReceiveMessageOutput](t)(sqsClient.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
+		QueueUrl: aws.String(url), WaitTimeSeconds: 2, MessageAttributeNames: []string{"All"},
+	}))
+	if len(out.Messages) != 1 {
+		t.Fatalf("got %d messages, want 1", len(out.Messages))
+	}
+	attrs := out.Messages[0].MessageAttributes
+	if got := aws.ToString(attrs["traceparent"].StringValue); got != traceparent {
+		t.Errorf("traceparent = %q, want %q (attributes %v)", got, traceparent, attrs)
+	}
+	if got := aws.ToString(attrs["event_type"].StringValue); got != "post.created" {
+		t.Errorf("event_type = %q, want post.created", got)
+	}
+}

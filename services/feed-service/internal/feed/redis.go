@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"github.com/redis/go-redis/extra/redisotel/v9"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -25,7 +26,10 @@ func NewRedisStore(addr string, useTLS bool) *RedisStore {
 	if useTLS {
 		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}
-	return &RedisStore{client: redis.NewClient(opts)}
+	client := redis.NewClient(opts)
+	// A span per Redis command. It only fails for client types other than *redis.Client.
+	_ = redisotel.InstrumentTracing(client)
+	return &RedisStore{client: client}
 }
 
 // Close closes the Redis client pool.
