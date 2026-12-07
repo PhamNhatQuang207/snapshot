@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/httpserver"
 	"github.com/PhamNhatQuang207/snapshot/services/post-service/internal/posts"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -21,14 +22,26 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(logger); err != nil {
-		logger.Error("post-service stopped", "err", err)
+	tel, err := telemetry.Setup(context.Background(), "post-service")
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("telemetry setup failed", "err", err)
+		os.Exit(1)
+	}
+	err = run(tel)
+	// Flush buffered spans and logs; 3s keeps the whole shutdown inside the pod's grace period.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	if shutdownErr := tel.Shutdown(ctx); shutdownErr != nil {
+		tel.Logger.Warn("telemetry flush failed", "err", shutdownErr)
+	}
+	cancel()
+	if err != nil {
+		tel.Logger.Error("post-service stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(tel *telemetry.Telemetry) error {
+	logger := tel.Logger
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
@@ -68,6 +81,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	telemetry.InstrumentAWS(&awsCfg) // a span for every SNS and S3 call
 
 	store, err := posts.NewPostgresStore(ctx, databaseURL)
 	if err != nil {
@@ -86,10 +100,10 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           posts.NewHandler(store, media, auth.NewVerifier(authCfg), logger),
+		Handler:           telemetry.HTTPHandler(posts.NewHandler(store, media, auth.NewVerifier(authCfg), logger)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	grpcSrv := grpc.NewServer()
+	grpcSrv := grpc.NewServer(telemetry.GRPCServerOption())
 	posts.RegisterGRPC(grpcSrv, store, logger)
 
 	relay := posts.NewRelay(store, posts.NewSNSPublisher(sns.NewFromConfig(awsCfg), topicARN), time.Second, logger)
@@ -99,6 +113,7 @@ func run(logger *slog.Logger) error {
 	// it. Wait returns only after both have stopped, so the store is still open while they finish.
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return relay.Run(gctx) })
+	g.Go(func() error { return tel.ServeMetrics(gctx, ":9464") }) // Prometheus scrapes this port
 	g.Go(func() error {
 		return httpserver.RunWithGRPC(gctx, srv, grpcSrv, ":"+grpcPort, 20*time.Second)
 	})

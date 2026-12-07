@@ -50,7 +50,7 @@ func (s *GRPCServer) GetPosts(ctx context.Context, req *postv1.GetPostsRequest) 
 		if errors.Is(err, ErrInvalidID) {
 			return nil, status.Error(codes.InvalidArgument, "invalid post_id")
 		}
-		s.logger.Error("grpc GetPosts failed", "count", len(ids), "err", err)
+		s.logger.ErrorContext(ctx, "grpc GetPosts failed", "count", len(ids), "err", err)
 		return nil, status.Error(codes.Internal, "internal error")
 	}
 
@@ -78,7 +78,7 @@ type HealthServer struct {
 func (s *HealthServer) Check(ctx context.Context, req *grpc_health_v1.HealthCheckRequest) (*grpc_health_v1.HealthCheckResponse, error) {
 	if req.GetService() == "readiness" {
 		if err := s.store.Ping(ctx); err != nil {
-			s.logger.Warn("grpc readiness check failed", "err", err)
+			s.logger.WarnContext(ctx, "grpc readiness check failed", "err", err)
 			return &grpc_health_v1.HealthCheckResponse{
 				Status: grpc_health_v1.HealthCheckResponse_NOT_SERVING,
 			}, nil

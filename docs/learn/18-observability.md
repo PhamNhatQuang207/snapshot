@@ -37,6 +37,20 @@ Every service calls `telemetry.Setup(ctx, "<service>")` first. It:
 
 Tests: `cd pkg/telemetry && go vet ./... && go test -race ./...`, also run once in CI by the user-service workflow.
 
+### Following a post through the outbox (post-service)
+
+Between services that call each other directly (HTTP, gRPC), the trace ID travels in a request header (`traceparent`) and the libraries handle it. Events are harder: `POST /api/posts` only *saves* the event in the `posts.outbox` table, in the same transaction as the post (note 13). A background loop, the **relay**, publishes it to SNS up to a second later, in another goroutine, and maybe in another pod. By then the request and its trace are gone.
+
+So the trace is written down with the event, like a tracking number on a parcel:
+
+1. `Create` saves `telemetry.Carrier(ctx)`, for example `{"traceparent": "00-<trace id>-<span id>-01"}`, in the new `trace_context` column (`jsonb`, default `{}`).
+2. The relay reads it back and starts a `post.created publish` span (kind *Producer*) as a **child of the saved request span**, so it lands in the same trace even though it runs later.
+3. The SNS publish sends `traceparent` as a **message attribute**, next to `event_type`, so the consumers can continue the trace (Task 4).
+
+Rows saved before this column existed have `{}`. They are still published; they just start a new trace.
+
+Also in post-service: every SQL query is a span (`otelpgx`), and so is every SNS/S3 call (`otelaws`).
+
 ## Interview talking points
 
 _(Filled in during the milestone.)_

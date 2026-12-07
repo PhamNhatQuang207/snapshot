@@ -122,16 +122,16 @@
 - Consumes: Task 1 `Setup`, `HTTPHandler`, `GRPCServerOption`, `InstrumentAWS`, `Carrier`, `FromCarrier`, `SNSAttributes`, `Tracer`.
 - Produces: `OutboxMessage{ID, Type, Payload string; TraceContext map[string]string}`; SNS messages carry `traceparent`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `TestCreateSavesTraceContext` (Postgres, `outbox_test.go`): `store.Create(spanCtx, alice, "hi", "")` then `mustSend` → `m.TraceContext["traceparent"]` has the span's trace ID.
   - `TestSendNextLegacyRowWithoutTraceContext` (Postgres): insert an outbox row without the new column (`INSERT INTO posts.outbox (id, event_type, payload) VALUES (...)`) → `SendNext` publishes it with `len(m.TraceContext) == 0`, row marked sent.
   - `TestRelayPublishesInsideSavedTrace` (`relay_test.go`, span recorder): a fake `OutboxSender` returns a message whose `TraceContext` came from span S → `publish` receives a ctx whose span has `TraceID == S.TraceID`, a parent span ID of `S.SpanID`, kind `Producer`, name `post.created publish`.
   - `TestSNSPublisherSendsTraceparent` (`sns_test.go`): publish with a span ctx → captured `PublishInput.MessageAttributes` has `event_type` **and** `traceparent`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
   Run: `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' go test -C services/post-service -count=1 ./internal/posts/` (needs `docker compose up -d postgres`) — Expected: FAIL (no `TraceContext` field).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
   - `schema.sql`: `ALTER TABLE posts.outbox ADD COLUMN IF NOT EXISTS trace_context jsonb NOT NULL DEFAULT '{}'::jsonb;`
   - `Create` saves `telemetry.Carrier(ctx)` into `trace_context`; `SendNext` selects it into `OutboxMessage.TraceContext`.
   - `Relay.publishAndLog`: `ctx = telemetry.FromCarrier(ctx, m.TraceContext)`, start span `post.created publish` (kind Producer; on error `span.RecordError` + status Error), use `logger.*Context(ctx, …)`.
@@ -140,12 +140,12 @@
   - `main.go`: `tel, err := telemetry.Setup(ctx, "post-service")` first (use `tel.Logger` everywhere; keep a plain JSON logger only for a `Setup` error); `telemetry.InstrumentAWS(&awsCfg)`; HTTP handler wrapped in `telemetry.HTTPHandler`; `grpc.NewServer(telemetry.GRPCServerOption())`; errgroup gains `tel.ServeMetrics(gctx, ":9464")`; after `g.Wait()`, `tel.Shutdown` with a 3 s context.
   - Switch log calls that have a request/message ctx in `handler.go`, `grpc.go`, `relay.go` to the `…Context` variants.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
   Run: `cd services/post-service && go vet ./... && go test ./...` and the Postgres command from Step 2 — Expected: PASS. Then `docker build -f services/post-service/Dockerfile .` — Expected: builds.
 
-- [ ] **Step 5: Note 18** — the outbox paragraph: why the trace context is saved in the row (the publish happens later, in another goroutine, maybe another pod).
+- [x] **Step 5: Note 18** — the outbox paragraph: why the trace context is saved in the row (the publish happens later, in another goroutine, maybe another pod).
 
-- [ ] **Step 6: Commit** `feat(post-service): trace requests and carry trace context through the outbox`
+- [x] **Step 6: Commit** `feat(post-service): trace requests and carry trace context through the outbox`
 
 ---
 

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
+	"github.com/exaring/otelpgx"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -22,7 +24,12 @@ type PostgresStore struct {
 }
 
 func NewPostgresStore(ctx context.Context, databaseURL string) (*PostgresStore, error) {
-	pool, err := pgxpool.New(ctx, databaseURL)
+	cfg, err := pgxpool.ParseConfig(databaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("parse postgres URL: %w", err)
+	}
+	cfg.ConnConfig.Tracer = otelpgx.NewTracer() // a span per SQL query
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("open postgres pool: %w", err)
 	}
@@ -75,8 +82,8 @@ func (s *PostgresStore) Create(ctx context.Context, authorID, caption, mediaKey 
 			return fmt.Errorf("encode event: %w", err)
 		}
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO posts.outbox (id, event_type, payload) VALUES ($1, $2, $3)`,
-			event.ID, event.Type, string(payload),
+			`INSERT INTO posts.outbox (id, event_type, payload, trace_context) VALUES ($1, $2, $3, $4)`,
+			event.ID, event.Type, string(payload), telemetry.Carrier(ctx),
 		); err != nil {
 			return fmt.Errorf("insert outbox event: %w", err)
 		}
