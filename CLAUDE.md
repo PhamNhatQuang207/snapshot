@@ -22,7 +22,7 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 
 ## Hard rules
 
-- **GitHub:** push only to the personal account repo `PhamNhatQuang207/snapshot`, never the work account. The local branch name differs from the remote, so push with `git push origin HEAD:main`.
+- **GitHub:** push only to the personal account repo `PhamNhatQuang207/snapshot`, never the work account. Work on a branch per milestone (e.g. `milestone-5`), never directly on `main`. Push the branch (`git push -u origin <branch>`) and open a pull request into `main` (`gh pr create --base main`); the owner reviews and merges. Never push to `main` directly.
 - **Commit identity:** repo-local `PhamNhatQuang207 <156569397+PhamNhatQuang207@users.noreply.github.com>`.
 - **No long-lived AWS keys** in the repo or CI. CI uses GitHub OIDC → `snapshot-github-actions` role.
 - **AWS Free plan** (credits expire 2027-02-17):

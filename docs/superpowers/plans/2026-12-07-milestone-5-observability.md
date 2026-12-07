@@ -13,7 +13,7 @@
 ## Global Constraints
 
 **Working rules**
-- Work on local branch `milestone-5` (created from `milestone-4` HEAD `978e71d`, which is `origin/main` + the design commit). Push only with `git push origin HEAD:main`, and only after the owner says yes.
+- Work on local branch `milestone-5` (created from `milestone-4` HEAD `978e71d`, which is `origin/main` + the design commit). Push only the branch (`git push -u origin milestone-5`) and open a pull request into `main`, and only after the owner says yes. The owner merges it (CLAUDE.md, changed 2026-12-07).
 - Tick each step (`- [x]`) in this file once verified, and include the ticks in that task's commit.
 - Before every commit: read `git status`; stage only the task's files plus this plan (never `.playwright-mcp/`, Terraform plan or state files, `lambdas/thumbnail/dist/`). Repo-local identity `PhamNhatQuang207 <156569397+PhamNhatQuang207@users.noreply.github.com>`.
 - TDD: failing test first, watch it fail, minimal change, watch it pass.
@@ -280,7 +280,7 @@ Releases (namespace `monitoring`, `create_namespace = true` on the first; each `
 
 Needs: Tasks 1–7 pushed to `main` (ASK first — CI builds the four new images and Argo CD needs the chart change on `main`), then `make up` (ASK first).
 
-- [ ] **Step 1:** Ask the owner to approve the push; `git push origin HEAD:main`; wait for the four service workflows to pass and commit their image tags; `git pull --rebase` those deploy commits.
+- [ ] **Step 1:** Ask the owner to approve the push; `git push -u origin milestone-5` and `gh pr create --base main`; wait for the pull-request checks to pass; the owner merges. Images are built and their tags committed only on `main` (and Argo CD deploys `main`), so wait for the four service workflows on `main` to commit their image tags, then update the local branch from `origin/main`.
 - [ ] **Step 2:** Ask the owner to approve `make up` (`AWS_PROFILE=quang-son-free-acc`). Expected: finishes unattended and prints the Grafana hint.
 - [ ] **Step 3: Verify** — `kubectl -n monitoring get pods` all `Running`; Prometheus targets page shows 8 `snapshot` targets `UP` (4 services × 2 replicas); post as alice in the CloudFront site → the cross-service trace appears in Grafana (same span list as Task 5 Step 7); "Snapshot AWS" dashboard shows CloudWatch data. If CloudWatch says "no credentials", Grafana's SDK isn't using Pod Identity: switch the Grafana role to IRSA (EKS module's OIDC provider) and record why in note 18.
 - [ ] **Step 4: Alert demo on EKS** — `kubectl -n argocd patch application post-service --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'`; `kubectl -n snapshot scale deploy/post-service --replicas=0`; keep loading the home feed through CloudFront for ~4 minutes (refresh the logged-in page every ~10 s, or loop `curl` with the access token copied from the browser) → alert firing for `feed-service`; scale back to 2 and restore auto-sync (`... -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'`) → resolves; `kubectl -n argocd get application post-service` → `Synced`/`Healthy`.
