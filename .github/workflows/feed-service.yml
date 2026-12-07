@@ -6,10 +6,10 @@ name: feed-service
 
 on:
   pull_request:
-    paths: ["services/feed-service/**", "gen/go/**", "pkg/auth/**", "events/post-created.json", ".github/workflows/feed-service.yml"]
+    paths: ["services/feed-service/**", "gen/go/**", "pkg/auth/**", "pkg/telemetry/**", "events/post-created.json", ".github/workflows/feed-service.yml"]
   push:
     branches: [main]
-    paths: ["services/feed-service/**", "gen/go/**", "pkg/auth/**", "events/post-created.json", ".github/workflows/feed-service.yml"]
+    paths: ["services/feed-service/**", "gen/go/**", "pkg/auth/**", "pkg/telemetry/**", "events/post-created.json", ".github/workflows/feed-service.yml"]
 
 permissions:
   contents: read

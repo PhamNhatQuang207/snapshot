@@ -85,7 +85,7 @@
   - `func ContextFromSQS(ctx context.Context, attrs map[string]sqstypes.MessageAttributeValue) context.Context`
   - `func Tracer() trace.Tracer` / `func Meter() metric.Meter` — scoped to `github.com/PhamNhatQuang207/snapshot`.
 
-- [ ] **Step 1: Write the failing tests** (use `sdk/trace/tracetest.NewSpanRecorder` and an SDK `TracerProvider` set as global in tests; reset it in `t.Cleanup`)
+- [x] **Step 1: Write the failing tests** (use `sdk/trace/tracetest.NewSpanRecorder` and an SDK `TracerProvider` set as global in tests; reset it in `t.Cleanup`)
   - `TestCarrierRoundTrip`: start a span; `FromCarrier(context.Background(), Carrier(ctx))` → `trace.SpanContextFromContext` has the same `TraceID` and `SpanID`, and `IsRemote() == true`.
   - `TestCarrierWithoutSpanIsEmpty`: `len(Carrier(context.Background())) == 0`.
   - `TestSNSAttributesAddsTraceparent`: attrs starts with `event_type`; after the call it still has `event_type` and has `traceparent` with `DataType "String"` and a value matching `^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$` whose trace ID equals the span's.
@@ -98,17 +98,17 @@
   - `TestSetupWithUnreachableCollector`: `t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:1")`; `Setup` returns within 1 s; log a line, start/end a span; `Shutdown` with a 3 s context returns within 3.5 s (error allowed).
   - `TestServeMetricsExposesCounter`: `Setup` without endpoint; add 1 to `Meter().Int64Counter("snapshot.test")`; `ServeMetrics` on a free port (listen on `127.0.0.1:0`, read the port, close, pass that address); `GET /metrics` body contains `snapshot_test_total 1`; cancel ctx → `ServeMetrics` returns nil.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
   Run: `cd pkg/telemetry && go test ./...` — Expected: FAIL (undefined: `Setup`, `Carrier`, …).
 
-- [ ] **Step 3: Implement the interfaces above** in the listed files (`go get` the Tech Stack versions; module `go 1.27`).
+- [x] **Step 3: Implement the interfaces above** in the listed files (`go get` the Tech Stack versions; module `go 1.27`).
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
   Run: `cd pkg/telemetry && go vet ./... && go test -race ./...` — Expected: PASS. If the Prometheus exporter names the counter differently than `snapshot_test_total`, record the real naming rule in note 18 (Task 5's alert rule depends on it).
 
-- [ ] **Step 5: Note 18** — "What it is" (metrics/logs/traces, OTLP push vs Prometheus pull), "How it's wired here" (pkg/telemetry, why a separate metrics port, why probes are filtered).
+- [x] **Step 5: Note 18** — "What it is" (metrics/logs/traces, OTLP push vs Prometheus pull), "How it's wired here" (pkg/telemetry, why a separate metrics port, why probes are filtered).
 
-- [ ] **Step 6: Commit** `feat(telemetry): add shared OpenTelemetry module`
+- [x] **Step 6: Commit** `feat(telemetry): add shared OpenTelemetry module`
 
 ---
 
