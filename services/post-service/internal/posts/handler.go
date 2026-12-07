@@ -42,7 +42,7 @@ func (h *handler) healthz(w http.ResponseWriter, r *http.Request) {
 // readyz is the readiness probe: only send traffic here if the database answers.
 func (h *handler) readyz(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.Ping(r.Context()); err != nil {
-		h.logger.Warn("readiness check failed", "err", err)
+		h.logger.WarnContext(r.Context(), "readiness check failed", "err", err)
 		writeError(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
@@ -129,7 +129,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) internalError(w http.ResponseWriter, r *http.Request, err error) {
-	h.logger.Error("request failed", "path", r.URL.Path, "method", r.Method, "err", err)
+	h.logger.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "method", r.Method, "err", err)
 	writeError(w, http.StatusInternalServerError, "internal error")
 }
 

@@ -43,7 +43,7 @@ func (h *handler) healthz(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) readyz(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.Ping(r.Context()); err != nil {
-		h.logger.Warn("readiness check failed", "err", err)
+		h.logger.WarnContext(r.Context(), "readiness check failed", "err", err)
 		writeError(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
@@ -151,9 +151,9 @@ func (h *handler) follow(w http.ResponseWriter, r *http.Request) {
 		pubCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), publishTimeout)
 		defer cancel()
 		if err := h.publisher.Publish(pubCtx, event); err != nil {
-			h.logger.Error("publish follow event failed", "event_id", event.ID, "event_type", event.Type, "err", err)
+			h.logger.ErrorContext(pubCtx, "publish follow event failed", "event_id", event.ID, "event_type", event.Type, "err", err)
 		} else {
-			h.logger.Info("follow event published", "event_id", event.ID, "event_type", event.Type)
+			h.logger.InfoContext(pubCtx, "follow event published", "event_id", event.ID, "event_type", event.Type)
 		}
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -182,7 +182,7 @@ func (h *handler) writeFollowError(w http.ResponseWriter, r *http.Request, err e
 }
 
 func (h *handler) internalError(w http.ResponseWriter, r *http.Request, err error) {
-	h.logger.Error("request failed", "path", r.URL.Path, "method", r.Method, "err", err)
+	h.logger.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "method", r.Method, "err", err)
 	writeError(w, http.StatusInternalServerError, "internal error")
 }
 

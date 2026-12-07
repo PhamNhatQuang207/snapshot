@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
 	"io"
 	"log/slog"
 	"strings"
@@ -140,5 +143,57 @@ func TestRelay_LogsEventIDAndType(t *testing.T) {
 				t.Errorf("failure log %q does not contain the error", line)
 			}
 		})
+	}
+}
+
+// oneMessageSender hands m to publish once, then reports an empty outbox.
+type oneMessageSender struct {
+	m    OutboxMessage
+	sent bool
+}
+
+func (s *oneMessageSender) SendNext(ctx context.Context, publish PublishFunc) (bool, error) {
+	if s.sent {
+		return false, nil
+	}
+	s.sent = true
+	return true, publish(ctx, s.m)
+}
+
+func TestRelayPublishesInsideSavedTrace(t *testing.T) {
+	rec := useTestTracer(t)
+	reqCtx, reqSpan := telemetry.Tracer().Start(context.Background(), "POST /api/posts")
+	reqSpan.End()
+	m := OutboxMessage{ID: "event-1", Type: EventPostCreated, Payload: "{}", TraceContext: telemetry.Carrier(reqCtx)}
+
+	published := make(chan context.Context, 1)
+	publish := func(ctx context.Context, _ OutboxMessage) error { published <- ctx; return nil }
+	stop := startRelay(t, NewRelay(&oneMessageSender{m: m}, publish, time.Hour, discardLogger()))
+	var pubCtx context.Context
+	select {
+	case pubCtx = <-published:
+	case <-time.After(time.Second):
+		t.Fatal("publish was not called")
+	}
+	stop()
+
+	sc := trace.SpanContextFromContext(pubCtx)
+	if sc.TraceID() != reqSpan.SpanContext().TraceID() {
+		t.Fatalf("publish trace ID = %s, want the saved request trace %s", sc.TraceID(), reqSpan.SpanContext().TraceID())
+	}
+	var span sdktrace.ReadOnlySpan
+	for _, s := range rec.Ended() {
+		if s.SpanContext().SpanID() == sc.SpanID() {
+			span = s
+		}
+	}
+	if span == nil {
+		t.Fatal("the span publish ran in was not ended/recorded")
+	}
+	if span.Name() != "post.created publish" || span.SpanKind() != trace.SpanKindProducer {
+		t.Errorf("span = %q kind %v, want %q kind Producer", span.Name(), span.SpanKind(), "post.created publish")
+	}
+	if span.Parent().SpanID() != reqSpan.SpanContext().SpanID() {
+		t.Errorf("parent = %s, want the request span %s", span.Parent().SpanID(), reqSpan.SpanContext().SpanID())
 	}
 }

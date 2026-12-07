@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
+	"go.opentelemetry.io/otel/trace"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -157,7 +160,7 @@ func TestPostgresOutbox_FailureDoesNotBlockLaterRows(t *testing.T) {
 	}
 
 	mustExec(t, store, "UPDATE posts.outbox SET next_attempt_at = now() WHERE id = $1", failed.ID)
-	if retried := mustSend(t, store); retried != failed {
+	if retried := mustSend(t, store); !reflect.DeepEqual(retried, failed) {
 		t.Fatalf("retry = %+v, want exactly the same message %+v", retried, failed)
 	}
 }
@@ -195,5 +198,35 @@ func TestPostgresOutbox_EmptyReturnsNotFound(t *testing.T) {
 	})
 	if found || err != nil {
 		t.Fatalf("SendNext = (%v, %v), want (false, nil)", found, err)
+	}
+}
+
+func TestCreateSavesTraceContext(t *testing.T) {
+	store := newOutboxStore(t)
+	useTestTracer(t)
+	ctx, span := telemetry.Tracer().Start(context.Background(), "POST /api/posts")
+	if _, err := store.Create(ctx, testAuthor, "traced", ""); err != nil {
+		t.Fatal(err)
+	}
+	span.End()
+
+	m := mustSend(t, store)
+	got := trace.SpanContextFromContext(telemetry.FromCarrier(context.Background(), m.TraceContext))
+	if got.TraceID() != span.SpanContext().TraceID() {
+		t.Fatalf("saved trace ID = %s, want %s (TraceContext %v)", got.TraceID(), span.SpanContext().TraceID(), m.TraceContext)
+	}
+}
+
+// Rows saved before the trace_context column existed get its default and must still be sent.
+func TestSendNextLegacyRowWithoutTraceContext(t *testing.T) {
+	store := newOutboxStore(t)
+	mustExec(t, store, `INSERT INTO posts.outbox (id, event_type, payload) VALUES ('22222222-2222-2222-2222-222222222222', 'post.created', '{}')`)
+
+	m := mustSend(t, store)
+	if len(m.TraceContext) != 0 {
+		t.Errorf("TraceContext = %v, want empty", m.TraceContext)
+	}
+	if n := mustCount(t, store, "SELECT count(*) FROM posts.outbox WHERE sent_at IS NOT NULL"); n != 1 {
+		t.Errorf("sent rows = %d, want 1", n)
 	}
 }

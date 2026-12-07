@@ -6,10 +6,10 @@ name: post-service
 
 on:
   pull_request:
-    paths: ["services/post-service/**", "gen/go/**", "pkg/auth/**", "events/post-created.json", ".github/workflows/post-service.yml"]
+    paths: ["services/post-service/**", "gen/go/**", "pkg/auth/**", "pkg/telemetry/**", "events/post-created.json", ".github/workflows/post-service.yml"]
   push:
     branches: [main]
-    paths: ["services/post-service/**", "gen/go/**", "pkg/auth/**", "events/post-created.json", ".github/workflows/post-service.yml"]
+    paths: ["services/post-service/**", "gen/go/**", "pkg/auth/**", "pkg/telemetry/**", "events/post-created.json", ".github/workflows/post-service.yml"]
 
 permissions:
   contents: read

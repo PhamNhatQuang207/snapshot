@@ -39,7 +39,7 @@ func (h *handler) healthz(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) readyz(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.Ping(r.Context()); err != nil {
-		h.logger.Warn("readiness check failed", "err", err)
+		h.logger.WarnContext(r.Context(), "readiness check failed", "err", err)
 		writeError(w, http.StatusServiceUnavailable, "redis unavailable")
 		return
 	}
@@ -64,11 +64,11 @@ func (h *handler) getFeed(w http.ResponseWriter, r *http.Request) {
 	hydrated, err := h.posts.GetPosts(r.Context(), ids)
 	if err != nil {
 		if isTimeoutErr(err) {
-			h.logger.Warn("upstream post-service timed out", "err", err)
+			h.logger.WarnContext(r.Context(), "upstream post-service timed out", "err", err)
 			writeError(w, http.StatusGatewayTimeout, "upstream post-service timed out")
 			return
 		}
-		h.logger.Error("upstream post-service failed", "err", err)
+		h.logger.ErrorContext(r.Context(), "upstream post-service failed", "err", err)
 		writeError(w, http.StatusBadGateway, "upstream post-service unavailable")
 		return
 	}
@@ -96,7 +96,7 @@ func isTimeoutErr(err error) bool {
 }
 
 func (h *handler) internalError(w http.ResponseWriter, r *http.Request, err error) {
-	h.logger.Error("request failed", "path", r.URL.Path, "method", r.Method, "err", err)
+	h.logger.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "method", r.Method, "err", err)
 	writeError(w, http.StatusInternalServerError, "internal error")
 }
 

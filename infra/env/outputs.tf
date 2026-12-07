@@ -121,3 +121,9 @@ output "demo_password" {
   value     = random_password.demo.result
   sensitive = true
 }
+
+output "grafana_password" {
+  description = "Grafana admin password (user: admin). Open Grafana with the port-forward command up.sh prints."
+  value       = random_password.grafana.result
+  sensitive   = true
+}

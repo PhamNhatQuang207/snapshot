@@ -1,0 +1,57 @@
+# Unit tests for rules.yaml: scripts/test-alerts.sh (runs promtool in the pinned Prometheus image).
+# Traffic is 100 requests/minute: 25 per 15-second sample.
+rule_files: [rules.yaml]
+evaluation_interval: 15s
+
+tests:
+  # 10% of feed-service requests fail: pending first (the "for: 2m"), firing after 2 minutes.
+  - interval: 15s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="200"}'
+        values: '0+22.5x20'
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="502"}'
+        values: '0+2.5x20'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: SnapshotHighErrorRate
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: SnapshotHighErrorRate
+        exp_alerts:
+          - exp_labels: { service: feed-service, severity: warning }
+            exp_annotations:
+              summary: "feed-service: more than 5% of requests fail with 5xx"
+
+  # 1% failing is below the 5% threshold: no alert.
+  - interval: 15s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="200"}'
+        values: '0+24.75x20'
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="500"}'
+        values: '0+0.25x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SnapshotHighErrorRate
+        exp_alerts: []
+
+  # 4xx (the client's fault, e.g. 401 without a token) never counts as an error.
+  - interval: 15s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="401"}'
+        values: '0+25x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SnapshotHighErrorRate
+        exp_alerts: []
+
+  # Errors that stop after a minute resolve before the alert ever fires.
+  - interval: 15s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="200"}'
+        values: '0+22.5x20'
+      - series: 'http_server_request_duration_seconds_count{service="feed-service",http_response_status_code="502"}'
+        values: '0+2.5x4 10x16'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SnapshotHighErrorRate
+        exp_alerts: []

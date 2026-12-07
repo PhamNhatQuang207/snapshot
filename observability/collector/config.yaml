@@ -1,0 +1,37 @@
+# OpenTelemetry Collector pipeline, shared by docker-compose and the EKS Helm release (Terraform
+# reads this file). The services push traces and logs here over OTLP/gRPC; the collector batches
+# them and forwards traces to Tempo and logs to Loki. Where they go is set by two environment
+# variables, so the same file works locally and in the cluster.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  # Drop data instead of growing without bound if Tempo or Loki is slow or down.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  # Send in batches: far fewer, larger requests to the backends.
+  batch: {}
+
+exporters:
+  otlp_grpc/tempo:
+    endpoint: ${env:TEMPO_OTLP_ENDPOINT} # host:port, e.g. tempo:4317
+    tls:
+      insecure: true # in-cluster / compose network only
+  otlp_http/loki:
+    endpoint: ${env:LOKI_OTLP_ENDPOINT} # Loki's native OTLP endpoint, e.g. http://loki:3100/otlp
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/tempo]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/loki]

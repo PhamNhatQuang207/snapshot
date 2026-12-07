@@ -20,4 +20,7 @@ CREATE TABLE IF NOT EXISTS posts.outbox (
   next_attempt_at timestamptz NOT NULL DEFAULT now(),
   sent_at         timestamptz
 );
+-- The trace the event was saved in (W3C traceparent etc.), so the publish, which happens later and
+-- maybe in another pod, joins that trace. Rows from before tracing existed get '{}' and start a new one.
+ALTER TABLE posts.outbox ADD COLUMN IF NOT EXISTS trace_context jsonb NOT NULL DEFAULT '{}'::jsonb;
 CREATE INDEX IF NOT EXISTS outbox_unsent_idx ON posts.outbox (next_attempt_at, created_at) WHERE sent_at IS NULL;

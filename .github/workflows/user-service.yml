@@ -6,10 +6,10 @@ name: user-service
 
 on:
   pull_request:
-    paths: ["services/user-service/**", "gen/go/**", "pkg/auth/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
+    paths: ["services/user-service/**", "gen/go/**", "pkg/auth/**", "pkg/telemetry/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
   push:
     branches: [main]
-    paths: ["services/user-service/**", "gen/go/**", "pkg/auth/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
+    paths: ["services/user-service/**", "gen/go/**", "pkg/auth/**", "pkg/telemetry/**", "events/user-followed.json", ".github/workflows/user-service.yml"]
 
 permissions:
   contents: read
@@ -39,6 +39,10 @@ jobs:
       # The shared token checker (pkg/auth) is tested here, once, rather than in all four workflows.
       - name: Test shared auth module
         working-directory: pkg/auth
+        run: go vet ./... && go test -race ./...
+      # Same for the shared OpenTelemetry module (pkg/telemetry).
+      - name: Test shared telemetry module
+        working-directory: pkg/telemetry
         run: go vet ./... && go test -race ./...
       - id: meta
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"

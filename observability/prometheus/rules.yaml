@@ -1,0 +1,18 @@
+# Prometheus alert rules, shared by docker-compose and EKS (Terraform reads this file).
+# Tests: scripts/test-alerts.sh
+groups:
+  - name: snapshot
+    rules:
+      # More than 5% of a service's requests fail on the server side (5xx) for 2 minutes.
+      # 4xx are the client's fault (bad input, no token) and don't count. "for: 2m" ignores a
+      # single bad scrape or a deploy blip: the condition must hold on every evaluation for 2 minutes.
+      - alert: SnapshotHighErrorRate
+        expr: |
+          sum by (service) (rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[1m]))
+            / sum by (service) (rate(http_server_request_duration_seconds_count[1m]))
+            > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: more than 5% of requests fail with 5xx"

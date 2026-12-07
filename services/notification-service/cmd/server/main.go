@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
 	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/consumer"
 	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/httpserver"
 	"github.com/PhamNhatQuang207/snapshot/services/notification-service/internal/notifications"
@@ -22,14 +23,26 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(logger); err != nil {
-		logger.Error("notification-service stopped", "err", err)
+	tel, err := telemetry.Setup(context.Background(), "notification-service")
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("telemetry setup failed", "err", err)
+		os.Exit(1)
+	}
+	err = run(tel)
+	// Flush buffered spans and logs; 3s keeps the whole shutdown inside the pod's grace period.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	if shutdownErr := tel.Shutdown(ctx); shutdownErr != nil {
+		tel.Logger.Warn("telemetry flush failed", "err", shutdownErr)
+	}
+	cancel()
+	if err != nil {
+		tel.Logger.Error("notification-service stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(tel *telemetry.Telemetry) error {
+	logger := tel.Logger
 	queueURL := os.Getenv("NOTIFICATION_QUEUE_URL")
 	if queueURL == "" {
 		return errors.New("NOTIFICATION_QUEUE_URL is required")
@@ -64,6 +77,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	telemetry.InstrumentAWS(&awsCfg) // a span for every SQS and DynamoDB call
 
 	store := notifications.NewDynamoStore(dynamodb.NewFromConfig(awsCfg), table)
 
@@ -76,7 +90,7 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           notifications.NewHandler(store, auth.NewVerifier(authCfg), logger),
+		Handler:           telemetry.HTTPHandler(notifications.NewHandler(store, auth.NewVerifier(authCfg), logger)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	events := consumer.New(sqs.NewFromConfig(awsCfg), queueURL, notifications.NewEventHandler(store, followers), logger)
@@ -91,6 +105,7 @@ func run(logger *slog.Logger) error {
 	// If either part fails, the group stops the other and the process exits so Kubernetes restarts it.
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return events.Run(gctx) })
+	g.Go(func() error { return tel.ServeMetrics(gctx, ":9464") }) // Prometheus scrapes this port
 	g.Go(func() error { return httpserver.Run(gctx, srv, 20*time.Second) })
 	if err := g.Wait(); err != nil {
 		return err

@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
+	"go.opentelemetry.io/otel/trace"
 	"io"
 	"log/slog"
 	"net/http"
@@ -454,5 +456,29 @@ func TestFollow_SlowPublishIsBounded(t *testing.T) {
 	assertStatus(t, rec, http.StatusNoContent)
 	if elapsed >= 3*time.Second {
 		t.Fatalf("follow took %v, want under 3s", elapsed)
+	}
+}
+
+// The follow event is published after the response is decided, on a context detached from the
+// client; it must still belong to the request's trace.
+func TestFollowPublishesInRequestTrace(t *testing.T) {
+	rec := useTestTracer(t)
+	fs := newFakeStore()
+	pub := &fakePublisher{}
+	h, iss := newHandler(t, fs, pub, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h = telemetry.HTTPHandler(h)
+	alice, _ := fs.EnsureUser(context.Background(), aliceID, "alice", "Alice")
+
+	assertStatus(t, doAuthReq(t, h, http.MethodPost, "/api/users/"+alice.ID+"/follow", "", iss.Token(t, bobID, "bob")), http.StatusNoContent)
+
+	if len(pub.contexts) != 1 {
+		t.Fatalf("publish calls = %d, want 1", len(pub.contexts))
+	}
+	spans := rec.Ended()
+	if len(spans) != 1 {
+		t.Fatalf("server spans = %d, want 1", len(spans))
+	}
+	if got := trace.SpanContextFromContext(pub.contexts[0]).TraceID(); got != spans[0].SpanContext().TraceID() {
+		t.Errorf("publish trace = %s, want request trace %s", got, spans[0].SpanContext().TraceID())
 	}
 }

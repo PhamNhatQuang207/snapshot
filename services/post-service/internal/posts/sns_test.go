@@ -3,6 +3,8 @@ package posts
 import (
 	"context"
 	"errors"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -41,5 +43,23 @@ func TestSNSPublisher_SendsPayloadAndType(t *testing.T) {
 	client.err = errors.New("sns down")
 	if err := NewSNSPublisher(client, topic)(context.Background(), m); !errors.Is(err, client.err) {
 		t.Errorf("err = %v, want %v", err, client.err)
+	}
+}
+
+func TestSNSPublisherSendsTraceparent(t *testing.T) {
+	useTestTracer(t)
+	ctx, span := telemetry.Tracer().Start(context.Background(), "post.created publish")
+	defer span.End()
+	client := &fakeSNS{}
+	m := OutboxMessage{ID: "event-1", Type: EventPostCreated, Payload: "{}"}
+	if err := NewSNSPublisher(client, "arn:aws:sns:ap-southeast-1:123456789012:snapshot-events")(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := client.in.MessageAttributes["event_type"]; !ok {
+		t.Error("event_type attribute missing")
+	}
+	tp := aws.ToString(client.in.MessageAttributes["traceparent"].StringValue)
+	if !strings.Contains(tp, span.SpanContext().TraceID().String()) {
+		t.Errorf("traceparent = %q, want it to carry trace %s", tp, span.SpanContext().TraceID())
 	}
 }

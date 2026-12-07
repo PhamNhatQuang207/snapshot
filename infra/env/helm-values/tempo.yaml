@@ -1,0 +1,13 @@
+# Tempo as one process, traces on the pod's disk (emptyDir), kept for one session.
+tempo:
+  retention: 6h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+persistence:
+  enabled: false

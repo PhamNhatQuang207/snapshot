@@ -1,0 +1,31 @@
+# Loki as one process with its data on the pod's disk (emptyDir): enough for one session's logs.
+# The chart's defaults are for a scalable, highly available setup; everything below turns that off.
+deploymentMode: Monolithic
+loki:
+  auth_enabled: false # one tenant, in-cluster only
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: filesystem
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13 # needed for OTLP logs (structured metadata such as trace_id)
+        index: { prefix: index_, period: 24h }
+singleBinary:
+  replicas: 1
+  persistence:
+    enabled: false
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 512Mi }
+read: { replicas: 0 }
+write: { replicas: 0 }
+backend: { replicas: 0 }
+gateway: { enabled: false }
+lokiCanary: { enabled: false }
+test: { enabled: false }
+chunksCache: { enabled: false }
+resultsCache: { enabled: false }

@@ -62,3 +62,5 @@ scripts/seed.sh "https://$domain"
 elapsed=$((SECONDS - start))
 echo "Snapshot is up: https://$domain  (took $((elapsed / 60))m$((elapsed % 60))s)"
 echo "Demo logins: alice and bob; password: terraform -chdir=infra/env output -raw demo_password"
+echo "Grafana: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80  -> http://localhost:3000"
+echo "         user admin; password: terraform -chdir=infra/env output -raw grafana_password"

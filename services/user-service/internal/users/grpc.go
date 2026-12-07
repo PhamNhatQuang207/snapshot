@@ -36,7 +36,7 @@ func (s *GRPCServer) GetFollowers(ctx context.Context, req *userv1.GetFollowersR
 		if errors.Is(err, ErrInvalidID) {
 			return nil, status.Error(codes.InvalidArgument, "invalid user_id")
 		}
-		s.logger.Error("grpc GetFollowers failed", "user_id", userID, "err", err)
+		s.logger.ErrorContext(ctx, "grpc GetFollowers failed", "user_id", userID, "err", err)
 		return nil, status.Error(codes.Internal, "internal error")
 	}
 	return &userv1.GetFollowersResponse{FollowerIds: ids}, nil
@@ -54,7 +54,7 @@ type HealthServer struct {
 func (s *HealthServer) Check(ctx context.Context, req *grpc_health_v1.HealthCheckRequest) (*grpc_health_v1.HealthCheckResponse, error) {
 	if req.GetService() == "readiness" {
 		if err := s.store.Ping(ctx); err != nil {
-			s.logger.Warn("grpc readiness check failed", "err", err)
+			s.logger.WarnContext(ctx, "grpc readiness check failed", "err", err)
 			return &grpc_health_v1.HealthCheckResponse{
 				Status: grpc_health_v1.HealthCheckResponse_NOT_SERVING,
 			}, nil
