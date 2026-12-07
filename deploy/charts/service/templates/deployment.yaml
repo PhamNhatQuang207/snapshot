@@ -20,7 +20,8 @@ spec:
         app.kubernetes.io/name: {{ .Release.Name }}
     spec:
       serviceAccountName: {{ .Release.Name }}
-      terminationGracePeriodSeconds: 30 # time to finish in-flight requests after SIGTERM
+      # Time to finish after SIGTERM: 10s preStop + up to 20s app shutdown + 3s telemetry flush.
+      terminationGracePeriodSeconds: 35
       securityContext:
         runAsNonRoot: true
       containers:
@@ -33,6 +34,10 @@ spec:
             - name: grpc
               containerPort: {{ .Values.grpc.port }}
             {{- end }}
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+            {{- end }}
           env:
             - name: PORT
               value: {{ .Values.containerPort | quote }}
@@ -40,6 +45,17 @@ spec:
             - name: GRPC_PORT
               value: {{ .Values.grpc.port | quote }}
             {{- end }}
+            # OpenTelemetry: who we are, where to send traces and logs, and which pod sent them.
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Release.Name | quote }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.otel.endpoint | quote }}
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "k8s.pod.name=$(POD_NAME),k8s.namespace.name=$(POD_NAMESPACE)"
             {{- range $k := keys .Values.env | sortAlpha }}
             - name: {{ $k }}
               value: {{ index $.Values.env $k | quote }}

@@ -241,11 +241,11 @@
 - Modify: `deploy/charts/service/templates/deployment.yaml` (container port `metrics`; env `OTEL_SERVICE_NAME = .Release.Name`, `OTEL_EXPORTER_OTLP_ENDPOINT = .Values.otel.endpoint`, `OTEL_RESOURCE_ATTRIBUTES = k8s.pod.name=$(POD_NAME),k8s.namespace.name=$(POD_NAMESPACE)` via downward API `POD_NAME`/`POD_NAMESPACE`; `terminationGracePeriodSeconds: 35` with the updated comment)
 - Create: `deploy/charts/service/templates/podmonitor.yaml` (`monitoring.coreos.com/v1` `PodMonitor`, rendered when `metrics.enabled`; selects `app.kubernetes.io/name: {{ .Release.Name }}`; endpoint port `metrics`, path `/metrics`, interval `15s`; relabel `__meta_kubernetes_pod_label_app_kubernetes_io_name` → `service`)
 
-- [ ] **Step 1: Write the failing check** — `helm template t deploy/charts/service -f deploy/values/feed-service.yaml | grep -E 'kind: PodMonitor|containerPort: 9464|OTEL_EXPORTER_OTLP_ENDPOINT|terminationGracePeriodSeconds: 35'` — Expected now: no matches.
-- [ ] **Step 2: Implement** the files above.
-- [ ] **Step 3: Verify** — the same command shows all four; `helm template t deploy/charts/service -f deploy/values/feed-service.yaml --set metrics.enabled=false | grep -c PodMonitor` → `0`; `helm lint deploy/charts/service -f deploy/values/post-service.yaml` passes. Confirm the `Service` objects (used by the ALB `TargetGroupBinding`) gained **no** metrics port.
-- [ ] **Step 4: Note 18** — PodMonitor vs ServiceMonitor, why metrics are not behind the ALB.
-- [ ] **Step 5: Commit** `feat(chart): expose metrics to Prometheus and send telemetry to the collector`
+- [x] **Step 1: Write the failing check** — `helm template t deploy/charts/service -f deploy/values/feed-service.yaml | grep -E 'kind: PodMonitor|containerPort: 9464|OTEL_EXPORTER_OTLP_ENDPOINT|terminationGracePeriodSeconds: 35'` — Expected now: no matches.
+- [x] **Step 2: Implement** the files above.
+- [x] **Step 3: Verify** — the same command shows all four; `helm template t deploy/charts/service -f deploy/values/feed-service.yaml --set metrics.enabled=false | grep -c PodMonitor` → `0`; `helm lint deploy/charts/service -f deploy/values/post-service.yaml` passes. Confirm the `Service` objects (used by the ALB `TargetGroupBinding`) gained **no** metrics port.
+- [x] **Step 4: Note 18** — PodMonitor vs ServiceMonitor, why metrics are not behind the ALB.
+- [x] **Step 5: Commit** `feat(chart): expose metrics to Prometheus and send telemetry to the collector`
 
 ---
 

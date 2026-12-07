@@ -122,6 +122,16 @@ After editing `rules.yaml`, run `docker compose restart prometheus`: Prometheus 
 
 Screenshots: `img/local-trace.png`, `img/local-dashboard.png`, `img/local-alert.png`.
 
+### On Kubernetes: the shared Helm chart
+
+Every service's pods (`deploy/charts/service`) now get:
+
+- a `metrics` container port (9464) and a **PodMonitor**. prometheus-operator (part of kube-prometheus-stack) watches PodMonitor objects and turns each one into Prometheus scrape config. Adding a service needs no Prometheus edit: the chart ships its own "please scrape me" note.
+  - *PodMonitor vs ServiceMonitor:* a ServiceMonitor finds pods through a Kubernetes Service and its port. Our Services are what the ALB's TargetGroupBinding points at, so giving them a metrics port is one mistake away from exposing it. A PodMonitor selects pods by label and needs no Service at all.
+  - It relabels the pod label `app.kubernetes.io/name` into `service`, the same label the local Prometheus adds, so one dashboard and one alert rule work in both places.
+- `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT` (the in-cluster collector), and `OTEL_RESOURCE_ATTRIBUTES` with the pod name and namespace (from the Kubernetes downward API), so a trace says which pod handled each step.
+- `terminationGracePeriodSeconds: 35` (was 30): 10 s preStop (ALB deregistration) + up to 20 s graceful shutdown + 3 s to flush the last spans and logs.
+
 ## Interview talking points
 
 _(Filled in during the milestone.)_

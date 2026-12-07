@@ -1,0 +1,23 @@
+{{- if .Values.metrics.enabled }}
+# Tells Prometheus (prometheus-operator) to scrape every pod of this service on its metrics port.
+# A PodMonitor targets pods directly, so the Service in front of them (used by the ALB) never gets
+# a metrics port.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Release.Name }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Release.Name }}
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+      relabelings:
+        # service="<name>", the same label the local Prometheus sets, so dashboards and the alert work in both.
+        - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+          targetLabel: service
+{{- end }}

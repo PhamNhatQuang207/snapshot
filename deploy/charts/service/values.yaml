@@ -27,6 +27,15 @@ resources:
   requests: { cpu: 50m, memory: 64Mi }
   limits: { memory: 128Mi } # no CPU limit: avoids throttling; memory limit prevents a leak taking the node
 
+# Prometheus metrics on their own port (never the ALB-facing one), scraped through a PodMonitor.
+metrics:
+  enabled: true
+  port: 9464
+
+# Traces and logs go to the in-cluster OpenTelemetry Collector (Terraform installs it in "monitoring").
+otel:
+  endpoint: "http://otel-collector.monitoring.svc.cluster.local:4317"
+
 probes:
   liveness: /healthz  # "am I alive?" fail -> restart the container
   readiness: /readyz  # "can I serve?" fail -> stop sending traffic, don't restart
