@@ -41,9 +41,11 @@ module "eks" {
       instance_types = ["c7i-flex.large", "m7i-flex.large"]
       capacity_type  = "SPOT" # spare capacity, up to ~70% cheaper, can be reclaimed with 2 min notice
 
-      min_size     = 2
-      desired_size = 2
-      max_size     = 3
+      # 3 nodes: the monitoring stack (Prometheus, Grafana, Loki, Tempo, collector) needs ~2 GiB
+      # more memory and ~10 more pods than 2 nodes have room for (29 pods per c7i-flex.large).
+      min_size     = 3
+      desired_size = 3
+      max_size     = 4
     }
   }
 }

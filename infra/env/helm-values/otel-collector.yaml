@@ -1,0 +1,32 @@
+# One OpenTelemetry Collector Deployment. Its pipeline is observability/collector/config.yaml
+# (shared with docker-compose), added in observability.tf; this file sets how it runs.
+mode: deployment
+fullnameOverride: otel-collector # Service otel-collector.monitoring, the address in the service chart
+image:
+  repository: otel/opentelemetry-collector-k8s
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { memory: 256Mi } # memory_limiter keeps it under 80% of this
+extraEnvs:
+  - name: TEMPO_OTLP_ENDPOINT
+    value: tempo.monitoring.svc.cluster.local:4317
+  - name: LOKI_OTLP_ENDPOINT
+    value: http://loki.monitoring.svc.cluster.local:3100/otlp
+# Only OTLP gRPC is used: close the chart's other default receivers and their ports.
+ports:
+  otlp-http: { enabled: false }
+  jaeger-compact: { enabled: false }
+  jaeger-thrift: { enabled: false }
+  jaeger-grpc: { enabled: false }
+  zipkin: { enabled: false }
+config:
+  receivers:
+    otlp:
+      protocols:
+        http: null
+    jaeger: null
+    zipkin: null
+    prometheus: null
+  service:
+    pipelines:
+      metrics: null # metrics are pulled by Prometheus, not pushed through the collector

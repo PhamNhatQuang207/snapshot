@@ -266,13 +266,13 @@ Releases (namespace `monitoring`, `create_namespace = true` on the first; each `
 - `random_password.grafana` (24 chars, no special), `module "grafana_pod_identity"` (`terraform-aws-modules/eks-pod-identity/aws ~> 2.10`, name `${var.name}-grafana`, namespace `monitoring`, service account `grafana`, the CloudWatch read-only actions from Global Constraints).
 - `snapshot-aws.json` (datasource UID `cloudwatch`, region from variable): RDS `CPUUtilization`, `DatabaseConnections`; SQS `ApproximateNumberOfMessagesVisible` for `snapshot-feed`, `snapshot-notification` and their DLQs and `snapshot-thumbnail-dlq` (use the real queue names from `messaging.tf`/`media.tf`); Lambda `snapshot-thumbnail` `Invocations`, `Errors`, `Duration`.
 
-- [ ] **Step 1: Render checks before Terraform** — for each chart, write the planned values as YAML in the scratchpad and run `helm template` with the pinned chart version, asserting: `grep -c PersistentVolumeClaim` → `0` and `grep -c volumeClaimTemplates` → `0` across all four; the Loki render has exactly one Loki `StatefulSet`/`Deployment` and no gateway/canary/memcached.
-- [ ] **Step 2: Implement** the files above.
-- [ ] **Step 3: Static checks** — inside `infra/env`: `terraform fmt -check && terraform validate`, tflint via the same Docker image as before (see note 16) — Expected: clean.
-- [ ] **Step 4: Plan** — `AWS_PROFILE=quang-son-free-acc terraform -chdir=infra/env plan -out=/tmp/claude-1000/s/083786127245/scratchpad/m5.tfplan` — Expected: only additions for the new releases, password, Pod Identity role/association, and the node group size change; no destroys of existing resources. Do **not** apply.
-- [ ] **Step 5: `up.sh`** final lines: `Grafana: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80  → http://localhost:3000 (admin; password: terraform -chdir=infra/env output -raw grafana_password)`.
-- [ ] **Step 6: Note 18** — "How to tear down" (why no PVCs, the destroy order Argo CD apps → monitoring CRDs, `verify-clean` already flags EBS volumes and the `snapshot-grafana` IAM role).
-- [ ] **Step 7: Commit** `feat(infra): install Prometheus, Grafana, Loki, Tempo and the collector on EKS`
+- [x] **Step 1: Render checks before Terraform** — for each chart, write the planned values as YAML in the scratchpad and run `helm template` with the pinned chart version, asserting: `grep -c PersistentVolumeClaim` → `0` and `grep -c volumeClaimTemplates` → `0` across all four; the Loki render has exactly one Loki `StatefulSet`/`Deployment` and no gateway/canary/memcached.
+- [x] **Step 2: Implement** the files above.
+- [x] **Step 3: Static checks** — inside `infra/env`: `terraform fmt -check && terraform validate`, tflint via the same Docker image as before (see note 16) — Expected: clean.
+- [x] **Step 4: Plan** — `AWS_PROFILE=quang-son-free-acc terraform -chdir=infra/env plan -out=/tmp/claude-1000/s/083786127245/scratchpad/m5.tfplan` — Expected: only additions for the new releases, password, Pod Identity role/association, and the node group size change; no destroys of existing resources. Do **not** apply.
+- [x] **Step 5: `up.sh`** final lines: `Grafana: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80  → http://localhost:3000 (admin; password: terraform -chdir=infra/env output -raw grafana_password)`.
+- [x] **Step 6: Note 18** — "How to tear down" (why no PVCs, the destroy order Argo CD apps → monitoring CRDs, `verify-clean` already flags EBS volumes and the `snapshot-grafana` IAM role).
+- [x] **Step 7: Commit** `feat(infra): install Prometheus, Grafana, Loki, Tempo and the collector on EKS`
 
 ---
 

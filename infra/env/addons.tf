@@ -257,6 +257,8 @@ resource "helm_release" "argocd_apps" {
     helm_release.argo_cd,
     helm_release.external_secrets,
     helm_release.lb_controller,
+    # The service chart renders PodMonitors: their CRD must exist first, and outlive the apps on destroy.
+    helm_release.kube_prometheus_stack,
     module.service_pod_identity,
     aws_sqs_queue_policy.feed,
     aws_sns_topic_subscription.feed,

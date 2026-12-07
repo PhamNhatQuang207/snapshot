@@ -132,10 +132,34 @@ Every service's pods (`deploy/charts/service`) now get:
 - `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT` (the in-cluster collector), and `OTEL_RESOURCE_ATTRIBUTES` with the pod name and namespace (from the Kubernetes downward API), so a trace says which pod handled each step.
 - `terminationGracePeriodSeconds: 35` (was 30): 10 s preStop (ALB deregistration) + up to 20 s graceful shutdown + 3 s to flush the last spans and logs.
 
+### On EKS: what Terraform installs (`infra/env/observability.tf`)
+
+Four Helm releases in a `monitoring` namespace, the same way Argo CD and the load balancer controller are installed. Each chart's fixed settings are in `infra/env/helm-values/<chart>.yaml`, so they can be checked with `helm template` before any AWS spend:
+
+| Release | Chart (version) | What runs |
+|---|---|---|
+| `kube-prometheus-stack` | prometheus-community (94.5.0) | Prometheus (6 h retention), Grafana, prometheus-operator, kube-state-metrics (Kubernetes objects as metrics), node-exporter (one per node: CPU, memory, disk). Alertmanager off. |
+| `loki` | grafana-community (21.6.6) | Loki as **one** process (the chart's default is a 3-part scalable setup with caches, a gateway and a canary: all switched off) |
+| `tempo` | grafana-community (3.2.1) | Tempo as one process |
+| `otel-collector` | open-telemetry (0.184.3) | one Collector Deployment running `observability/collector/config.yaml`, the same file docker-compose uses |
+
+Shared with the laptop setup: the alert rule file (`additionalPrometheusRulesMap`), both dashboards, the collector pipeline, and the data-source UIDs. "It works locally" therefore means the same config, not just similar config.
+
+- **Grafana → CloudWatch:** a Pod Identity role `snapshot-grafana` with read-only CloudWatch actions powers the "Snapshot AWS" dashboard (RDS CPU/connections, SQS depth and DLQs, Lambda invocations/errors/duration). This is how the spec's "CloudWatch for AWS-managed services" lands in the same single pane.
+- **Reaching Grafana:** `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`, user `admin`, password from `terraform -chdir=infra/env output -raw grafana_password`. There's no load balancer and nothing public: port-forward tunnels through the Kubernetes API using your own AWS login.
+- **Three nodes instead of two.** The stack adds ~2 GiB of memory requests and ~10 pods; a `c7i-flex.large` fits 29 pods. The real numbers are measured in the AWS session below.
+- **Order:** `argocd_apps` depends on `kube_prometheus_stack`. The service chart now contains PodMonitors, so their CRD (the "PodMonitor" type itself) must exist before Argo CD syncs the apps. On destroy the apps go first, while the CRD still exists.
+
 ## Interview talking points
 
 _(Filled in during the milestone.)_
 
 ## How to tear down
 
-_(Filled in during the milestone.)_
+Nothing extra: `make down` as always.
+
+- **No persistent volumes anywhere.** Prometheus, Loki, Tempo and Grafana keep data in `emptyDir` (the pod's own scratch space), so no EBS volume is created and none can be orphaned. The cost: all metrics, logs and traces disappear with the cluster, which matches the "throwaway data" rule (screenshots are the evidence that persists).
+- **No load balancer** for Grafana (port-forward), so nothing for the LB controller to clean up.
+- **Destroy order** is handled by `depends_on`: Argo CD apps (and their PodMonitors) are removed before kube-prometheus-stack and its CRDs.
+- `make verify-clean` already flags unattached EBS volumes and leftover non-CI IAM roles, which covers `snapshot-grafana`.
+- Locally: `docker compose down` removes the five observability containers with everything else; they have no volumes.
