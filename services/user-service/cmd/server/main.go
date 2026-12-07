@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"golang.org/x/sync/errgroup"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/PhamNhatQuang207/snapshot/pkg/auth"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
 	"github.com/PhamNhatQuang207/snapshot/services/user-service/internal/server"
 	"github.com/PhamNhatQuang207/snapshot/services/user-service/internal/users"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -20,14 +22,26 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(logger); err != nil {
-		logger.Error("user-service stopped", "err", err)
+	tel, err := telemetry.Setup(context.Background(), "user-service")
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("telemetry setup failed", "err", err)
+		os.Exit(1)
+	}
+	err = run(tel)
+	// Flush buffered spans and logs; 3s keeps the whole shutdown inside the pod's grace period.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	if shutdownErr := tel.Shutdown(ctx); shutdownErr != nil {
+		tel.Logger.Warn("telemetry flush failed", "err", shutdownErr)
+	}
+	cancel()
+	if err != nil {
+		tel.Logger.Error("user-service stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(tel *telemetry.Telemetry) error {
+	logger := tel.Logger
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
@@ -62,6 +76,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	telemetry.InstrumentAWS(&awsCfg) // a span for every SNS call
 
 	store, err := users.NewPostgresStore(ctx, databaseURL)
 	if err != nil {
@@ -79,14 +94,18 @@ func run(logger *slog.Logger) error {
 	publisher := users.NewSNSPublisher(sns.NewFromConfig(awsCfg), topicARN)
 	httpSrv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           users.NewHandler(store, publisher, auth.NewVerifier(authCfg), logger),
+		Handler:           telemetry.HTTPHandler(users.NewHandler(store, publisher, auth.NewVerifier(authCfg), logger)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	grpcSrv := grpc.NewServer()
+	grpcSrv := grpc.NewServer(telemetry.GRPCServerOption())
 	users.RegisterGRPC(grpcSrv, store, logger)
 
 	logger.Info("user-service listening", "http_port", port, "grpc_port", grpcPort, "pid", os.Getpid())
-	if err := server.Run(ctx, httpSrv, grpcSrv, ":"+grpcPort, 20*time.Second); err != nil {
+	// If either part fails, the group stops the other and the process exits, so Kubernetes restarts it.
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return tel.ServeMetrics(gctx, ":9464") }) // Prometheus scrapes this port
+	g.Go(func() error { return server.Run(gctx, httpSrv, grpcSrv, ":"+grpcPort, 20*time.Second) })
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	logger.Info("user-service shut down cleanly")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -64,12 +65,15 @@ func (p *snsPublisher) Publish(ctx context.Context, e Event) error {
 	if err != nil {
 		return fmt.Errorf("marshal event: %w", err)
 	}
+	attrs := map[string]types.MessageAttributeValue{
+		"event_type": {DataType: aws.String("String"), StringValue: aws.String(e.Type)},
+	}
+	// traceparent lets the consumers continue the follow request's trace.
+	telemetry.SNSAttributes(ctx, attrs)
 	_, err = p.client.Publish(ctx, &sns.PublishInput{
-		TopicArn: aws.String(p.topicARN),
-		Message:  aws.String(string(body)),
-		MessageAttributes: map[string]types.MessageAttributeValue{
-			"event_type": {DataType: aws.String("String"), StringValue: aws.String(e.Type)},
-		},
+		TopicArn:          aws.String(p.topicARN),
+		Message:           aws.String(string(body)),
+		MessageAttributes: attrs,
 	})
 	if err != nil {
 		return fmt.Errorf("publish to SNS: %w", err)

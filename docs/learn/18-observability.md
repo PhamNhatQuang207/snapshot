@@ -45,11 +45,17 @@ So the trace is written down with the event, like a tracking number on a parcel:
 
 1. `Create` saves `telemetry.Carrier(ctx)`, for example `{"traceparent": "00-<trace id>-<span id>-01"}`, in the new `trace_context` column (`jsonb`, default `{}`).
 2. The relay reads it back and starts a `post.created publish` span (kind *Producer*) as a **child of the saved request span**, so it lands in the same trace even though it runs later.
-3. The SNS publish sends `traceparent` as a **message attribute**, next to `event_type`, so the consumers can continue the trace (Task 4).
+3. The SNS publish sends `traceparent` as a **message attribute**, next to `event_type`, so the consumers can continue the trace (next section).
 
 Rows saved before this column existed have `{}`. They are still published; they just start a new trace.
 
 Also in post-service: every SQL query is a span (`otelpgx`), and so is every SNS/S3 call (`otelaws`).
+
+### Calls between services (gRPC) vs events (user-service)
+
+gRPC needs no hand work: `telemetry.GRPCDialOption()` on the client writes `traceparent` into the call's **metadata** (gRPC's request headers), and `telemetry.GRPCServerOption()` on the server reads it. So feed-service asking user-service for followers shows up as one parent span (client) with one child span (server), in two different services.
+
+user-service publishes `user.followed` **directly** to SNS (no outbox), right after the follow is saved. The publish uses a context detached from the browser's connection (`context.WithoutCancel`) so a closed tab can't cancel it. That detached context still carries the request's span, so `SNSAttributes` adds the same `traceparent` the request had.
 
 ## Interview talking points
 

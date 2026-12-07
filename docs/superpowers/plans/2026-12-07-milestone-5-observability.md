@@ -157,12 +157,12 @@
 **Interfaces:**
 - Consumes: Task 1 `Setup`, `HTTPHandler`, `GRPCServerOption`, `InstrumentAWS`, `SNSAttributes`.
 
-- [ ] **Step 1: Write the failing test** `TestSNSPublisherSendsTraceparent`: `NewSNSPublisher(fake, arn).Publish(spanCtx, event)` → captured attributes have `event_type` and `traceparent` with the span's trace ID. Also `TestFollowPublishesInRequestTrace` in the handler tests: `POST /api/users/{id}/follow` through `telemetry.HTTPHandler` (span recorder) → the fake publisher's ctx has the same trace ID as the recorded server span.
-- [ ] **Step 2: Run to verify fail** — `cd services/user-service && go test ./internal/users/` — Expected: FAIL.
-- [ ] **Step 3: Implement** as in Task 2 (wiring in `main.go`, `otelpgx` in `NewPostgresStore`, `SNSAttributes` in `Publish`, `…Context` log calls, Dockerfile).
-- [ ] **Step 4: Run to verify pass** — `go vet ./... && go test ./...`, `USERS_TEST_DATABASE_URL=... go test -C services/user-service -count=1 ./internal/users/`, `docker build -f services/user-service/Dockerfile .` — Expected: PASS / builds.
-- [ ] **Step 5: Note 18** — how gRPC carries trace context automatically (metadata headers), contrasted with SNS where we do it by hand.
-- [ ] **Step 6: Commit** `feat(user-service): trace requests and follow events`
+- [x] **Step 1: Write the failing test** `TestSNSPublisherSendsTraceparent`: `NewSNSPublisher(fake, arn).Publish(spanCtx, event)` → captured attributes have `event_type` and `traceparent` with the span's trace ID. Also `TestFollowPublishesInRequestTrace` in the handler tests: `POST /api/users/{id}/follow` through `telemetry.HTTPHandler` (span recorder) → the fake publisher's ctx has the same trace ID as the recorded server span.
+- [x] **Step 2: Run to verify fail** — `cd services/user-service && go test ./internal/users/` — Expected: FAIL.
+- [x] **Step 3: Implement** as in Task 2 (wiring in `main.go`, `otelpgx` in `NewPostgresStore`, `SNSAttributes` in `Publish`, `…Context` log calls, Dockerfile).
+- [x] **Step 4: Run to verify pass** — `go vet ./... && go test ./...`, `USERS_TEST_DATABASE_URL=... go test -C services/user-service -count=1 ./internal/users/`, `docker build -f services/user-service/Dockerfile .` — Expected: PASS / builds.
+- [x] **Step 5: Note 18** — how gRPC carries trace context automatically (metadata headers), contrasted with SNS where we do it by hand.
+- [x] **Step 6: Commit** `feat(user-service): trace requests and follow events`
 
 ---
 
