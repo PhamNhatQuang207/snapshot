@@ -1,0 +1,27 @@
+# Local Tempo (single process, traces on local disk), the same settings the EKS Helm chart uses.
+server:
+  http_listen_port: 3200
+usage_report:
+  reporting_enabled: false
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/traces
+    wal:
+      path: /var/tempo/wal
+# Keep traces for 6 hours: one study session.
+backend_worker:
+  compaction:
+    block_retention: 6h
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: 6h

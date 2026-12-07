@@ -72,6 +72,56 @@ Each consumer also counts what it did: `snapshot_events_handled_total{result="ok
 
 `local/moto-check` has `TestSNSRawDeliveryForwardsTraceparent`, which proves the local fake AWS (Moto) forwards the attribute the same way, so the local demo shows the full trace.
 
+### The local stack (docker-compose)
+
+`docker compose up -d --build` now also starts five containers, the same versions the EKS charts use. Data lives only in the containers and disappears with them.
+
+| Container | Role | Open it |
+|---|---|---|
+| `otel-collector` | receives OTLP from the 4 services; sends traces to Tempo, logs to Loki (`observability/collector/config.yaml`) | (internal) |
+| `tempo` | stores traces (`observability/tempo/config.yaml`) | through Grafana |
+| `loki` | stores logs (the image's built-in single-process config) | through Grafana |
+| `prometheus` | scrapes `:9464/metrics` every 15 s, evaluates the alert (`observability/prometheus/`) | http://localhost:9091 (`/alerts`, `/targets`) |
+| `grafana` | one place for all three; no login locally | http://localhost:3000 |
+
+Grafana's data sources are wired to each other (`observability/grafana/provisioning/`): a span has **Logs for this span** (Loki lines with the same `trace_id` from the same service), and a log line's `trace_id` opens its trace.
+
+**Reading the headline trace.** Create a post (or run `scripts/seed.sh`), then in Grafana → Explore → Tempo run the TraceQL query `{name="post.created publish"}` and open a result. One trace (23 spans, 4 services, ~350 ms) shows, top to bottom:
+
+```
+post-service          POST /api/posts             the browser's request
+post-service            S3.HeadObject             is the photo really uploaded?
+post-service            BEGIN, INSERT x2, COMMIT  post + outbox row, one transaction
+post-service            post.created publish      the relay, up to ~1 s later
+post-service              SNS.Publish             with traceparent attached
+feed-service              post.created process    picked up from SQS
+feed-service                GetFollowers (gRPC) → user-service GetFollowers → SELECT
+feed-service                redis.pipeline zadd   fan-out into followers' feeds
+notification-service      post.created process    the same event, second queue
+notification-service        GetFollowers (gRPC) → user-service → SELECT
+notification-service        DynamoDB.PutItem      inbox entries
+```
+
+The gaps between the bars are the interesting part: the outbox poll and the SQS long poll show up as waiting time between spans, which is exactly the "where did the time go?" question tracing answers.
+
+> Tempo's search results sometimes print the trace ID without its leading zero (31 characters). Use the 32-character ID from the trace view when searching Loki for `trace_id`.
+
+**The dashboard** "Snapshot services" (folder *Snapshot*) follows the **RED method** for each service: **R**ate (requests per second), **E**rrors (share of 5xx), **D**uration (p95 latency). Below that: gRPC calls between services, events handled by result, and memory per service. 4xx responses (bad input, no token) are the client's fault and are not counted as errors.
+
+**The alert** `SnapshotHighErrorRate` (`observability/prometheus/rules.yaml`) fires when more than 5 % of a service's requests fail with 5xx for 2 minutes. `for: 2m` means the condition must hold at every evaluation for 2 minutes. A single slow scrape or a deploy blip only makes it *pending*, never *firing*. `scripts/test-alerts.sh` unit-tests the rule with `promtool` (firing after 2 m, not before; 1 % doesn't fire; 4xx doesn't count; errors that stop resolve).
+
+**Alert demo (local)**, measured on 2026-12-07:
+
+1. `docker compose stop post-service`, then keep loading bob's home feed. feed-service can't fetch the posts and answers 502.
+2. The alert went **pending** immediately and **firing** after **122 s**.
+3. `docker compose start post-service`: it **resolved ~70 s** later (the 1-minute rate window has to roll past the errors).
+
+Stopping the **collector** instead changes nothing for users: `GET /api/posts` kept answering 200 in ~1.5 ms; only telemetry is lost while it's down.
+
+After editing `rules.yaml`, run `docker compose restart prometheus`: Prometheus reads rule files only at start (or on a reload).
+
+Screenshots: `img/local-trace.png`, `img/local-dashboard.png`, `img/local-alert.png`.
+
 ## Interview talking points
 
 _(Filled in during the milestone.)_

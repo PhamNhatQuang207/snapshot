@@ -204,14 +204,14 @@
 **Interfaces:**
 - Produces: `observability/prometheus/rules.yaml` (plain Prometheus rule file: top-level `groups:`) and dashboard JSON, both read by Task 7 via Terraform `file()`.
 
-- [ ] **Step 1: Confirm metric names** — `docker compose up -d --build`, make a few requests, then `docker compose exec prometheus wget -qO- http://feed-service:9464/metrics | grep -E 'http_server_request_duration|snapshot_events_handled'`. Expected: `http_server_request_duration_seconds_count{...http_response_status_code=...,http_route=...}` (adjust the rule and dashboard to the real names if they differ).
-- [ ] **Step 2: Write the failing alert test** `rules_test.yaml` (interval `15s`):
+- [x] **Step 1: Confirm metric names** — `docker compose up -d --build`, make a few requests, then `docker compose exec prometheus wget -qO- http://feed-service:9464/metrics | grep -E 'http_server_request_duration|snapshot_events_handled'`. Expected: `http_server_request_duration_seconds_count{...http_response_status_code=...,http_route=...}` (adjust the rule and dashboard to the real names if they differ).
+- [x] **Step 2: Write the failing alert test** `rules_test.yaml` (interval `15s`):
   - feed-service: 100 req/min with 10 % 5xx for 4 m → at `3m` alert `SnapshotHighErrorRate{service="feed-service", severity="warning"}` firing.
   - same series at 1 % 5xx → no alert at `3m`.
   - 10 % 5xx for only `1m` → not firing at `1m30s` (the `for: 2m`).
   `scripts/test-alerts.sh` runs `docker run --rm -v "$PWD/observability/prometheus:/w" --entrypoint promtool prom/prometheus:v3.16.0 test rules /w/rules_test.yaml`.
-- [ ] **Step 3: Run to verify fail** — `scripts/test-alerts.sh` — Expected: FAIL (no `rules.yaml`).
-- [ ] **Step 4: Write `rules.yaml`**:
+- [x] **Step 3: Run to verify fail** — `scripts/test-alerts.sh` — Expected: FAIL (no `rules.yaml`).
+- [x] **Step 4: Write `rules.yaml`**:
   ```yaml
   groups:
     - name: snapshot
@@ -225,12 +225,12 @@
           annotations:
             summary: "{{ $labels.service }}: more than 5% of requests fail with 5xx"
   ```
-- [ ] **Step 5: Run to verify pass** — `scripts/test-alerts.sh` — Expected: `SUCCESS`.
-- [ ] **Step 6: Dashboard** `snapshot-services.json` (datasource UID `prometheus`, variable `service`): request rate, 5xx share, p95 latency (`histogram_quantile(0.95, sum by (le, service) (rate(http_server_request_duration_seconds_bucket[5m])))`), gRPC client/server call rate and error rate, `snapshot_events_handled_total` by `result`. No raw-path or user labels.
-- [ ] **Step 7: End-to-end trace proof (local)** — `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173`; create one post as alice (UI or seed). In Grafana Explore → Tempo, search `service.name=post-service` `name=post.created publish`: the trace contains spans from all four services (`post-service` HTTP + Postgres + SNS; `feed-service` `post.created process` + gRPC `GetFollowers` → `user-service` + Redis; `notification-service` `post.created process` + DynamoDB). From a span, "Logs for this span" shows Loki lines with the same `trace_id`. Record the trace ID in note 18. Also confirm `docker compose stop otel-collector` leaves the API answering (`curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/posts` → `200`), then start it again.
-- [ ] **Step 8: Alert demo (local)** — `docker compose stop post-service`; load the feed in a loop (`for i in $(seq 200); do curl -s -o /dev/null -H "Authorization: Bearer $TOKEN" localhost:8082/api/feed; sleep 1; done`, token as `scripts/seed.sh` gets one) → Prometheus `localhost:9091/alerts` shows `SnapshotHighErrorRate{service="feed-service"}` pending then firing; `docker compose start post-service` → resolves. Save screenshots to `docs/learn/img/` (`local-trace.png`, `local-dashboard.png`, `local-alert.png`).
-- [ ] **Step 9: Note 18** — local stack walk-through, RED method, `for:` in alert rules, how to read the trace.
-- [ ] **Step 10: Commit** `feat(observability): local Prometheus, Loki, Tempo, Grafana and alert rule`
+- [x] **Step 5: Run to verify pass** — `scripts/test-alerts.sh` — Expected: `SUCCESS`.
+- [x] **Step 6: Dashboard** `snapshot-services.json` (datasource UID `prometheus`, variable `service`): request rate, 5xx share, p95 latency (`histogram_quantile(0.95, sum by (le, service) (rate(http_server_request_duration_seconds_bucket[5m])))`), gRPC client/server call rate and error rate, `snapshot_events_handled_total` by `result`. No raw-path or user labels.
+- [x] **Step 7: End-to-end trace proof (local)** — `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173`; create one post as alice (UI or seed). In Grafana Explore → Tempo, search `service.name=post-service` `name=post.created publish`: the trace contains spans from all four services (`post-service` HTTP + Postgres + SNS; `feed-service` `post.created process` + gRPC `GetFollowers` → `user-service` + Redis; `notification-service` `post.created process` + DynamoDB). From a span, "Logs for this span" shows Loki lines with the same `trace_id`. Record the trace ID in note 18. Also confirm `docker compose stop otel-collector` leaves the API answering (`curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/posts` → `200`), then start it again.
+- [x] **Step 8: Alert demo (local)** — `docker compose stop post-service`; load the feed in a loop (`for i in $(seq 200); do curl -s -o /dev/null -H "Authorization: Bearer $TOKEN" localhost:8082/api/feed; sleep 1; done`, token as `scripts/seed.sh` gets one) → Prometheus `localhost:9091/alerts` shows `SnapshotHighErrorRate{service="feed-service"}` pending then firing; `docker compose start post-service` → resolves. Save screenshots to `docs/learn/img/` (`local-trace.png`, `local-dashboard.png`, `local-alert.png`).
+- [x] **Step 9: Note 18** — local stack walk-through, RED method, `for:` in alert rules, how to read the trace.
+- [x] **Step 10: Commit** `feat(observability): local Prometheus, Loki, Tempo, Grafana and alert rule`
 
 ---
 
