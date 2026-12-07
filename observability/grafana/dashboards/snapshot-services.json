@@ -426,7 +426,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "process_resident_memory_bytes{job=\"snapshot\",service=~\"$service\"}",
+          "expr": "process_resident_memory_bytes{service=~\"$service\"}",
           "legendFormat": "{{service}} {{instance}}"
         }
       ]

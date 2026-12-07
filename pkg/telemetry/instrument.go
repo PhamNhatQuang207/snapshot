@@ -35,7 +35,8 @@ func GRPCDialOption() grpc.DialOption {
 	return grpc.WithStatsHandler(otelgrpc.NewClientHandler())
 }
 
-// InstrumentAWS traces every AWS SDK call (SNS, SQS, S3, DynamoDB) made with clients built from cfg.
+// InstrumentAWS traces the AWS SDK calls (SNS, SQS, S3, DynamoDB) made with clients built from
+// cfg, when they are part of a request or message being handled (see ChildSpansOnly).
 func InstrumentAWS(cfg *aws.Config) {
-	otelaws.AppendMiddlewares(&cfg.APIOptions)
+	otelaws.AppendMiddlewares(&cfg.APIOptions, otelaws.WithTracerProvider(ChildSpansOnly()))
 }

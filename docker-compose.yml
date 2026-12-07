@@ -249,7 +249,7 @@ services:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./observability/prometheus/rules.yaml:/etc/prometheus/rules.yaml:ro
     ports:
-      - "9091:9090" # http://localhost:9091 (alerts page: /alerts)
+      - "127.0.0.1:9091:9090" # http://localhost:9091 (alerts page: /alerts)
 
   grafana:
     image: grafana/grafana:13.3.2
@@ -262,5 +262,5 @@ services:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "3000:3000" # http://localhost:3000
+      - "127.0.0.1:3000:3000" # http://localhost:3000
     depends_on: [prometheus, loki, tempo]

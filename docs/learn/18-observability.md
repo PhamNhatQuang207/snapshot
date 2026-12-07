@@ -34,6 +34,7 @@ Every service calls `telemetry.Setup(ctx, "<service>")` first. It:
 - `HTTPHandler` and `GRPCServerOption` trace and measure every request **except Kubernetes probes** (`/healthz`, `/readyz`, gRPC health checks). Probes arrive every few seconds per pod; traced, they would bury real requests and make the request rate look busy when nobody is using the app.
 - names HTTP spans and the `http_route` metric label after the **route pattern** (`GET /api/users/{id}`), never the raw path. Each distinct label value is a separate time series in Prometheus; one per user ID would grow forever ("high cardinality") and eventually take Prometheus down.
 - `Carrier` / `FromCarrier` / `SNSAttributes` / `ContextFromSQS` carry the trace through events (below).
+- `InstrumentAWS` (and feed-service's Redis client) trace a call **only when it is part of a trace already** (`ChildSpansOnly`). Without that, two kinds of background call each became a one-span trace of their own: every empty SQS long poll (one every 20 s per consumer) and the Redis `ping` behind `/readyz` (every few seconds from kubelet and the ALB, 6 spans each while Redis was down). Tempo's trace list was mostly those. An `SQS.DeleteMessage` or `redis.pipeline` made while handling an event still shows up inside that event's trace. Found by the final review; pinned by `TestInstrumentAWSTracesOnlyInsideATrace` and `TestRedisPingOutsideATraceRecordsNoSpans`.
 
 Tests: `cd pkg/telemetry && go vet ./... && go test -race ./...`, also run once in CI by the user-service workflow.
 
@@ -84,7 +85,11 @@ Each consumer also counts what it did: `snapshot_events_handled_total{result="ok
 | `prometheus` | scrapes `:9464/metrics` every 15 s, evaluates the alert (`observability/prometheus/`) | http://localhost:9091 (`/alerts`, `/targets`) |
 | `grafana` | one place for all three; no login locally | http://localhost:3000 |
 
-Grafana's data sources are wired to each other (`observability/grafana/provisioning/`): a span has **Logs for this span** (Loki lines with the same `trace_id` from the same service), and a log line's `trace_id` opens its trace.
+Grafana (anonymous **admin**) and Prometheus are published on `127.0.0.1` only, so they're reachable from this laptop but not from anyone else on the same Wi-Fi.
+
+Grafana's data sources are wired to each other (`observability/grafana/provisioning/`): a span has **Logs for this span** (Loki lines with the same `trace_id` from the same service) and **Related metrics** (that service's request rate and p95 latency around the span's time, `tracesToMetrics`), and a log line's `trace_id` opens its trace.
+
+> Grafana expands `$VAR` and `${VAR}` in provisioning files as environment variables, so Grafana's own placeholders (`${__value.raw}`, `$__tags`) are written `$$…` there. Terraform adds one more layer: HCL turns `$${` into `${`, so `observability.tf` needs `$$${__value.raw}`. Getting it wrong doesn't error; the link is silently empty.
 
 **Reading the headline trace.** Create a post (or run `scripts/seed.sh`), then in Grafana → Explore → Tempo run the TraceQL query `{name="post.created publish"}` and open a result. One trace (23 spans, 4 services, ~350 ms) shows, top to bottom:
 
@@ -160,6 +165,6 @@ Nothing extra: `make down` as always.
 
 - **No persistent volumes anywhere.** Prometheus, Loki, Tempo and Grafana keep data in `emptyDir` (the pod's own scratch space), so no EBS volume is created and none can be orphaned. The cost: all metrics, logs and traces disappear with the cluster, which matches the "throwaway data" rule (screenshots are the evidence that persists).
 - **No load balancer** for Grafana (port-forward), so nothing for the LB controller to clean up.
-- **Destroy order** is handled by `depends_on`: Argo CD apps (and their PodMonitors) are removed before kube-prometheus-stack and its CRDs.
+- **Destroy order** is handled by `depends_on`: Argo CD apps (and their PodMonitors) are removed before kube-prometheus-stack. Helm never deletes the CRDs a chart installs (the PodMonitor, ServiceMonitor… types), on purpose: deleting a CRD deletes every object of that type in the cluster. Here they go away with the cluster itself.
 - `make verify-clean` already flags unattached EBS volumes and leftover non-CI IAM roles, which covers `snapshot-grafana`.
 - Locally: `docker compose down` removes the five observability containers with everything else; they have no volumes.

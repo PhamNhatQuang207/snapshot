@@ -33,3 +33,16 @@ datasources:
         tags:
           - key: service.name
             value: service_name
+      # "Related metrics" on a span: that service's request rate and p95 latency around the span's time.
+      tracesToMetrics:
+        datasourceUid: prometheus
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        tags:
+          - key: service.name
+            value: service
+        queries:
+          - name: Request rate
+            query: sum by (http_route) (rate(http_server_request_duration_seconds_count{$$__tags}[5m]))
+          - name: p95 latency
+            query: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{$$__tags}[5m])))

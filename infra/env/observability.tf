@@ -60,6 +60,8 @@ resource "helm_release" "kube_prometheus_stack" {
       grafana = {
         adminPassword = random_password.grafana.result
         # Fixed UIDs, the same as locally, so the dashboards' queries find their data sources.
+        # Grafana expands $VAR / ${VAR} in provisioning files as environment variables; "$$" keeps a
+        # literal "$" for Grafana's own variables. HCL turns "$${" into "${", hence "$$${" below.
         additionalDataSources = [
           {
             name = "Loki", uid = "loki", type = "loki"
@@ -68,7 +70,7 @@ resource "helm_release" "kube_prometheus_stack" {
               # A log line's trace_id becomes a link to the trace in Tempo.
               derivedFields = [{
                 name          = "TraceID", matcherType = "label", matcherRegex = "trace_id"
-                datasourceUid = "tempo", url = "$${__value.raw}"
+                datasourceUid = "tempo", url = "$$${__value.raw}"
               }]
             }
           },
@@ -83,6 +85,17 @@ resource "helm_release" "kube_prometheus_stack" {
                 spanStartTimeShift = "-5m"
                 spanEndTimeShift   = "5m"
                 tags               = [{ key = "service.name", value = "service_name" }]
+              }
+              # "Related metrics" on a span: that service's request rate and p95 latency.
+              tracesToMetrics = {
+                datasourceUid      = "prometheus"
+                spanStartTimeShift = "-5m"
+                spanEndTimeShift   = "5m"
+                tags               = [{ key = "service.name", value = "service" }]
+                queries = [
+                  { name = "Request rate", query = "sum by (http_route) (rate(http_server_request_duration_seconds_count{$$__tags}[5m]))" },
+                  { name = "p95 latency", query = "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{$$__tags}[5m])))" },
+                ]
               }
             }
           },

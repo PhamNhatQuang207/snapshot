@@ -4,9 +4,10 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	"github.com/redis/go-redis/extra/redisotel/v9"
 	"time"
 
+	"github.com/PhamNhatQuang207/snapshot/pkg/telemetry"
+	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -27,8 +28,9 @@ func NewRedisStore(addr string, useTLS bool) *RedisStore {
 		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}
 	client := redis.NewClient(opts)
-	// A span per Redis command. It only fails for client types other than *redis.Client.
-	_ = redisotel.InstrumentTracing(client)
+	// A span per Redis command inside a trace (not the /readyz ping). It only fails for client
+	// types other than *redis.Client.
+	_ = redisotel.InstrumentTracing(client, redisotel.WithTracerProvider(telemetry.ChildSpansOnly()))
 	return &RedisStore{client: client}
 }
 
