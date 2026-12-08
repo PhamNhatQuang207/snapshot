@@ -29,7 +29,6 @@
         "definition": "label_values(http_server_request_duration_seconds_count, service)",
         "multi": true,
         "includeAll": true,
-        "allValue": ".*",
         "current": {
           "text": "All",
           "value": "$__all"
