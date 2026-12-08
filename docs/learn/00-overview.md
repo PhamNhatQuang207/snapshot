@@ -22,7 +22,7 @@ Every piece maps to something you'd meet at a large company: infrastructure as c
 Two Terraform layers:
 
 - **bootstrap**: created once and kept (state bucket, ECR image registry, GitHub CI role). Costs pennies.
-- **env**: everything else (network, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQs, DynamoDB, Pod Identity, ALB, CloudFront, Argo CD). Created at the start of a study session and destroyed at the end, because it costs ~$0.26–0.35/hour while running.
+- **env**: everything else (network, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQs, DynamoDB, Pod Identity, ALB, CloudFront, Argo CD, the observability stack). Created at the start of a study session and destroyed at the end, because it costs ~$0.32/hour while running.
 
 ### Notes index
 

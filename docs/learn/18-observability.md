@@ -160,6 +160,43 @@ Shared with the laptop setup: the alert rule file (`additionalPrometheusRulesMap
 - **Three nodes instead of two.** The stack adds ~2 GiB of memory requests and ~10 pods; a `c7i-flex.large` fits 29 pods. The real numbers are measured in the AWS session below.
 - **Order:** `argocd_apps` depends on `kube_prometheus_stack`. The service chart now contains PodMonitors, so their CRD (the "PodMonitor" type itself) must exist before Argo CD syncs the apps. On destroy the apps go first, while the CRD still exists.
 
+### The AWS proof session (2026-12-08)
+
+`make up` finished unattended in 17 min (164 resources). What was checked, on real AWS:
+
+- **Scraping:** Prometheus has 8 `snapshot` targets, all `UP` (4 services × 2 pods), found through the PodMonitors.
+- **One trace across the whole system:** a post by alice through CloudFront is one trace of 22 spans in 4 services: post-service (HTTP, Postgres, outbox, `SNS.Publish`) → feed-service and notification-service (`post.created process` from SQS) → user-service (gRPC `GetFollowers`) → Redis and DynamoDB.
+
+  ![Cross-service trace on EKS](img/eks-trace.png)
+- **CloudWatch through Pod Identity works.** Grafana runs as the `snapshot-grafana` role, so the plan's IRSA fallback wasn't needed. RDS CPU, SQS depth, DLQs and Lambda all show data.
+
+  ![Snapshot AWS dashboard](img/eks-aws-dashboard.png)
+- **Alert demo:** with post-service scaled to 0 (Argo CD auto-sync paused first, or self-heal would undo it), bob's feed answered 502. The alert went `pending` after ~60 s and `firing` for `feed-service` at ~180 s (the 2-minute `for:` plus scrape and evaluation intervals). With post-service back at 2 and auto-sync restored, it resolved ~2 min later and Argo CD showed `Synced`/`Healthy`.
+
+  ![Alert firing on EKS](img/eks-alert.png)
+
+  ![Snapshot services dashboard during the demo](img/eks-dashboard.png)
+
+**Measured** (Prometheus, working-set memory):
+
+| Monitoring pod | Peak memory |
+|---|---|
+| Grafana (grafana container / whole pod incl. 2 sidecars at ~78 MiB each) | 265 MiB / 422 MiB |
+| Prometheus | 398 MiB |
+| Tempo | 163 MiB |
+| Loki | 124 MiB |
+| otel-collector | 30 MiB |
+| operator, kube-state-metrics, node-exporter ×3 | 22–23 MiB, 10 MiB each |
+
+The whole `monitoring` namespace uses ~1.2 GiB against ~111 MiB for the four app services: watching the app costs ten times the app. Memory *requests* per node: 6 %, 10 % and 24 % (the `c7i-flex.large` has 3.1 GiB allocatable, the two `m7i-flex.large` 6.9 GiB each). Nothing near the 85 % line, so no follow-up for the HPA milestone. **Cost:** the third spot node adds ~$0.06/h (spot ~$0.056–0.059/h for these types in ap-southeast-1), so a session is now ~$0.32/h.
+
+**What only real AWS showed (and the fixes):**
+
+1. **Grafana was OOMKilled** (exit 137) in a crash loop. Grafana 13 installs its bundled app plugins at every start, and that start-up spike peaked at 263 MiB against a 256 MiB limit. Fix: request 256 MiB, limit 512 MiB (`helm-values/kube-prometheus-stack.yaml`). Locally there was no limit, so it never showed.
+2. **The memory panel showed the Kubernetes API server (1.2 GiB).** On EKS, kube-prometheus-stack's ServiceMonitors add a `service` label (the Kubernetes Service name) to *every* target, not just ours. The dashboard's "All" value was `.*`, so `process_resident_memory_bytes{service=~"$service"}` matched Prometheus, Grafana, kubelets and the API server too. Fix: remove the custom `allValue`. Grafana's default "All" expands to exactly the services in the dropdown. Lesson: a `.*` "All" means "anything with this label", and on a shared cluster that's far more than your app.
+3. **The CloudWatch health check says "ERROR"** because it also tries CloudWatch *Logs* (`logs:DescribeLogGroups`), and our role only reads metrics. Left as is on purpose (least privilege): no dashboard panel uses CloudWatch Logs, and the metrics half of the check passes.
+4. **Dashboards are mounted with `subPath`**, so editing their ConfigMap in a running cluster does nothing until Grafana restarts. Not a problem with Terraform (each `make up` starts fresh), but worth knowing when debugging.
+
 ## Interview talking points
 
 - **"Three signals, one ID."** Metrics tell you *that* something is wrong, traces *where*, logs *why*. I linked them with the W3C `trace_id`: Grafana jumps from an alert's dashboard to a trace to its log lines.

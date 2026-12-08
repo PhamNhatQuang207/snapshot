@@ -280,14 +280,14 @@ Releases (namespace `monitoring`, `create_namespace = true` on the first; each `
 
 Needs: Tasks 1–7 pushed to `main` (ASK first — CI builds the four new images and Argo CD needs the chart change on `main`), then `make up` (ASK first).
 
-- [ ] **Step 1:** Ask the owner to approve the push; `git push -u origin milestone-5` and `gh pr create --base main`; wait for the pull-request checks to pass; the owner merges. Images are built and their tags committed only on `main` (and Argo CD deploys `main`), so wait for the four service workflows on `main` to commit their image tags, then update the local branch from `origin/main`.
-- [ ] **Step 2:** Ask the owner to approve `make up` (`AWS_PROFILE=quang-son-free-acc`). Expected: finishes unattended and prints the Grafana hint.
-- [ ] **Step 3: Verify** — `kubectl -n monitoring get pods` all `Running`; Prometheus targets page shows 8 `snapshot` targets `UP` (4 services × 2 replicas); post as alice in the CloudFront site → the cross-service trace appears in Grafana (same span list as Task 5 Step 7); "Snapshot AWS" dashboard shows CloudWatch data. If CloudWatch says "no credentials", Grafana's SDK isn't using Pod Identity: switch the Grafana role to IRSA (EKS module's OIDC provider) and record why in note 18.
-- [ ] **Step 4: Alert demo on EKS** — `kubectl -n argocd patch application post-service --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'`; `kubectl -n snapshot scale deploy/post-service --replicas=0`; keep loading the home feed through CloudFront for ~4 minutes (refresh the logged-in page every ~10 s, or loop `curl` with the access token copied from the browser) → alert firing for `feed-service`; scale back to 2 and restore auto-sync (`... -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'`) → resolves; `kubectl -n argocd get application post-service` → `Synced`/`Healthy`.
-- [ ] **Step 5: Measure** — memory per monitoring pod (Grafana → kube-prometheus-stack "Kubernetes / Compute Resources / Namespace (Pods)" for `monitoring`) and per node; the new hourly cost (3 spot nodes + existing). Record both in note 18; if any node is above ~85 % memory requests, record it as a follow-up for the HPA milestone.
-- [ ] **Step 6:** Screenshots → `docs/learn/img/` (`eks-trace.png`, `eks-dashboard.png`, `eks-aws-dashboard.png`, `eks-alert.png`).
-- [ ] **Step 7:** Ask the owner to approve `make down`; then `make verify-clean` — Expected: nothing billable left (no EBS volumes, no `snapshot-grafana` role).
-- [ ] **Step 8: Commit** `docs: record Milestone 5 AWS proof` (screenshots + note 18 numbers).
+- [x] **Step 1:** Ask the owner to approve the push; `git push -u origin milestone-5` and `gh pr create --base main`; wait for the pull-request checks to pass; the owner merges. Images are built and their tags committed only on `main` (and Argo CD deploys `main`), so wait for the four service workflows on `main` to commit their image tags, then update the local branch from `origin/main`.
+- [x] **Step 2:** Ask the owner to approve `make up` (`AWS_PROFILE=quang-son-free-acc`). Expected: finishes unattended and prints the Grafana hint.
+- [x] **Step 3: Verify** — `kubectl -n monitoring get pods` all `Running`; Prometheus targets page shows 8 `snapshot` targets `UP` (4 services × 2 replicas); post as alice in the CloudFront site → the cross-service trace appears in Grafana (same span list as Task 5 Step 7); "Snapshot AWS" dashboard shows CloudWatch data. If CloudWatch says "no credentials", Grafana's SDK isn't using Pod Identity: switch the Grafana role to IRSA (EKS module's OIDC provider) and record why in note 18.
+- [x] **Step 4: Alert demo on EKS** — `kubectl -n argocd patch application post-service --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'`; `kubectl -n snapshot scale deploy/post-service --replicas=0`; keep loading the home feed through CloudFront for ~4 minutes (refresh the logged-in page every ~10 s, or loop `curl` with the access token copied from the browser) → alert firing for `feed-service`; scale back to 2 and restore auto-sync (`... -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'`) → resolves; `kubectl -n argocd get application post-service` → `Synced`/`Healthy`.
+- [x] **Step 5: Measure** — memory per monitoring pod (Grafana → kube-prometheus-stack "Kubernetes / Compute Resources / Namespace (Pods)" for `monitoring`) and per node; the new hourly cost (3 spot nodes + existing). Record both in note 18; if any node is above ~85 % memory requests, record it as a follow-up for the HPA milestone.
+- [x] **Step 6:** Screenshots → `docs/learn/img/` (`eks-trace.png`, `eks-dashboard.png`, `eks-aws-dashboard.png`, `eks-alert.png`).
+- [x] **Step 7:** Ask the owner to approve `make down`; then `make verify-clean` — Expected: nothing billable left (no EBS volumes, no `snapshot-grafana` role).
+- [x] **Step 8: Commit** `docs: record Milestone 5 AWS proof` (screenshots + note 18 numbers).
 
 ---
 
@@ -295,6 +295,6 @@ Needs: Tasks 1–7 pushed to `main` (ASK first — CI builds the four new images
 
 **Files:** `CLAUDE.md` (Milestone 5 completed; layout line for `pkg/telemetry/` and `observability/`; compose line lists the 5 new containers; remaining milestones: HPA + resilience demos, Ansible; latest plan → this file), `README.md` (observability section: local Grafana URL, EKS port-forward, demo steps), `docs/learn/18-observability.md` ("Interview talking points": three signals, pull vs push, propagation across async boundaries + the outbox, sampling, cardinality, RED/USE, alert `for:`; "Why big tech uses it").
 
-- [ ] **Step 1:** Run the full test matrix from `CLAUDE.md` (pkg/auth, pkg/telemetry, four services, Postgres/Redis/DynamoDB/Moto tests, frontend, `scripts/test-alerts.sh`) — Expected: all PASS.
-- [ ] **Step 2:** Update the docs above.
-- [ ] **Step 3: Commit** `docs: complete Milestone 5`; ask the owner before pushing.
+- [x] **Step 1:** Run the full test matrix from `CLAUDE.md` (pkg/auth, pkg/telemetry, four services, Postgres/Redis/DynamoDB/Moto tests, frontend, `scripts/test-alerts.sh`) — Expected: all PASS.
+- [x] **Step 2:** Update the docs above.
+- [x] **Step 3: Commit** `docs: complete Milestone 5`; ask the owner before pushing.

@@ -44,9 +44,10 @@ grafana:
     enabled: false # dashboards and data sources come from code; nothing to keep
   serviceAccount:
     name: grafana # Pod Identity links this name to the snapshot-grafana IAM role (CloudWatch)
+  # Grafana 13 installs its bundled app plugins at every start; that spike was OOMKilled at 256Mi on EKS.
   resources:
-    requests: { cpu: 50m, memory: 128Mi }
-    limits: { memory: 256Mi }
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
   dashboardProviders:
     dashboardproviders.yaml:
       apiVersion: 1
