@@ -13,8 +13,9 @@ The app is deliberately small. The interesting part is everything around it: how
 | **Milestone 2B** | Event-driven fan-out & notifications: transactional outbox, SNS (`snapshot-events`), SQS + DLQs + `snapshot-audit`, EKS Pod Identity, DynamoDB (`snapshot-notifications`), `notification-service`, Moto local stack | ✅ Complete |
 | **Milestone 3** | Cognito authentication: Managed Login v2 (OIDC + PKCE), shared `pkg/auth` JWKS JWT verifier, `/api/me` profile auto-provisioning, `mock-oauth2` local OIDC server, DB migration advisory locks | ✅ Complete |
 | **Milestone 4** | Photo uploads & thumbnails: presigned S3 `PUT` URLs (`POST /api/posts/upload-url`), CloudFront `/media/*` OAC, Go thumbnail Lambda (`provided.al2023`, `arm64`) + DLQ (`snapshot-thumbnail-dlq`), local Moto `thumbnail-worker` | ✅ Complete |
+| **Milestone 5** | Observability: OpenTelemetry traces/logs/metrics in every service (`pkg/telemetry`), trace context through the outbox and SNS/SQS, OTel Collector, Prometheus, Grafana, Loki, Tempo (locally and on EKS), CloudWatch dashboard via Pod Identity, `SnapshotHighErrorRate` alert | ✅ Complete |
 
-Remaining milestones, in order: observability (Prometheus, Grafana, Loki, Tempo/OTel), Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
+Remaining milestones, in order: Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
 
 ## How it runs on AWS
 
@@ -56,7 +57,7 @@ make down        # end a session: destroy infra/env, then verify nothing billabl
 make verify-clean
 ```
 
-The env costs about $0.26–$0.35/hour while up (from credits). Always `make down` when you stop. See [note 08](docs/learn/08-session-routine.md) and [note 09](docs/learn/09-teardown.md).
+The env costs about $0.32/hour while up (from credits; measured 2026-12-08 with 3 spot nodes, spot prices vary). Always `make down` when you stop. See [note 08](docs/learn/08-session-routine.md) and [note 09](docs/learn/09-teardown.md).
 
 ## Repository layout
 
@@ -64,6 +65,7 @@ The env costs about $0.26–$0.35/hour while up (from credits). Always `make dow
 proto/                   Protobuf contracts (`snapshot.proto`) linted/generated via buf
 gen/go/                  Generated Go gRPC stubs (`make proto`)
 pkg/auth/                Shared Go OIDC/JWT verifier (JWKS) & `authtest` test helper
+pkg/telemetry/           Shared Go OpenTelemetry setup: traces & logs → OTLP, metrics on :9464, trace context through outbox/SNS/SQS
 events/                  Shared JSON event contracts (`post-created.json`, `user-followed.json`)
 services/post-service/   Posts HTTP API + gRPC (`GetPosts`), Postgres + transactional outbox → SNS
 services/user-service/   Users & follows HTTP API (`/api/me`, `/api/users*`) + gRPC (`GetFollowers`), Postgres → direct SNS
@@ -73,14 +75,15 @@ lambdas/thumbnail/       Pure-Go image resizer: AWS Lambda (`provided.al2023`, `
 frontend/                React 19 + Vite + TypeScript UI (Home Feed, All Posts, Notifications, OIDC login)
 local/                   `aws-setup.sh` (Moto setup), `moto-check/`, `mock-oauth2/` (local OIDC server), `auth-check.sh`
 infra/bootstrap/         Terraform, created once and kept: state bucket, 4 ECR repos, GitHub OIDC role
-infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, S3 media + thumbnail Lambda, Pod Identity, Cognito, ALB, CloudFront, Argo CD
+infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, S3 media + thumbnail Lambda, Pod Identity, Cognito, ALB, CloudFront, Argo CD, observability stack
+observability/           Shared by docker-compose & EKS: OTel Collector pipeline, Prometheus config + alert rules, Tempo config, Grafana dashboards
 deploy/charts/service/   Shared Helm chart for every Go service
 deploy/values/           Per-service values (CI bumps image.tag here; Argo CD deploys it)
 deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by Argo CD
-scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`
+scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`, `test-alerts.sh`
 .github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, thumbnail-lambda, proto, frontend, terraform
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
-docs/learn/              Learning notes 00–17, one per topic
+docs/learn/              Learning notes 00–18, one per topic
 docs/superpowers/        Design specs and implementation plans
 .archify/                Architecture and delivery-flow HTML diagrams (Milestone 1 / 2A)
 ```
@@ -91,6 +94,7 @@ Requirements: Docker, Go 1.27, Node 24 (`nvm use` in `frontend/`).
 
 ```bash
 # Postgres (port 5433) + Redis (6379) + Moto (5000) + aws-setup + mock-oauth2 (8090) + all 4 Go services (8080-8083) + thumbnail-worker
+# + otel-collector, tempo, loki, prometheus (9091), grafana (3000)
 docker compose up -d --build
 
 # Seed demo users (Alice, Bob via /api/me), follow, 5 posts (2 with photos), and wait for feed + notification + thumbnail delivery
@@ -107,6 +111,12 @@ Open the URL Vite prints to view Home Feed, All Posts, and Notifications. Note: 
 ```bash
 # Shared Go auth module (JWKS / JWT verifier)
 (cd pkg/auth && go vet ./... && go test -race ./...)
+
+# Shared Go telemetry module (OpenTelemetry setup, trace context propagation)
+(cd pkg/telemetry && go vet ./... && go test -race ./...)
+
+# Alert rule unit tests (promtool in Docker)
+scripts/test-alerts.sh
 
 # Thumbnail Lambda unit & worker tests
 (cd lambdas/thumbnail && go vet ./... && go test -race ./...)
@@ -142,12 +152,29 @@ cd frontend && npm test -- --run && npm run build
 bash scripts/verify-clean_test.sh
 ```
 
+## Observability
+
+Every service sends **traces and logs** over OTLP to an OpenTelemetry Collector, which forwards them to **Tempo** (traces) and **Loki** (logs). **Prometheus** scrapes each service's metrics on port 9464. **Grafana** shows all three, linked by `trace_id`. On EKS it also shows **CloudWatch** (RDS, SQS, Lambda). The same config files are used locally and on EKS. Details: [note 18](docs/learn/18-observability.md).
+
+**Open Grafana**
+
+- Locally: `docker compose up -d --build`, then http://localhost:3000 (no login). Prometheus is at http://localhost:9091.
+- On EKS (after `make up`): `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`, then http://localhost:3000, user `admin`, password `terraform -chdir=infra/env output -raw grafana_password`. Nothing is public: the tunnel uses your own AWS login.
+
+**A short tour**
+
+1. **Dashboards → Snapshot → Snapshot services** ("is the app healthy?"): requests per second, **5xx share** (the alert fires above 5 % for 2 minutes), p95 latency, requests by route and status, gRPC calls between services, SNS/SQS events handled, memory per pod. Use the **Service** dropdown to focus on one service.
+2. **Dashboards → Snapshot → Snapshot AWS** (EKS only, "are the AWS-managed parts OK?"): RDS CPU and connections, SQS messages waiting, dead-letter queues (should stay 0), thumbnail Lambda invocations/errors/duration. CloudWatch data lags by 1–5 minutes.
+3. **Follow one request:** create a post in the app, then **Explore → Tempo → Search**, Service name `post-service`, and open the newest `POST /api/posts` trace. It runs post-service → SNS → feed-service and notification-service → user-service (gRPC) → Redis and DynamoDB. **Logs for this trace** jumps to its log lines in Loki.
+4. **Logs:** **Explore → Loki**, e.g. `{service_name="feed-service"}`, or `{service_name="feed-service"} |= "error"`. Lines with a `trace_id` link back to their trace.
+5. **Alerts:** **Alerting → Alert rules** (or Prometheus `/alerts`): `SnapshotHighErrorRate`. To see it fire on EKS, pause Argo CD auto-sync for `post-service`, scale it to 0, and keep loading the home feed for ~3 minutes (steps in [note 18](docs/learn/18-observability.md#the-aws-proof-session-2026-12-08)).
+
 ## AWS
 
 Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotional credits, so:
 
 - Only free-tier-eligible EC2 types launch. EKS nodes are `c7i-flex.large` / `m7i-flex.large` spot.
-- The `env` layer costs about $0.26–$0.35/hour while running: `make up` at the start of a session, **`make down` at the end**. `terraform -chdir=infra/env output cloudfront_domain` prints the app's URL (it changes every `make up`).
+- The `env` layer costs about $0.32/hour while running: `make up` at the start of a session, **`make down` at the end**. `terraform -chdir=infra/env output cloudfront_domain` prints the app's URL (it changes every `make up`).
 
 `infra/bootstrap` stays up permanently and costs pennies (S3 state bucket, 4 ECR repositories with stored images, GitHub OIDC role). Never commit Terraform plan or state files: they contain secrets.
 
@@ -178,13 +205,16 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [15 · DynamoDB and SNS Fan-Out](docs/learn/15-dynamodb-and-sns-fanout.md)
 - [16 · Cognito, OIDC and JWT checks](docs/learn/16-cognito-and-jwt.md)
 - [17 · S3 presigned uploads and thumbnail Lambda](docs/learn/17-s3-presigned-uploads-and-lambda.md)
+- [18 · Observability: metrics, logs and traces](docs/learn/18-observability.md)
 
 Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
 [Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·
 [Milestone 3 Cognito auth](docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md) ·
 [Milestone 4 photo uploads](docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md) ·
+[Milestone 5 observability](docs/superpowers/specs/2026-12-07-milestone-5-observability-design.md) ·
 Plans: [Milestone 1](docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md) ·
 [Milestone 2A](docs/superpowers/plans/2026-11-29-milestone-2a-grpc-redis.md) ·
 [Milestone 2B](docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md) ·
 [Milestone 3](docs/superpowers/plans/2026-12-02-milestone-3-cognito-auth.md) ·
-[Milestone 4](docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md)
+[Milestone 4](docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md) ·
+[Milestone 5](docs/superpowers/plans/2026-12-07-milestone-5-observability.md)

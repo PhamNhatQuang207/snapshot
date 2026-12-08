@@ -10,9 +10,10 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 - Milestone 2B design (binding): `docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md`
 - Milestone 3 design (binding): `docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md`
 - Milestone 4 design (binding): `docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md`
-- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications), Milestone 3 (Cognito OIDC + JWT auth, `pkg/auth`, `mock-oauth2`, migration advisory locks), Milestone 4 (S3 presigned photo uploads, CloudFront `/media/*` OAC, Go thumbnail Lambda + DLQ, local `thumbnail-worker`)
-- Remaining milestones, in the order the owner agreed (2026-12-02): 1. observability, 2. HPA + resilience demos, 3. Ansible.
-- Latest plan: `docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md` (its checkboxes track progress)
+- Milestone 5 design (binding): `docs/superpowers/specs/2026-12-07-milestone-5-observability-design.md`
+- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications), Milestone 3 (Cognito OIDC + JWT auth, `pkg/auth`, `mock-oauth2`, migration advisory locks), Milestone 4 (S3 presigned photo uploads, CloudFront `/media/*` OAC, Go thumbnail Lambda + DLQ, local `thumbnail-worker`), Milestone 5 (observability: OpenTelemetry in `pkg/telemetry`, Prometheus + Grafana + Loki + Tempo + OTel Collector locally and on EKS, CloudWatch in Grafana via Pod Identity, RED dashboard, `SnapshotHighErrorRate` alert)
+- Remaining milestones, in the order the owner agreed (2026-12-02): 1. HPA + resilience demos, 2. Ansible.
+- Latest plan: `docs/superpowers/plans/2026-12-07-milestone-5-observability.md` (its checkboxes track progress)
 
 ## How to work with the owner
 
@@ -29,7 +30,7 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
   - Only free-tier-eligible instance types launch (`c7i-flex.large`, `m7i-flex.large`, `t3.micro/small`, `t4g.micro/small`…). A `--dry-run` pass does not prove a type is allowed.
   - Never create AWS Organizations or Control Tower: that upgrades the account to the Paid plan.
   - Confirm with the owner before anything that could cost real money rather than credits.
-- **Cost:** `infra/env` costs ~$0.26/h. Ask before `terraform apply`. Destroy it at the end of every session, then verify nothing billable remains (EKS, NAT gateways, EIPs, EC2, load balancers, EBS volumes).
+- **Cost:** `infra/env` costs ~$0.32/h (3 spot nodes since Milestone 5). Ask before `terraform apply`. Destroy it at the end of every session, then verify nothing billable remains (EKS, NAT gateways, EIPs, EC2, load balancers, EBS volumes).
 - Ask before any destructive or outward-facing action (destroy, push, publish).
 - **Never commit Terraform plan or state files**: they contain secrets (e.g. the DB password). Write `terraform plan -out=` files outside the repo, and read `git status` before every commit. The repo is public.
 
@@ -48,9 +49,10 @@ services/notification-service/  Go 1.27, HTTP (8083 host), DynamoDB inbox, SQS c
 lambdas/thumbnail/              Pure-Go thumbnail processor (`CGO_ENABLED=0`): AWS Lambda (`provided.al2023`, `arm64`) + local Moto SQS worker (`cmd/local`)
 frontend/                       React 19 + Vite + TS + Vitest; Node 24 (.nvmrc)
 infra/bootstrap/                kept: S3 state bucket, 4 ECR repos, GitHub OIDC role
-infra/env/                      disposable: VPC, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQ, S3 media + thumbnail Lambda, DynamoDB, Pod Identity, Cognito, ALB, CloudFront, Argo CD
-scripts/                        `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `deploy-frontend.sh`
-docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `aws-setup` + `mock-oauth2` (8090) + all 4 services (8080–8083) + `thumbnail-worker`
+infra/env/                      disposable: VPC, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQ, S3 media + thumbnail Lambda, DynamoDB, Pod Identity, Cognito, ALB, CloudFront, Argo CD, observability stack (`observability.tf`, `helm-values/`)
+observability/                  Shared by docker-compose & EKS: collector pipeline, Prometheus scrape config + alert rules (+ promtool tests), Tempo config, Grafana dashboards & local provisioning
+scripts/                        `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `deploy-frontend.sh`, `test-alerts.sh`
+docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `aws-setup` + `mock-oauth2` (8090) + all 4 services (8080–8083) + `thumbnail-worker` + `otel-collector`, `tempo`, `loki`, `prometheus` (9091), `grafana` (3000)
 ```
 
 | Task | Command |
@@ -62,12 +64,14 @@ docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `
 | Postgres tests (`post-service` / `user-service`) | `POSTS_TEST_DATABASE_URL='postgres://app:local@localhost:5433/snapshot_test?sslmode=disable' go test -C services/post-service -count=1 ./internal/posts/` (and `USERS_TEST_DATABASE_URL` for `user-service`) |
 | Redis tests (`feed-service`) | `FEED_TEST_REDIS_ADDR='localhost:6379' go test -C services/feed-service -count=1 ./internal/feed/` |
 | DynamoDB tests (`notification-service`, Moto) | `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT='http://localhost:5000' go test -C services/notification-service -count=1 ./internal/notifications/` |
+| Alert rule tests (promtool, Docker) | `scripts/test-alerts.sh` |
 | Moto AWS SDK checks | `MOTO_ENDPOINT=http://localhost:5000 go test -C local/moto-check -count=1 -v ./...` |
 | Frontend tests & build | `cd frontend && npm test -- --run && npm run build` |
 | Local stack & seed | `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173` |
 | AWS session up / down / verify | `make up`, `make down`, `make verify-clean` |
 | Terraform checks | `terraform fmt -check && terraform validate && tflint` (inside the layer dir) |
 | Kube access | `aws eks update-kubeconfig --name snapshot --region ap-southeast-1` |
+| Grafana | local: http://localhost:3000 (no login); EKS: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`, user `admin`, password `terraform -chdir=infra/env output -raw grafana_password` |
 
 ## Conventions
 
