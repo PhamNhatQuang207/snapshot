@@ -1,0 +1,6 @@
+# Local test inventory: the "admin" group is a Docker container instead of the EC2 box.
+admin:
+  hosts:
+    snapshot-ansible-test:
+      ansible_connection: community.docker.docker
+      ansible_user: root

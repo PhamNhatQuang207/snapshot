@@ -1,0 +1,45 @@
+---
+# Downloads are pinned and checked against the publisher's SHA-256: a tampered or truncated file
+# fails the task instead of landing in /usr/local/bin.
+- name: Install kubectl
+  ansible.builtin.get_url:
+    url: "https://dl.k8s.io/release/{{ tools_kubectl_version }}/bin/linux/amd64/kubectl"
+    checksum: "sha256:https://dl.k8s.io/release/{{ tools_kubectl_version }}/bin/linux/amd64/kubectl.sha256"
+    dest: /usr/local/bin/kubectl
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download helm
+  ansible.builtin.get_url:
+    url: "https://get.helm.sh/helm-{{ tools_helm_version }}-linux-amd64.tar.gz"
+    checksum: "sha256:https://get.helm.sh/helm-{{ tools_helm_version }}-linux-amd64.tar.gz.sha256sum"
+    dest: "/opt/helm-{{ tools_helm_version }}.tar.gz"
+    mode: "0644"
+
+- name: Create a folder for this helm version
+  ansible.builtin.file:
+    path: "/opt/helm-{{ tools_helm_version }}"
+    state: directory
+    mode: "0755"
+
+- name: Unpack helm
+  ansible.builtin.unarchive:
+    src: "/opt/helm-{{ tools_helm_version }}.tar.gz"
+    dest: "/opt/helm-{{ tools_helm_version }}"
+    remote_src: true
+    creates: "/opt/helm-{{ tools_helm_version }}/linux-amd64/helm"
+
+- name: Install helm
+  ansible.builtin.copy:
+    src: "/opt/helm-{{ tools_helm_version }}/linux-amd64/helm"
+    dest: /usr/local/bin/helm
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the AWS CLI v2 (already on the EC2 image; the test container lacks it)
+  ansible.builtin.dnf:
+    name: awscli-2
+    state: present

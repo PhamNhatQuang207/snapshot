@@ -29,6 +29,8 @@ check "ElastiCache cache clusters" aws elasticache describe-cache-clusters --que
 check "EC2 instances" aws ec2 describe-instances --filters Name=tag:project,Values=snapshot Name=instance-state-name,Values=running,pending --query 'Reservations[].Instances[].InstanceId' --output text
 # Detached disks keep billing; Kubernetes volumes are a classic orphan after a cluster is deleted.
 check "Unattached EBS volumes" aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[].VolumeId' --output text
+# The admin box's key pair has a fixed name: a leftover one makes the next `make up` fail.
+check "Key pairs" aws ec2 describe-key-pairs --filters Name=key-name,Values='snapshot-*' --query 'KeyPairs[].KeyName' --output text
 check "CloudFront distributions" aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='snapshot'].Id" --output text
 
 # Idle topics, queues and tables cost little or nothing, but leftovers would make the next `make up` fail.

@@ -1,0 +1,3 @@
+---
+tools_kubectl_version: v1.37.4 # matches the EKS control plane (1.37); kubectl supports one minor either way
+tools_helm_version: v4.3.3

@@ -1,0 +1,36 @@
+---
+- name: Install everyday admin packages and the Postgres client
+  ansible.builtin.dnf:
+    name:
+      - git
+      - jq
+      - tmux
+      - tar # unpacks the helm release
+      - postgresql17 # matches the RDS major version (17)
+    state: present
+
+- name: Set the timezone
+  community.general.timezone:
+    name: "{{ admin_timezone }}"
+
+- name: Create the admin user
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: wheel
+    append: true
+    shell: /bin/bash
+
+- name: Authorize the owner's SSH key for the admin user
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ admin_ssh_public_key }}"
+    exclusive: true
+
+- name: Give the admin user passwordless sudo (it has no password to type)
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ admin_user }}"
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s # a broken sudoers file would lock everyone out of sudo

@@ -131,8 +131,8 @@
     <script>
       const GRAPHS = {
         overview: {
-          vi: { label: 'Tổng quan AWS', src: 'architecture-snapshot-vi-20261130-210500/snapshot-vi.html' },
-          en: { label: 'AWS Overview', src: 'architecture-snapshot-20261026-101243/snapshot.html' },
+          vi: { label: 'Tổng quan AWS', src: 'architecture-snapshot-final-vi-20261209-205800/snapshot-vi.html' },
+          en: { label: 'AWS Overview', src: 'architecture-snapshot-final-20261209-205800/snapshot.html' },
         },
         delivery: {
           vi: { label: 'Luồng CI/CD', src: 'workflow-snapshot-delivery-vi-20261130-210500/snapshot-delivery-vi.html' },
@@ -149,7 +149,7 @@
         en: { brand: 'Snapshot Diagrams', open: 'Open standalone' },
       };
 
-      let state = { graph: 'eks', lang: 'vi' };
+      let state = { graph: 'overview', lang: 'vi' };
       try {
         const saved = JSON.parse(localStorage.getItem('snapshot_archify_view') || '{}');
         if (GRAPHS[saved.graph]) state.graph = saved.graph;

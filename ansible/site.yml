@@ -1,0 +1,10 @@
+---
+# Turns a fresh Amazon Linux 2023 EC2 into the Snapshot admin box.
+- name: Configure the admin box
+  hosts: admin
+  become: true
+  roles:
+    - base # packages, timezone, the owner's user with sudo
+    - hardening # SSH lockdown, automatic security updates
+    - tools # kubectl, helm (pinned, checksum-verified), AWS CLI
+    - kubeconfig # kubectl access to the EKS cluster (needs AWS: tag "aws")

@@ -149,7 +149,7 @@ Phase order may be adjusted by the builder if dependencies demand it, as long as
 
 ## 9. Diagrams
 
-- Runtime architecture: `.archify/architecture-snapshot-20261026-101243/snapshot.html`
+- Runtime architecture: `.archify/architecture-snapshot-final-20261209-205800/snapshot.html` (redrawn for the final architecture, 2026-12-09)
 - Delivery flow (git push → production): `.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html`
 
 ## 10. Left to the builder

@@ -26,10 +26,26 @@ Two Terraform layers:
 
 ### Notes index
 
-- `00-overview.md` · `01-go-microservice-and-containers.md` · `02-terraform-basics-and-state.md` · `03-vpc-and-eks.md`
-- `04-rds-secrets-and-addons.md` · `05-edge-cloudfront-alb.md` · `06-helm-and-argocd.md` · `07-ci-cd-github-actions.md`
-- `08-session-routine.md` · `09-teardown.md` · `10-protobuf-grpc-and-buf.md` · `11-redis-and-feed-fanout.md`
-- `12-grpc-on-kubernetes-and-elasticache.md` · `13-events-outbox-and-dlq.md` · `14-pod-identity.md` · `15-dynamodb-and-sns-fanout.md`
+| # | Note | # | Note |
+|---|---|---|---|
+| 00 | Project overview (this note) | 12 | `12-grpc-on-kubernetes-and-elasticache.md` |
+| 01 | `01-go-microservice-and-containers.md` | 13 | `13-events-outbox-and-dlq.md` |
+| 02 | `02-terraform-basics-and-state.md` | 14 | `14-pod-identity.md` |
+| 03 | `03-vpc-and-eks.md` | 15 | `15-dynamodb-and-sns-fanout.md` |
+| 04 | `04-rds-secrets-and-addons.md` | 16 | `16-cognito-and-jwt.md` |
+| 05 | `05-edge-cloudfront-alb.md` | 17 | `17-s3-presigned-uploads-and-lambda.md` |
+| 06 | `06-helm-and-argocd.md` | 18 | `18-observability.md` |
+| 07 | `07-ci-cd-github-actions.md` | 19 | `19-hpa-and-resilience.md` |
+| 08 | `08-session-routine.md` | 20 | `20-ansible.md` |
+| 09 | `09-teardown.md` | 21 | `21-how-prod-would-differ.md` (all lab trade-offs in one table) |
+| 10 | `10-protobuf-grpc-and-buf.md` | 22 | `22-career-roadmap.md` (skills covered, what next, certifications) |
+| 11 | `11-redis-and-feed-fanout.md` | | |
+
+Suggested reading order for a refresher before an interview: 00 → 21 (the trade-offs) → 03, 06, 07 (the platform) → 13, 18, 19 (the hard parts) → 22.
+
+## Project status
+
+**Complete (2026-12-09).** All seven milestones are built and were proven on AWS. The `env` layer is destroyed. The `bootstrap` layer (state bucket, ECR, GitHub CI role) remains until it is cleaned up before the Free-plan credits end on **2027-02-17** (steps in the README).
 
 Session routine: `make up` → study / build → `make down`.
 
@@ -44,4 +60,4 @@ Session routine: `make up` → study / build → `make down`.
 
 ## How to tear down
 
-`make down` (built in Task 11) destroys the env layer. The probe directory is self-contained: `cd infra/probes/eks && terraform destroy`.
+`make down` destroys the env layer; the README section "Before the free credits end" removes the bootstrap layer. The probe directory is self-contained: `cd infra/probes/eks && terraform destroy`.

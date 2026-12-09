@@ -1,0 +1,33 @@
+---
+# The box's IAM role (instance profile) is on the EKS guest list (access entry), so kubectl on the
+# box authenticates with short-lived role credentials: no keys copied from the laptop.
+- name: Configure kubectl for the admin user
+  become: true
+  become_user: "{{ admin_user }}"
+  tags: [aws]
+  block:
+    - name: Create ~/.kube
+      ansible.builtin.file:
+        path: "/home/{{ admin_user }}/.kube"
+        state: directory
+        mode: "0700"
+
+    # update-kubeconfig always rewrites its file, so write a scratch copy and let `copy` decide
+    # whether the real config changed: the play then reports "changed" only on a real difference.
+    - name: Generate the cluster's kubeconfig
+      ansible.builtin.command:
+        cmd: >-
+          aws eks update-kubeconfig --name {{ eks_cluster_name }} --region {{ aws_region }}
+          --kubeconfig /home/{{ admin_user }}/.kube/config.generated
+      changed_when: false
+
+    - name: Install it as ~/.kube/config
+      ansible.builtin.copy:
+        src: "/home/{{ admin_user }}/.kube/config.generated"
+        dest: "/home/{{ admin_user }}/.kube/config"
+        remote_src: true
+        mode: "0600"
+
+    - name: Check the cluster answers
+      ansible.builtin.command: kubectl get --raw /readyz
+      changed_when: false

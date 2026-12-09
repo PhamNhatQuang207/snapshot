@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
-  <meta name="generator" content="archify 3.3.2">
+  <meta name="generator" content="archify 3.3.5">
   <meta name="archify-reader-contract" content="declared-wide-v1">
-  <title>Snapshot trên AWS: luồng request và sự kiện Diagram</title>
+  <title>Snapshot trên AWS: kiến trúc hoàn chỉnh Diagram</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -6092,6 +6092,52 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .focus-chip[data-explaining="true"] { overflow: hidden; }
     }
   </style>
+  <style id="code-analysis-entry-style">
+    /* The Code Analysis entry in the diagram toolbar: the static information
+       button, the live launcher before a run and the layer toggle after it
+       (#btn-bauify, overlay.js). It sits before Export, drawn as its own capsule
+       like the tool group, so Export stays the one primary action at the end. */
+    .toolbar .analysis-entry { padding-inline: 0.75rem 0.8rem; color: var(--text); }
+    .toolbar .analysis-entry::before {
+      inset: 0.25rem 0;
+      border: 1px solid color-mix(in srgb, var(--panel-border) 85%, transparent);
+      border-radius: 0.6875rem;
+      background: color-mix(in srgb, var(--panel) 78%, transparent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -14px rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(12px);
+    }
+    .toolbar .analysis-entry:hover::before,
+    .toolbar .analysis-entry[aria-expanded="true"]::before { background: color-mix(in srgb, var(--text) 6%, var(--panel)); }
+    .toolbar .analysis-entry[aria-pressed="true"]::before {
+      border-color: color-mix(in srgb, var(--backend-stroke, #34D399) 55%, transparent);
+      background: color-mix(in srgb, var(--backend-stroke, #34D399) 14%, var(--panel));
+    }
+    .toolbar .analysis-entry:disabled { cursor: default; color: var(--text-muted); }
+    .toolbar .analysis-entry[aria-busy="true"] { cursor: progress; }
+    .analysis-entry-icon {
+      width: 0.95rem; height: 0.95rem; flex: 0 0 auto; background: currentColor;
+      -webkit-mask: var(--analysis-entry-icon) center / contain no-repeat;
+      mask: var(--analysis-entry-icon) center / contain no-repeat;
+      --analysis-entry-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E");
+    }
+    .analysis-entry[aria-pressed="true"] .analysis-entry-icon { color: var(--backend-stroke, #34D399); }
+    .analysis-entry[aria-busy="true"] .analysis-entry-icon {
+      --analysis-entry-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3a9 9 0 1 0 9 9'/%3E%3C/svg%3E");
+      animation: analysis-entry-spin 0.9s linear infinite;
+    }
+    @keyframes analysis-entry-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .analysis-entry[aria-busy="true"] .analysis-entry-icon { animation: none; } }
+    /* The finding count is generated content, so the button's text stays its label. */
+    .analysis-entry[data-count]::after {
+      content: attr(data-count);
+      min-width: 1.25rem; padding: 0.0625rem 0.375rem; box-sizing: border-box;
+      border-radius: 999px; text-align: center;
+      font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1rem;
+      color: var(--text-muted); background: color-mix(in srgb, var(--text) 9%, transparent);
+    }
+    .analysis-entry[aria-pressed="true"][data-count]::after { color: var(--text); background: color-mix(in srgb, var(--backend-stroke, #34D399) 22%, transparent); }
+    .analysis-entry[data-tone="error"][data-count]::after { color: #fff; background: #E11D48; }
+  </style>
 <script type="application/json" id="archify-software-notices">"NOTICE\nArchify\nCopyright (c) 2026 tt-a1i (Archify)\nCopyright (c) 2025 Cocoon AI\n\nArchify is distributed under the Apache License, Version 2.0 (LICENSE),\nexcept where a file, package manifest, or third-party notice specifies otherwise.\nThe separately versioned DeepSeek Harness adapter remains MIT; its bundled\nSkill retains the license of the immutable source selected in release.json.\n\nCode and contributions received under the MIT License through pre-transition\ncommit 82c7e0f089a02a4d514714adf37dc2061682da5f remain available under their\noriginal terms. Previously published releases keep their existing licenses. The complete historical MIT\ncopyright and permission notice is preserved in LICENSE-MIT. This transition\ndoes not revoke existing MIT grants or assert a new patent grant on behalf\nof historical contributors.\n\nArchify originated from Cocoon-AI/architecture-diagram-generator:\nhttps://github.com/Cocoon-AI/architecture-diagram-generator\n\nThird-party components retain their own licenses; see THIRD_PARTY_NOTICES.md\nand the license files beside those components. Names and logos do not imply\nofficial endorsement, and the software license grants no general trademark\npermission.\n\nThese software licenses cover Archify's embedded runtime and templates, not\nownership of a user's authored content, business data, or source repository.\n\nLICENSE\n\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\nLICENSE-MIT\nMIT License\n\nCopyright (c) 2026 tt-a1i (Archify)\nCopyright (c) 2025 Cocoon AI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nTHIRD_PARTY_NOTICES.md\n# Third-party notices\n\nArchify includes optional vector data for third-party brand marks. These marks\nare provided only to identify technologies and services in user-authored\ndiagrams. Their inclusion does not imply sponsorship, endorsement, partnership,\nor affiliation with Archify.\n\nArchify's license and historical MIT grants are described in LICENSE, NOTICE,\nand LICENSE-MIT. The software license does not\nreplace the copyright licenses, trademark policies, or brand guidelines that\napply to third-party marks. Users are responsible for confirming that their\nparticular use is permitted.\n\n## Simple Icons\n\nMost of the built-in vector paths and their metadata were generated from\n[Simple Icons 16.28.0](https://github.com/simple-icons/simple-icons/tree/16.28.0).\nSimple Icons makes its collection work available under\n[CC0 1.0 Universal](https://github.com/simple-icons/simple-icons/blob/16.28.0/LICENSE.md).\n\nAs Simple Icons explains in its\n[disclaimer](https://github.com/simple-icons/simple-icons/blob/16.28.0/DISCLAIMER.md),\nCC0 for the collection does not mean that every underlying icon is CC0. License\nand brand-guideline metadata may be incomplete or change over time. The absence\nof an individual license entry is not a grant of permission.\n\nArchify embeds the selected icons as vector-path data and may render them in a\nuser-selected color. The following individual licenses were recorded in the\npinned Simple Icons 16.28.0 metadata:\n\n| Mark | Recorded source | Recorded license | Archify treatment |\n|---|---|---|---|\n| Angular | [Angular press kit](https://angular.dev/press-kit) | [`CC-BY-4.0`](https://creativecommons.org/licenses/by/4.0/) | Embedded as vector-path data; color may be changed by the authored diagram. |\n| Apache Airflow | [Apache logos](https://apache.org/logos) | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | Embedded as vector-path data; Apache trademarks remain subject to the [ASF trademark policy](https://www.apache.org/foundation/marks/). |\n| Apache Kafka | [Apache logos](https://apache.org/logos) | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | Embedded as vector-path data; Apache trademarks remain subject to the [ASF trademark policy](https://www.apache.org/foundation/marks/). |\n| .NET | [.NET brand repository](https://github.com/dotnet/brand/blob/c7d0f51b8ec59531332d05fb27a5b758a7a3d689/logo/dotnet-logo.svg) | [`CC0-1.0`](https://creativecommons.org/publicdomain/zero/1.0/) | Embedded as vector-path data; color may be changed by the authored diagram. |\n| JavaScript | [JS community logo](https://github.com/voodootikigod/logo.js/blob/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/js.svg) | [`MIT`](https://github.com/voodootikigod/logo.js/blob/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/LICENSE) | Embedded as vector-path data; color may be changed by the authored diagram. |\n| Jenkins | [Jenkins artwork source](https://get.jenkins.io/art/) | [`CC-BY-SA-3.0`](https://creativecommons.org/licenses/by-sa/3.0/) | Embedded as vector-path data; color may be changed by the authored diagram. Jenkins retains its trademark rights. |\n| Rust | [Rust project](https://www.rust-lang.org) | [`CC-BY-SA-4.0`](https://creativecommons.org/licenses/by-sa/4.0/) | Embedded as vector-path data; color may be changed by the authored diagram. See the [Rust media guide](https://www.rust-lang.org/policies/media-guide). |\n| Vue.js | [Vue logo source](https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg) | [`CC-BY-NC-SA-4.0`](https://creativecommons.org/licenses/by-nc-sa/4.0/) | Embedded as vector-path data; color may be changed by the authored diagram. The non-commercial and share-alike conditions remain applicable; see the [Vue artwork terms](https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/README.md). |\n\nThe source, guideline, and known license fields for every packaged mark are\npreserved in `renderers/shared/generated-brand-marks.mjs`.\n\n## OpenAI mark\n\nThe OpenAI vector path is recorded from the\n[OpenAI brand guidelines](https://openai.com/brand/), not from Simple Icons.\nUse remains subject to those current guidelines and any applicable trademark\nrights. Its inclusion does not state or imply endorsement by OpenAI.\n\n## JetBrains Mono\n\nDelivered Archify viewer artifacts embed the JetBrains Mono variable font\nsubsets served by Google Fonts. For characters covered by these subsets, font\nselection does not depend on a network request or a locally installed copy.\nUncovered characters (including CJK) still use the system fallback stack;\nbrowser and operating-system rasterization can differ.\nJetBrains Mono is maintained at\n[github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono)\nand is distributed under the SIL Open Font License 1.1. The complete license\ntext is preserved in `assets/JetBrainsMono-OFL.txt` in the packaged Skill and\nin the font CSS carried by standalone HTML and SVG exports.\n\n## Pele\n\nThe explainer renders Mermaid chart fences with an unmodified subset of\n[Pele 1.3.0](https://github.com/obsidianmd/pele), copyright (c) 2026 kepano,\ndistributed under the MIT License. The subset and its license text are in\n`explainer/vendor/pele/` in the packaged Skill. Charts are rendered to static\nSVG when a page is built; delivered pages contain no Pele code.\n\n## No additional rights granted\n\nBrand names, logos, and trademarks remain the property of their respective\nowners. This notice records provenance and known terms; it does not grant rights\nthat Archify does not hold, and it does not state that every packaged mark has\nbeen cleared for every commercial, promotional, or redistributive use.\n\n## Story HTML parser\n\nThe Node story scanner and builder include parse5 7.3.0 (MIT) and entities\n6.0.1 (BSD-2-Clause), bundled into `story/vendor/html-parser.mjs`. The parser is\nnot embedded in generated HTML. Pinned sources, rebuild instructions and the\ncomplete licenses are in `story/vendor/`.\n\n## Code Analysis external diagnostics\n\nThe Code Analysis module includes the unmodified\n[OASIS SARIF 2.1.0 schema](https://github.com/oasis-tcs/sarif-spec/blob/1742a253eb654bf8a4ed7c60eaef7412b2c23553/sarif-2.1/schema/sarif-schema-2.1.0.json)\nfrom revision `1742a253`. Its repository content is governed by the\n[OASIS license terms and policies](https://github.com/oasis-tcs/sarif-spec/blob/1742a253eb654bf8a4ed7c60eaef7412b2c23553/LICENSE.md),\nincluding RF on RAND Terms Mode. The original terms are preserved in\n`modules/code-analysis/import/vendor/OASIS-LICENSE.md` in the packaged Skill.\n\nThe line-context fingerprint algorithm is adapted from\n[github/codeql-action](https://github.com/github/codeql-action/blob/592d162ba3b2f5a3411d2cbf01df9f82c492f269/src/fingerprints.ts),\nrevision `592d162b`, copyright (c) 2020 GitHub, under the MIT License.\nThe complete license is preserved in\n`modules/code-analysis/import/vendor/CODEQL-LICENSE.txt` in the packaged Skill.\n\n## Code Analysis Atlas 3D\n\nThe Atlas 3D view includes the unmodified minified build of\n[three.js](https://github.com/mrdoob/three.js) r128 (`three@0.128.0` on npm,\n`build/three.min.js`), copyright 2010-2021 three.js authors, under the MIT\nLicense. It is embedded in the analysis page and runs only when Atlas 3D is\nopened. The complete license is preserved in\n`modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill."</script>
 </head>
 <body>
@@ -6158,6 +6204,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <span id="present-label">Present</span>
     </button>
     </div>
+    <button id="code-analysis-info" class="analysis-entry" type="button"
+            aria-haspopup="dialog" aria-expanded="false" aria-controls="code-analysis-dialog">
+      <span class="analysis-entry-icon" aria-hidden="true"></span>
+      <span>Code Analysis</span>
+    </button>
     <div class="export-wrap">
       <button id="btn-export" type="button"
               title="Export diagram (E)"
@@ -6209,19 +6260,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
            data-preset-badge-blueprint="BLUEPRINT / REV 01"
            data-preset-badge-editorial="EDITORIAL / FIELD NOTE">
         <div class="pulse-dot"></div>
-        <h1>Snapshot trên AWS: luồng request và sự kiện</h1>
+        <h1>Snapshot trên AWS: kiến trúc hoàn chỉnh</h1>
       </div>
     </div>
 
 
 
-
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"git@github.com:PhamNhatQuang207/snapshot","revision":"d9d205ea8965994ce14858a65ad8a14061dbdd55","shortRevision":"d9d205e","label":"PhamNhatQuang207/snapshot","linkMode":"local-only"},"referenceCount":19,"nodes":{"cognito":[{"path":"infra/env/auth.tf","line":7}],"cloudfront":[{"path":"infra/env/edge.tf","line":257}],"s3web":[{"path":"infra/env/edge.tf","line":189}],"s3media":[{"path":"infra/env/media.tf","line":9}],"lambda":[{"path":"infra/env/media.tf","line":131}],"alb":[{"path":"infra/env/edge.tf","line":43}],"eks":[{"path":"infra/env/eks.tf","line":4}],"argocd":[{"path":"infra/env/addons.tf","line":105}],"obs":[{"path":"infra/env/observability.tf","line":45}],"secrets":[{"path":"infra/env/data.tf","line":61}],"rds":[{"path":"infra/env/data.tf","line":33}],"redis":[{"path":"infra/env/data.tf","line":107}],"dynamodb":[{"path":"infra/env/messaging.tf","line":134}],"sns":[{"path":"infra/env/messaging.tf","line":5}],"sqs":[{"path":"infra/env/messaging.tf","line":19}],"admin":[{"path":"infra/env/admin.tf","line":107}],"ecr":[{"path":"infra/bootstrap/main.tf","line":42}],"tfstate":[{"path":"infra/bootstrap/main.tf","line":12}],"ciroles":[{"path":"infra/bootstrap/main.tf","line":76}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.diagnosis.button":"Code Analysis","viewer.diagnosis.title":"Architecture Diagnosis","viewer.diagnosis.local":"Built into Archify, runs locally","viewer.diagnosis.starMapTitle":"Radial star map","viewer.diagnosis.starMap":"Explore dependencies across files and functions in a radial star map.","viewer.diagnosis.modelTitle":"Rotatable 3D model","viewer.diagnosis.model":"Rotate a 3D model to see how modules connect.","viewer.diagnosis.countsTitle":"Issues per component","viewer.diagnosis.counts":"See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.","viewer.diagnosis.findingsTitle":"Source and AI fixes","viewer.diagnosis.findings":"Open the source behind each finding and hand it to an AI as a fix task.","viewer.diagnosis.ask":"Ask your AI assistant:","viewer.diagnosis.prompt":"Use Archify to create an architecture diagram for this project and start Architecture Diagnosis.","viewer.diagnosis.copy":"Copy prompt","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"to cycle","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Matches host theme","viewer.export.svg.light":"SVG · Light","viewer.export.svg.light.hint":"Always light","viewer.export.svg.dark":"SVG · Dark","viewer.export.svg.dark.hint":"Always dark","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Path: {source} → {target} · {count} step","viewer.export.card.routeSummary.other":"Path: {source} → {target} · {count} steps","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guide.title":"Explore this system","viewer.focus.selectedNodes":"{count} selected nodes","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.credit":"Find Archify useful? A star on GitHub helps","viewer.guide.star":"Star","viewer.feedback.label":"Feedback and support","viewer.feedback.tagline":"Turn anything you want to understand, plan, or share into an interactive visual.","viewer.feedback.trigger":"Feedback","viewer.feedback.issue":"Open an issue","viewer.feedback.issueHint":"Bug report or suggestion","viewer.feedback.email":"Send email","viewer.feedback.copyEmail":"Copy email address","viewer.feedback.starPrompt":"If Archify helped you","viewer.feedback.star":"Star","viewer.feedback.starLabel":"Star Archify on GitHub","viewer.feedback.starTitle":"Support Archify on GitHub","viewer.feedback.starBody":"Every star helps us keep building and sharing it openly.","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.open":"Open diagram guide","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.verificationScope":"Verified against local Git at the pinned revision. Remote access has not been checked.","viewer.passport.payload":"Payload","viewer.passport.payload.role.request":"Request","viewer.passport.payload.role.response":"Response","viewer.passport.payload.role.flow":"Flow","viewer.passport.payload.diff":"{added} added · {removed} removed · {modified} changed · {unchanged} unchanged","viewer.passport.payload.unchanged":"{count} unchanged fields","viewer.passport.payload.sample":"Sample payload (read-only)","viewer.passport.payload.after":"Payload after this change (read-only)","viewer.passport.payload.before":"Payload before this change (read-only)","viewer.passport.payload.field.added":"Added {path}: {after}","viewer.passport.payload.field.removed":"Removed {path}: {before}","viewer.passport.payload.field.modified":"Changed {path}: {before} → {after}","viewer.passport.payload.field.unchanged":"{path}: {after}","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.move":"Move semantic passport. Drag, use arrow keys, or press Home to reset.","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Path","viewer.route.start":"Click where the path starts","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Path","viewer.route.pickTwo":"Click two nodes on the diagram","viewer.route.pickOne":"Click a node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Click a start, then an end. Paths follow the arrows.","viewer.route.destination":"Where does the path from {label} end?","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"Pick two different nodes.","viewer.route.unreachable":"Cannot reach {label} from here","viewer.route.unreachable.detail":"{target} cannot be reached from {source} along the arrows. Pick a highlighted node.","viewer.route.start.instructions":"Next, pick the end. Only nodes you can reach will light up.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest path","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} step","viewer.route.overview.hop.other":"{count} steps","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} reachable node is highlighted. Click it.","viewer.route.destination.count.other":"{count} reachable nodes are highlighted. Click one.","viewer.route.noOutgoing":"No arrows lead out of this node. Clear it and pick another start.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"ROUTE","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.outline.title":"Node index","viewer.rail.show":"Notes \u0026 index","viewer.rail.controls":"Side panel","viewer.rail.collapse":"Collapse side panel","viewer.rail.bottom":"Move panel below the diagram","viewer.rail.right":"Move panel beside the diagram","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close","viewer.passport.explain":"Explain","viewer.passport.explain.show":"Show the explanation for this node","viewer.passport.explanation":"Explanation","viewer.passport.explanation.back":"{label} explanation. Activate to return to the passport","viewer.passport.explanation.backLink":"Back to passport","viewer.passport.drilldowns":"Child diagrams","viewer.passport.drilldowns.list":"Open a child diagram","viewer.passport.drilldowns.hint":"Ctrl+click or double-click opens the first entry","viewer.passport.drilldowns.open":"Open {label}","viewer.passport.back":"Back to parent","viewer.passport.back.aria":"Return to the parent diagram","viewer.nav.back":"Back","viewer.nav.back.title":"Return to the parent diagram"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 1685 920" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
-        <title id="archify-diagram-title">Snapshot trên AWS: luồng request và sự kiện</title>
+      <svg viewBox="0 0 1240 1730" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
+        <title id="archify-diagram-title">Snapshot trên AWS: kiến trúc hoàn chỉnh</title>
         <desc id="archify-diagram-description">An architecture diagram generated by Archify.</desc>
         <!-- Definitions -->
         <defs>
@@ -6267,390 +6318,496 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="AWS ap-southeast-1" x="230" y="10" width="1415" height="842" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="infra/env · tạo và xóa mỗi buổi học" x="46" y="176" width="1154" height="1152" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="subnet riêng tư" x="283" y="468" width="755" height="422" rx="8" class="c-security-group" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="infra/bootstrap · giữ lại" x="46" y="1558" width="584" height="104" rx="12" class="c-region" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
-          <path data-graph-role="automatic-crossover-underlay" d="M 190 392 L 260 392" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="browser" data-edge-to="cloudfront" data-edge-label="HTTPS" data-edge-key="0" data-edge-id="browser-cf" data-composition-points="190,392;260,392" data-composition-crossover="halo" data-composition-independent="true" d="M 190 392 L 260 392" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 562 78 L 154 78 Q 146 78 146 86 L 146 1248" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="browser" data-edge-to="cognito" data-edge-label="OIDC + PKCE" data-edge-key="0" data-composition-points="562,78;146,78;146,1248" data-composition-crossover="halo" data-composition-independent="true" d="M 562 78 L 154 78 Q 146 78 146 86 L 146 1248" class="a-security" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 115 356 L 115 210 Q 115 202 123 202 L 260 202" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="browser" data-edge-to="cognito" data-edge-label="đăng nhập" data-edge-key="1" data-edge-id="browser-login" data-composition-points="115,356;115,202;260,202" data-composition-crossover="halo" data-composition-independent="true" d="M 115 356 L 115 210 Q 115 202 123 202 L 260 202" class="a-security" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 636 108 L 636 206" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="browser" data-edge-to="cloudfront" data-edge-label="HTTPS" data-edge-key="1" data-composition-points="636,108;636,206" data-composition-crossover="halo" data-composition-independent="true" d="M 636 108 L 636 206" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 115 428 L 115 588 Q 115 596 123 596 L 260 596" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="browser" data-edge-to="s3" data-edge-label="tải lên qua presigned URL" data-edge-key="2" data-edge-id="browser-upload" data-composition-points="115,428;115,596;260,596" data-composition-crossover="halo" data-composition-independent="true" d="M 115 428 L 115 588 Q 115 596 123 596 L 260 596" class="a-dashed" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 589 236 L 156 236 Q 148 236 148 244 L 148 348 Q 148 356 156 356 L 164 356" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cloudfront" data-edge-to="s3web" data-edge-label="/*" data-edge-key="2" data-composition-points="589,236;148,236;148,356;164,356" data-composition-crossover="halo" data-composition-independent="true" d="M 589 236 L 156 236 Q 148 236 148 244 L 148 348 Q 148 356 156 356 L 164 356" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 410 392 L 490 392" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="cloudfront" data-edge-to="alb" data-edge-label="/api/*" data-edge-key="3" data-edge-id="cf-alb" data-composition-points="410,392;490,392" data-composition-crossover="halo" data-composition-independent="true" d="M 410 392 L 490 392" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 589 250 L 560.5 250 Q 552.5 250 552.5 258 L 552.5 362 Q 552.5 370 544.5 370 L 516 370" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cloudfront" data-edge-to="s3media" data-edge-label="/media/*" data-edge-key="3" data-composition-points="589,250;552.5,250;552.5,370;516,370" data-composition-crossover="halo" data-composition-independent="true" d="M 589 250 L 560.5 250 Q 552.5 250 552.5 258 L 552.5 362 Q 552.5 370 544.5 370 L 516 370" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 335 428 L 335 560" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="cloudfront" data-edge-to="s3" data-edge-label="/* và /media/*" data-edge-key="4" data-edge-id="cf-s3" data-composition-points="335,428;335,560" data-composition-crossover="halo" data-composition-independent="true" d="M 335 428 L 335 560" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 562 92 L 508 92 Q 500 92 500 100 L 500 340" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="browser" data-edge-to="s3media" data-edge-label="PUT presigned" data-edge-key="4" data-composition-points="562,92;500,92;500,340" data-composition-crossover="halo" data-composition-independent="true" d="M 562 92 L 508 92 Q 500 92 500 100 L 500 340" class="a-dashed" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 335 632 L 335 760" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="s3" data-edge-to="thumb" data-edge-label="sự kiện ObjectCreated" data-edge-key="5" data-edge-id="s3-thumb" data-composition-points="335,632;335,760" data-composition-crossover="halo" data-composition-independent="true" d="M 335 632 L 335 760" class="a-dashed" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 438 340 L 438 294 Q 438 286 430 286 L 345 286" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="s3media" data-edge-to="lambda" data-edge-label="ObjectCreated" data-edge-key="5" data-composition-points="438,340;438,286;345,286" data-composition-crossover="halo" data-composition-independent="true" d="M 438 340 L 438 294 Q 438 286 430 286 L 345 286" class="a-dashed" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 410 796 L 426 796 Q 434 796 434 788 L 434 604 Q 434 596 426 596 L 410 596" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="thumb" data-edge-to="s3" data-edge-label="ghi ảnh thu nhỏ" data-edge-key="6" data-edge-id="thumb-s3" data-composition-points="410,796;434,796;434,596;410,596" data-composition-crossover="halo" data-composition-independent="true" d="M 410 796 L 426 796 Q 434 796 434 788 L 434 604 Q 434 596 426 596 L 410 596" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 674.55 266 L 674.55 340" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="cloudfront" data-edge-to="alb" data-edge-label="/api/* HTTP" data-edge-key="6" data-composition-points="674.55,266;674.55,340" data-composition-crossover="halo" data-composition-independent="true" d="M 674.55 266 L 674.55 340" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 640 385 L 682 385 Q 690 385 690 377 L 690 240 Q 690 232 698 232 L 740 232" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alb" data-edge-to="post" data-edge-key="7" data-edge-id="alb-post" data-composition-points="640,385;690,385;690,232;740,232" data-composition-crossover="halo" data-composition-independent="true" d="M 640 385 L 682 385 Q 690 385 690 377 L 690 240 Q 690 232 698 232 L 740 232" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 593.95 400 L 593.95 798" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="alb" data-edge-to="eks" data-edge-label="IP pod" data-edge-key="7" data-composition-points="593.95,400;593.95,798" data-composition-crossover="halo" data-composition-independent="true" d="M 593.95 400 L 593.95 798" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 640 400.05 L 740 400.05" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alb" data-edge-to="user" data-edge-key="8" data-edge-id="alb-user" data-composition-points="640,400.05;740,400.05" data-composition-crossover="halo" data-composition-independent="true" d="M 640 400.05 L 740 400.05" class="a-emphasis" data-animate="edge" style="--step:8" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 708 798 L 708 700 Q 708 692 716 692 L 840 692" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="eks" data-edge-to="rds" data-edge-label="SQL" data-edge-key="8" data-composition-points="708,798;708,692;840,692" data-composition-crossover="halo" data-composition-independent="true" d="M 708 798 L 708 700 Q 708 692 716 692 L 840 692" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 565 428 L 565 544 Q 565 552 573 552 L 740 552" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alb" data-edge-to="feed" data-edge-key="9" data-edge-id="alb-feed" data-composition-points="565,428;565,552;740,552" data-composition-crossover="halo" data-composition-independent="true" d="M 565 428 L 565 544 Q 565 552 573 552 L 740 552" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 724 841 L 833 841" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="eks" data-edge-to="redis" data-edge-label="feed" data-edge-key="9" data-composition-points="724,841;833,841" data-composition-crossover="halo" data-composition-independent="true" d="M 724 841 L 833 841" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 900 232 L 990 232" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="post" data-edge-to="rds" data-edge-label="SQL" data-edge-key="10" data-edge-id="post-rds" data-composition-points="900,232;990,232" data-composition-crossover="halo" data-composition-independent="true" d="M 900 232 L 990 232" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 508 848 L 459 848 Q 451 848 451 856 L 451 988" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="eks" data-edge-to="dynamodb" data-edge-label="hộp thư" data-edge-key="10" data-composition-points="508,848;451,848;451,988" data-composition-crossover="halo" data-composition-independent="true" d="M 508 848 L 459 848 Q 451 848 451 856 L 451 988" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 900 392 L 990 392" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="user" data-edge-to="rds" data-edge-label="SQL" data-edge-key="11" data-edge-id="user-rds" data-composition-points="900,392;990,392" data-composition-crossover="halo" data-composition-independent="true" d="M 900 392 L 990 392" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 616 870 L 616 988" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="eks" data-edge-to="sns" data-edge-label="phát sự kiện" data-edge-key="11" data-composition-points="616,870;616,988" data-composition-crossover="halo" data-composition-independent="true" d="M 616 870 L 616 988" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:12">
-          <path data-graph-role="automatic-crossover-underlay" d="M 820 516 L 820 428" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="feed" data-edge-to="user" data-edge-label="lấy followers (HTTP/gRPC)" data-edge-key="12" data-edge-id="feed-user" data-composition-points="820,516;820,428" data-composition-crossover="halo" data-composition-independent="true" d="M 820 516 L 820 428" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 668 1048 L 668 1116" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sns" data-edge-to="sqs" data-edge-label="fan-out" data-edge-key="12" data-composition-points="668,1048;668,1116" data-composition-crossover="halo" data-composition-independent="true" d="M 668 1048 L 668 1116" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:13">
-          <path data-graph-role="automatic-crossover-underlay" d="M 820 588 L 820 700" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="feed" data-edge-to="redis" data-edge-label="đẩy / đọc feed" data-edge-key="13" data-edge-id="feed-redis" data-composition-points="820,588;820,700" data-composition-crossover="halo" data-composition-independent="true" d="M 820 588 L 820 700" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 556 1132 L 532 1132 Q 524 1132 524 1124 L 524 870" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sqs" data-edge-to="eks" data-edge-label="tiêu thụ" data-edge-key="13" data-composition-points="556,1132;524,1132;524,870" data-composition-crossover="halo" data-composition-independent="true" d="M 556 1132 L 532 1132 Q 524 1132 524 1124 L 524 870" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:14">
-          <path data-graph-role="automatic-crossover-underlay" d="M 820 196 L 820 84 Q 820 76 828 76 L 1220 76" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="post" data-edge-to="sns" data-edge-label="gửi post.created" data-edge-key="14" data-edge-id="post-sns" data-composition-points="820,196;820,76;1220,76" data-composition-crossover="halo" data-composition-independent="true" d="M 820 196 L 820 84 Q 820 76 828 76 L 1220 76" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 862 266 L 862 476 Q 862 484 854 484 L 617 484 Q 609 484 609 492 L 609 798" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="secrets" data-edge-to="eks" data-edge-label="thông tin DB" data-edge-key="14" data-composition-points="862,266;862,484;609,484;609,798" data-composition-crossover="halo" data-composition-independent="true" d="M 862 266 L 862 476 Q 862 484 854 484 L 617 484 Q 609 484 609 492 L 609 798" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:15">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1330 112 L 1330 516" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sns" data-edge-to="sqsfeed" data-edge-label="fan-out" data-edge-key="15" data-edge-id="sns-sqsfeed" data-composition-points="1330,112;1330,516" data-composition-crossover="halo" data-composition-independent="true" d="M 1330 112 L 1330 516" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 623 798 L 623 544 Q 623 536 631 536 L 814 536" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="eks" data-edge-to="obs" data-edge-label="OTLP + metrics" data-edge-key="15" data-composition-points="623,798;623,536;814,536" data-composition-crossover="halo" data-composition-independent="true" d="M 623 798 L 623 544 Q 623 536 631 536 L 814 536" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:16">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1440 76 L 1522 76 Q 1530 76 1530 84 L 1530 196" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sns" data-edge-to="sqsnotif" data-edge-label="fan-out" data-edge-key="16" data-edge-id="sns-sqsnotif" data-composition-points="1440,76;1530,76;1530,196" data-composition-crossover="halo" data-composition-independent="true" d="M 1440 76 L 1522 76 Q 1530 76 1530 84 L 1530 196" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 425 834 L 508 834" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="argocd" data-edge-to="eks" data-edge-label="đồng bộ Helm" data-edge-key="16" data-composition-points="425,834;508,834" data-composition-crossover="halo" data-composition-independent="true" d="M 425 834 L 508 834" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:17">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1220 552 L 900 552" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sqsfeed" data-edge-to="feed" data-edge-label="nhận sự kiện" data-edge-key="17" data-edge-id="sqsfeed-feed" data-composition-points="1220,552;900,552" data-composition-crossover="halo" data-composition-independent="true" d="M 1220 552 L 900 552" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 432 1474 L 475 1474 Q 483 1474 483 1482 L 483 1582" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="github" data-edge-to="ciroles" data-edge-label="OIDC assume" data-edge-key="17" data-composition-points="432,1474;483,1474;483,1582" data-composition-crossover="halo" data-composition-independent="true" d="M 432 1474 L 475 1474 Q 483 1474 483 1482 L 483 1582" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:18">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1530 268 L 1530 356" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sqsnotif" data-edge-to="notif" data-edge-label="nhận" data-edge-key="18" data-edge-id="sqsnotif-notif" data-composition-points="1530,268;1530,356" data-composition-crossover="halo" data-composition-independent="true" d="M 1530 268 L 1530 356" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 247 1474 L 174 1474 Q 166 1474 166 1482 L 166 1582" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="github" data-edge-to="ecr" data-edge-label="đẩy image" data-edge-key="18" data-composition-points="247,1474;166,1474;166,1582" data-composition-crossover="halo" data-composition-independent="true" d="M 247 1474 L 174 1474 Q 166 1474 166 1482 L 166 1582" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:19">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1530 428 L 1530 516" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="notif" data-edge-to="dynamo" data-edge-label="ghi" data-edge-key="19" data-edge-id="notif-dynamo" data-composition-points="1530,428;1530,516" data-composition-crossover="halo" data-composition-independent="true" d="M 1530 428 L 1530 516" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 885 92 L 1003 92 Q 1011 92 1011 100 L 1011 200" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="owner" data-edge-to="admin" data-edge-label="SSH + Ansible" data-edge-key="19" data-composition-points="885,92;1011,92;1011,200" data-composition-crossover="halo" data-composition-independent="true" d="M 885 92 L 1003 92 Q 1011 92 1011 100 L 1011 200" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:20">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1080.5 272 L 1080.5 559 Q 1080.5 567 1072.5 567 L 645 567 Q 637 567 637 575 L 637 798" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="admin" data-edge-to="eks" data-edge-label="kubectl / helm" data-edge-key="20" data-composition-points="1080.5,272;1080.5,567;637,567;637,798" data-composition-crossover="halo" data-composition-independent="true" d="M 1080.5 272 L 1080.5 559 Q 1080.5 567 1072.5 567 L 645 567 Q 637 567 637 575 L 637 798" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:21">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1094.5 272 L 1094.5 670 Q 1094.5 678 1086.5 678 L 996 678" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="admin" data-edge-to="rds" data-edge-label="psql" data-edge-key="21" data-composition-points="1094.5,272;1094.5,678;996,678" data-composition-crossover="halo" data-composition-independent="true" d="M 1094.5 272 L 1094.5 670 Q 1094.5 678 1086.5 678 L 996 678" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
 
         <!-- Components -->
         <g id="node-browser" data-node-id="browser" data-node-label="Trình duyệt" tabindex="0" role="button" aria-label="Focus Trình duyệt, React SPA, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="React SPA" data-node-context="Architecture component">
           <title>Trình duyệt · React SPA · Architecture component</title>
-          <rect x="40" y="356" width="150" height="72" rx="8" class="c-mask"/>
-          <rect x="40" y="356" width="150" height="72" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 362) scale(0.6875)">
+          <rect x="562" y="48" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="562" y="48" width="120" height="60" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(568 54) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="115" y="390" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Trình duyệt</text>
-        <text data-detail="context" x="115" y="406" class="t-muted" font-size="10.5" text-anchor="middle">React SPA</text>
+          <text data-node-label="" data-detail-anchor="" x="622" y="76" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Trình duyệt</text>
+        <text data-detail="context" x="622" y="92" class="t-muted" font-size="10.5" text-anchor="middle">React SPA</text>
         </g>
 
-        <g id="node-cognito" data-node-id="cognito" data-node-label="Cognito" tabindex="0" role="button" aria-label="Focus Cognito, user pool + UI đăng nhập, AWS ap-southeast-1" aria-pressed="false" data-node-kind="security" data-node-sublabel="user pool + UI đăng nhập" data-node-tag="JWT" data-node-context="AWS ap-southeast-1">
-          <title>Cognito · user pool + UI đăng nhập · AWS ap-southeast-1 · JWT</title>
-          <rect x="260" y="170" width="155" height="64" rx="8" class="c-mask"/>
-          <rect x="260" y="170" width="155" height="64" rx="8" class="c-security" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(266 176) scale(0.6875)">
+        <g id="node-cognito" data-node-id="cognito" data-node-label="Cognito" tabindex="0" role="button" aria-label="Focus Cognito, user pool, Managed Login, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="security" data-node-sublabel="user pool, Managed Login" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>Cognito · user pool, Managed Login · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="66" y="1248" width="160" height="60" rx="8" class="c-mask"/>
+          <rect x="66" y="1248" width="160" height="60" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(72 1254) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="337.5" y="200" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Cognito</text>
-        <text data-detail="context" x="337.5" y="216" class="t-muted" font-size="9" text-anchor="middle">user pool + UI đăng nhập</text>
-        <text data-detail="fine" x="337.5" y="226" class="t-security" font-size="7" text-anchor="middle">JWT</text>
+          <text data-node-label="" data-detail-anchor="" x="146" y="1276" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Cognito</text>
+        <text data-detail="context" x="146" y="1292" class="t-muted" font-size="10.5" text-anchor="middle">user pool, Managed Login</text>
         </g>
 
-        <g id="node-cloudfront" data-node-id="cloudfront" data-node-label="CloudFront" tabindex="0" role="button" aria-label="Focus CloudFront, *.cloudfront.net HTTPS, AWS ap-southeast-1" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="*.cloudfront.net HTTPS" data-node-context="AWS ap-southeast-1">
-          <title>CloudFront · *.cloudfront.net HTTPS · AWS ap-southeast-1</title>
-          <rect x="260" y="356" width="150" height="72" rx="8" class="c-mask"/>
-          <rect x="260" y="356" width="150" height="72" rx="8" class="c-cloud" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(266 362) scale(0.6875)">
+        <g id="node-cloudfront" data-node-id="cloudfront" data-node-label="CloudFront" tabindex="0" role="button" aria-label="Focus CloudFront, HTTPS, 3 origin, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="HTTPS, 3 origin" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>CloudFront · HTTPS, 3 origin · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="589" y="206" width="141" height="60" rx="8" class="c-mask"/>
+          <rect x="589" y="206" width="141" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(595 212) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="335" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">CloudFront</text>
-        <text data-detail="context" x="335" y="406" class="t-muted" font-size="10.5" text-anchor="middle">*.cloudfront.net HTTPS</text>
+          <text data-node-label="" data-detail-anchor="" x="659.5" y="234" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">CloudFront</text>
+        <text data-detail="context" x="659.5" y="250" class="t-muted" font-size="10.5" text-anchor="middle">HTTPS, 3 origin</text>
         </g>
 
-        <g id="node-s3" data-node-id="s3" data-node-label="S3" tabindex="0" role="button" aria-label="Focus S3, bản build web + ảnh, AWS ap-southeast-1" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="bản build web + ảnh" data-node-tag="riêng tư, OAC" data-node-context="AWS ap-southeast-1">
-          <title>S3 · bản build web + ảnh · AWS ap-southeast-1 · riêng tư, OAC</title>
-          <rect x="260" y="560" width="150" height="72" rx="8" class="c-mask"/>
-          <rect x="260" y="560" width="150" height="72" rx="8" class="c-cloud" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(266 566) scale(0.6875)">
+        <g id="node-s3web" data-node-id="s3web" data-node-label="S3 bucket web" tabindex="0" role="button" aria-label="Focus S3 bucket web, build React, OAC, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="build React, OAC" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>S3 bucket web · build React, OAC · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="164" y="340" width="142" height="60" rx="8" class="c-mask"/>
+          <rect x="164" y="340" width="142" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(170 346) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="335" y="594" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">S3</text>
-        <text data-detail="context" x="335" y="610" class="t-muted" font-size="9" text-anchor="middle">bản build web + ảnh</text>
-        <text data-detail="fine" x="335" y="624" class="t-cloud" font-size="7" text-anchor="middle">riêng tư, OAC</text>
+          <text data-node-label="" data-detail-anchor="" x="235" y="368" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">S3 bucket web</text>
+        <text data-detail="context" x="235" y="384" class="t-muted" font-size="10.5" text-anchor="middle">build React, OAC</text>
         </g>
 
-        <g id="node-thumb" data-node-id="thumb" data-node-label="Thumbnail Lambda" tabindex="0" role="button" aria-label="Focus Thumbnail Lambda, Go, thu nhỏ ảnh tải lên, AWS ap-southeast-1" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Go, thu nhỏ ảnh tải lên" data-node-context="AWS ap-southeast-1">
-          <title>Thumbnail Lambda · Go, thu nhỏ ảnh tải lên · AWS ap-southeast-1</title>
-          <rect x="260" y="760" width="150" height="72" rx="8" class="c-mask"/>
-          <rect x="260" y="760" width="150" height="72" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(266 766) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="335" y="794" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Thumbnail Lambda</text>
-        <text data-detail="context" x="335" y="810" class="t-muted" font-size="9" text-anchor="middle">Go, thu nhỏ ảnh tải lên</text>
-        </g>
-
-        <g id="node-alb" data-node-id="alb" data-node-label="ALB" tabindex="0" role="button" aria-label="Focus ALB, LB Controller điều phối, AWS ap-southeast-1" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="LB Controller điều phối" data-node-tag="chỉ từ CloudFront" data-node-context="AWS ap-southeast-1">
-          <title>ALB · LB Controller điều phối · AWS ap-southeast-1 · chỉ từ CloudFront</title>
-          <rect x="490" y="356" width="150" height="72" rx="8" class="c-mask"/>
-          <rect x="490" y="356" width="150" height="72" rx="8" class="c-cloud" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(496 362) scale(0.6875)">
+        <g id="node-s3media" data-node-id="s3media" data-node-label="S3 bucket media" tabindex="0" role="button" aria-label="Focus S3 bucket media, ảnh tải lên + thumb, OAC, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="ảnh tải lên + thumb, OAC" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>S3 bucket media · ảnh tải lên + thumb, OAC · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="360" y="340" width="156" height="60" rx="8" class="c-mask"/>
+          <rect x="360" y="340" width="156" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(366 346) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="565" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">ALB</text>
-        <text data-detail="context" x="565" y="406" class="t-muted" font-size="9" text-anchor="middle">LB Controller điều phối</text>
-        <text data-detail="fine" x="565" y="420" class="t-cloud" font-size="7" text-anchor="middle">chỉ từ CloudFront</text>
+          <text data-node-label="" data-detail-anchor="" x="438" y="368" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">S3 bucket media</text>
+        <text data-detail="context" x="438" y="384" class="t-muted" font-size="9" text-anchor="middle">ảnh tải lên + thumb, OAC</text>
         </g>
 
-        <g id="node-post" data-node-id="post" data-node-label="post-service" tabindex="0" role="button" aria-label="Focus post-service, Go pod trên EKS, AWS ap-southeast-1" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Go pod trên EKS" data-node-context="AWS ap-southeast-1">
-          <title>post-service · Go pod trên EKS · AWS ap-southeast-1</title>
-          <rect x="740" y="196" width="160" height="72" rx="8" class="c-mask"/>
-          <rect x="740" y="196" width="160" height="72" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(746 202) scale(0.6875)">
+        <g id="node-lambda" data-node-id="lambda" data-node-label="Lambda thumbnail" tabindex="0" role="button" aria-label="Focus Lambda thumbnail, Go arm64, + DLQ, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Go arm64, + DLQ" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>Lambda thumbnail · Go arm64, + DLQ · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="181" y="256" width="164" height="60" rx="8" class="c-mask"/>
+          <rect x="181" y="256" width="164" height="60" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(187 262) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="820" y="230" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">post-service</text>
-        <text data-detail="context" x="820" y="246" class="t-muted" font-size="9" text-anchor="middle">Go pod trên EKS</text>
+          <text data-node-label="" data-detail-anchor="" x="263" y="284" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Lambda thumbnail</text>
+        <text data-detail="context" x="263" y="300" class="t-muted" font-size="10.5" text-anchor="middle">Go arm64, + DLQ</text>
         </g>
 
-        <g id="node-user" data-node-id="user" data-node-label="user-service" tabindex="0" role="button" aria-label="Focus user-service, Go pod trên EKS, AWS ap-southeast-1" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Go pod trên EKS" data-node-context="AWS ap-southeast-1">
-          <title>user-service · Go pod trên EKS · AWS ap-southeast-1</title>
-          <rect x="740" y="356" width="160" height="72" rx="8" class="c-mask"/>
-          <rect x="740" y="356" width="160" height="72" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(746 362) scale(0.6875)">
+        <g id="node-alb" data-node-id="alb" data-node-label="ALB" tabindex="0" role="button" aria-label="Focus ALB, chỉ nhận từ CloudFront, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="security" data-node-sublabel="chỉ nhận từ CloudFront" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>ALB · chỉ nhận từ CloudFront · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="571" y="340" width="179" height="60" rx="8" class="c-mask"/>
+          <rect x="571" y="340" width="179" height="60" rx="8" class="c-security" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(577 346) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="660.5" y="368" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">ALB</text>
+        <text data-detail="context" x="660.5" y="384" class="t-muted" font-size="9" text-anchor="middle">chỉ nhận từ CloudFront</text>
+        </g>
+
+        <g id="node-eks" data-node-id="eks" data-node-label="EKS: 4 dịch vụ Go" tabindex="0" role="button" aria-label="Focus EKS: 4 dịch vụ Go, post · user · feed · notification, infra/env · tạo và xóa mỗi buổi học › subnet riêng tư" aria-pressed="false" data-node-kind="backend" data-node-sublabel="post · user · feed · notification" data-node-tag="HPA + PDB" data-node-context="infra/env · tạo và xóa mỗi buổi học › subnet riêng tư">
+          <title>EKS: 4 dịch vụ Go · post · user · feed · notification · infra/env · tạo và xóa mỗi buổi học › subnet riêng tư · HPA + PDB</title>
+          <rect x="508" y="798" width="216" height="72" rx="8" class="c-mask"/>
+          <rect x="508" y="798" width="216" height="72" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(514 804) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="820" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">user-service</text>
-        <text data-detail="context" x="820" y="406" class="t-muted" font-size="9" text-anchor="middle">Go pod trên EKS</text>
+          <text data-node-label="" data-detail-anchor="" x="616" y="832" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">EKS: 4 dịch vụ Go</text>
+        <text data-detail="context" x="616" y="848" class="t-muted" font-size="10.5" text-anchor="middle">post · user · feed · notification</text>
+        <text data-detail="fine" x="616" y="862" class="t-backend" font-size="7" text-anchor="middle">HPA + PDB</text>
         </g>
 
-        <g id="node-feed" data-node-id="feed" data-node-label="feed-service" tabindex="0" role="button" aria-label="Focus feed-service, Go pod trên EKS, AWS ap-southeast-1" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Go pod trên EKS" data-node-tag="HPA" data-node-context="AWS ap-southeast-1">
-          <title>feed-service · Go pod trên EKS · AWS ap-southeast-1 · HPA</title>
-          <rect x="740" y="516" width="160" height="72" rx="8" class="c-mask"/>
-          <rect x="740" y="516" width="160" height="72" rx="8" class="c-backend" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(746 522) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+        <g id="node-argocd" data-node-id="argocd" data-node-label="Argo CD" tabindex="0" role="button" aria-label="Focus Argo CD, GitOps, app-of-apps, infra/env · tạo và xóa mỗi buổi học › subnet riêng tư" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="GitOps, app-of-apps" data-node-context="infra/env · tạo và xóa mỗi buổi học › subnet riêng tư">
+          <title>Argo CD · GitOps, app-of-apps · infra/env · tạo và xóa mỗi buổi học › subnet riêng tư</title>
+          <rect x="297" y="804" width="128" height="60" rx="8" class="c-mask"/>
+          <rect x="297" y="804" width="128" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(303 810) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="820" y="550" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">feed-service</text>
-        <text data-detail="context" x="820" y="566" class="t-muted" font-size="9" text-anchor="middle">Go pod trên EKS</text>
-        <text data-detail="fine" x="820" y="580" class="t-backend" font-size="7" text-anchor="middle">HPA</text>
+          <text data-node-label="" data-detail-anchor="" x="361" y="832" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Argo CD</text>
+        <text data-detail="context" x="361" y="848" class="t-muted" font-size="10.5" text-anchor="middle">GitOps, app-of-apps</text>
         </g>
 
-        <g id="node-redis" data-node-id="redis" data-node-label="ElastiCache Redis" tabindex="0" role="button" aria-label="Focus ElastiCache Redis, danh sách feed từng user, AWS ap-southeast-1" aria-pressed="false" data-node-kind="database" data-node-sublabel="danh sách feed từng user" data-node-context="AWS ap-southeast-1">
-          <title>ElastiCache Redis · danh sách feed từng user · AWS ap-southeast-1</title>
-          <rect x="740" y="700" width="160" height="72" rx="8" class="c-mask"/>
-          <rect x="740" y="700" width="160" height="72" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(746 706) scale(0.6875)">
+        <g id="node-obs" data-node-id="obs" data-node-label="Giám sát" tabindex="0" role="button" aria-label="Focus Giám sát, Prometheus, Grafana, Loki, Tempo, infra/env · tạo và xóa mỗi buổi học › subnet riêng tư" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Prometheus, Grafana, Loki, Tempo" data-node-context="infra/env · tạo và xóa mỗi buổi học › subnet riêng tư">
+          <title>Giám sát · Prometheus, Grafana, Loki, Tempo · infra/env · tạo và xóa mỗi buổi học › subnet riêng tư</title>
+          <rect x="814" y="492" width="210" height="60" rx="8" class="c-mask"/>
+          <rect x="814" y="492" width="210" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(820 498) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="919" y="520" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Giám sát</text>
+        <text data-detail="context" x="919" y="536" class="t-muted" font-size="10.5" text-anchor="middle">Prometheus, Grafana, Loki, Tempo</text>
+        </g>
+
+        <g id="node-secrets" data-node-id="secrets" data-node-label="Secrets Manager" tabindex="0" role="button" aria-label="Focus Secrets Manager, qua External Secrets, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="security" data-node-sublabel="qua External Secrets" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>Secrets Manager · qua External Secrets · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="784" y="206" width="156" height="60" rx="8" class="c-mask"/>
+          <rect x="784" y="206" width="156" height="60" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(790 212) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="862" y="234" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Secrets Manager</text>
+        <text data-detail="context" x="862" y="250" class="t-muted" font-size="10.5" text-anchor="middle">qua External Secrets</text>
+        </g>
+
+        <g id="node-rds" data-node-id="rds" data-node-label="RDS Postgres 17" tabindex="0" role="button" aria-label="Focus RDS Postgres 17, posts + users, outbox, infra/env · tạo và xóa mỗi buổi học › subnet riêng tư" aria-pressed="false" data-node-kind="database" data-node-sublabel="posts + users, outbox" data-node-context="infra/env · tạo và xóa mỗi buổi học › subnet riêng tư">
+          <title>RDS Postgres 17 · posts + users, outbox · infra/env · tạo và xóa mỗi buổi học › subnet riêng tư</title>
+          <rect x="840" y="648" width="156" height="60" rx="8" class="c-mask"/>
+          <rect x="840" y="648" width="156" height="60" rx="8" class="c-database" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(846 654) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="820" y="734" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">ElastiCache Redis</text>
-        <text data-detail="context" x="820" y="750" class="t-muted" font-size="9" text-anchor="middle">danh sách feed từng user</text>
+          <text data-node-label="" data-detail-anchor="" x="918" y="676" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">RDS Postgres 17</text>
+        <text data-detail="context" x="918" y="692" class="t-muted" font-size="10.5" text-anchor="middle">posts + users, outbox</text>
         </g>
 
-        <g id="node-rds" data-node-id="rds" data-node-label="RDS Postgres" tabindex="0" role="button" aria-label="Focus RDS Postgres, schema posts + users, AWS ap-southeast-1" aria-pressed="false" data-node-kind="database" data-node-sublabel="schema posts + users" data-node-context="AWS ap-southeast-1">
-          <title>RDS Postgres · schema posts + users · AWS ap-southeast-1</title>
-          <rect x="990" y="186" width="160" height="252" rx="8" class="c-mask"/>
-          <rect x="990" y="186" width="160" height="252" rx="8" class="c-database" data-animate="node" style="--step:11" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(996 192) scale(0.6875)">
+        <g id="node-redis" data-node-id="redis" data-node-label="ElastiCache Redis" tabindex="0" role="button" aria-label="Focus ElastiCache Redis, feed trang chủ, infra/env · tạo và xóa mỗi buổi học › subnet riêng tư" aria-pressed="false" data-node-kind="database" data-node-sublabel="feed trang chủ" data-node-context="infra/env · tạo và xóa mỗi buổi học › subnet riêng tư">
+          <title>ElastiCache Redis · feed trang chủ · infra/env · tạo và xóa mỗi buổi học › subnet riêng tư</title>
+          <rect x="833" y="804" width="171" height="60" rx="8" class="c-mask"/>
+          <rect x="833" y="804" width="171" height="60" rx="8" class="c-database" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(839 810) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1070" y="310" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">RDS Postgres</text>
-        <text data-detail="context" x="1070" y="326" class="t-muted" font-size="10.5" text-anchor="middle">schema posts + users</text>
+          <text data-node-label="" data-detail-anchor="" x="918.5" y="832" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">ElastiCache Redis</text>
+        <text data-detail="context" x="918.5" y="848" class="t-muted" font-size="9" text-anchor="middle">feed trang chủ</text>
         </g>
 
-        <g id="node-sns" data-node-id="sns" data-node-label="SNS topic" tabindex="0" role="button" aria-label="Focus SNS topic, post, like, comment, follow, AWS ap-southeast-1" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="post, like, comment, follow" data-node-context="AWS ap-southeast-1">
-          <title>SNS topic · post, like, comment, follow · AWS ap-southeast-1</title>
-          <rect x="1220" y="40" width="220" height="72" rx="8" class="c-mask"/>
-          <rect x="1220" y="40" width="220" height="72" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(1226 46) scale(0.6875)">
+        <g id="node-dynamodb" data-node-id="dynamodb" data-node-label="DynamoDB" tabindex="0" role="button" aria-label="Focus DynamoDB, hộp thư thông báo, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="database" data-node-sublabel="hộp thư thông báo" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>DynamoDB · hộp thư thông báo · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="390" y="988" width="122" height="60" rx="8" class="c-mask"/>
+          <rect x="390" y="988" width="122" height="60" rx="8" class="c-database" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(396 994) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="451" y="1016" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">DynamoDB</text>
+        <text data-detail="context" x="451" y="1032" class="t-muted" font-size="9" text-anchor="middle">hộp thư thông báo</text>
+        </g>
+
+        <g id="node-sns" data-node-id="sns" data-node-label="SNS snapshot-events" tabindex="0" role="button" aria-label="Focus SNS snapshot-events, post.created, user.followed, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="post.created, user.followed" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>SNS snapshot-events · post.created, user.followed · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="568" y="988" width="185" height="60" rx="8" class="c-mask"/>
+          <rect x="568" y="988" width="185" height="60" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(574 994) scale(0.6875)">
             <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
             <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
             <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
             <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1330" y="74" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">SNS topic</text>
-        <text data-detail="context" x="1330" y="90" class="t-muted" font-size="10.5" text-anchor="middle">post, like, comment, follow</text>
+          <text data-node-label="" data-detail-anchor="" x="660.5" y="1016" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">SNS snapshot-events</text>
+        <text data-detail="context" x="660.5" y="1032" class="t-muted" font-size="10.5" text-anchor="middle">post.created, user.followed</text>
         </g>
 
-        <g id="node-sqsfeed" data-node-id="sqsfeed" data-node-label="SQS feed queue" tabindex="0" role="button" aria-label="Focus SQS feed queue, + hàng đợi lỗi DLQ, AWS ap-southeast-1" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="+ hàng đợi lỗi DLQ" data-node-context="AWS ap-southeast-1">
-          <title>SQS feed queue · + hàng đợi lỗi DLQ · AWS ap-southeast-1</title>
-          <rect x="1220" y="516" width="160" height="72" rx="8" class="c-mask"/>
-          <rect x="1220" y="516" width="160" height="72" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(1226 522) scale(0.6875)">
+        <g id="node-sqs" data-node-id="sqs" data-node-label="Hàng đợi SQS" tabindex="0" role="button" aria-label="Focus Hàng đợi SQS, feed, notification, audit + DLQ, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="feed, notification, audit + DLQ" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>Hàng đợi SQS · feed, notification, audit + DLQ · infra/env · tạo và xóa mỗi buổi học</title>
+          <rect x="556" y="1116" width="210" height="60" rx="8" class="c-mask"/>
+          <rect x="556" y="1116" width="210" height="60" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(562 1122) scale(0.6875)">
             <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
             <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
             <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
             <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1300" y="550" class="t-primary" font-size="13.3" font-weight="600" text-anchor="middle">SQS feed queue</text>
-        <text data-detail="context" x="1300" y="566" class="t-muted" font-size="9" text-anchor="middle">+ hàng đợi lỗi DLQ</text>
+          <text data-node-label="" data-detail-anchor="" x="661" y="1144" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Hàng đợi SQS</text>
+        <text data-detail="context" x="661" y="1160" class="t-muted" font-size="10.5" text-anchor="middle">feed, notification, audit + DLQ</text>
         </g>
 
-        <g id="node-sqsnotif" data-node-id="sqsnotif" data-node-label="SQS notify queue" tabindex="0" role="button" aria-label="Focus SQS notify queue, + hàng đợi lỗi DLQ, AWS ap-southeast-1" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="+ hàng đợi lỗi DLQ" data-node-context="AWS ap-southeast-1">
-          <title>SQS notify queue · + hàng đợi lỗi DLQ · AWS ap-southeast-1</title>
-          <rect x="1445" y="196" width="170" height="72" rx="8" class="c-mask"/>
-          <rect x="1445" y="196" width="170" height="72" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(1451 202) scale(0.6875)">
-            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
-            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
-            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
-            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="1530" y="230" class="t-primary" font-size="12.7" font-weight="600" text-anchor="middle">SQS notify queue</text>
-        <text data-detail="context" x="1530" y="246" class="t-muted" font-size="9" text-anchor="middle">+ hàng đợi lỗi DLQ</text>
-        </g>
-
-        <g id="node-notif" data-node-id="notif" data-node-label="notification-service" tabindex="0" role="button" aria-label="Focus notification-service, Go pod trên EKS, AWS ap-southeast-1" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Go pod trên EKS" data-node-context="AWS ap-southeast-1">
-          <title>notification-service · Go pod trên EKS · AWS ap-southeast-1</title>
-          <rect x="1445" y="356" width="170" height="72" rx="8" class="c-mask"/>
-          <rect x="1445" y="356" width="170" height="72" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1451 362) scale(0.6875)">
+        <g id="node-admin" data-node-id="admin" data-node-label="Máy admin EC2" tabindex="0" role="button" aria-label="Focus Máy admin EC2, t3.micro, Ansible, infra/env · tạo và xóa mỗi buổi học" aria-pressed="false" data-node-kind="backend" data-node-sublabel="t3.micro, Ansible" data-node-tag="SSH: chỉ IP chủ" data-node-context="infra/env · tạo và xóa mỗi buổi học">
+          <title>Máy admin EC2 · t3.micro, Ansible · infra/env · tạo và xóa mỗi buổi học · SSH: chỉ IP chủ</title>
+          <rect x="995" y="200" width="185" height="72" rx="8" class="c-mask"/>
+          <rect x="995" y="200" width="185" height="72" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1001 206) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1530" y="390" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">notification-service</text>
-        <text data-detail="context" x="1530" y="406" class="t-muted" font-size="9" text-anchor="middle">Go pod trên EKS</text>
+          <text data-node-label="" data-detail-anchor="" x="1087.5" y="234" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Máy admin EC2</text>
+        <text data-detail="context" x="1087.5" y="250" class="t-muted" font-size="10.5" text-anchor="middle">t3.micro, Ansible</text>
+        <text data-detail="fine" x="1087.5" y="264" class="t-backend" font-size="7" text-anchor="middle">SSH: chỉ IP chủ</text>
         </g>
 
-        <g id="node-dynamo" data-node-id="dynamo" data-node-label="DynamoDB" tabindex="0" role="button" aria-label="Focus DynamoDB, hộp thư thông báo, AWS ap-southeast-1" aria-pressed="false" data-node-kind="database" data-node-sublabel="hộp thư thông báo" data-node-context="AWS ap-southeast-1">
-          <title>DynamoDB · hộp thư thông báo · AWS ap-southeast-1</title>
-          <rect x="1445" y="516" width="170" height="72" rx="8" class="c-mask"/>
-          <rect x="1445" y="516" width="170" height="72" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1451 522) scale(0.6875)">
+        <g id="node-owner" data-node-id="owner" data-node-label="Laptop chủ dự án" tabindex="0" role="button" aria-label="Focus Laptop chủ dự án, make up / admin / down, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="make up / admin / down" data-node-context="Architecture component">
+          <title>Laptop chủ dự án · make up / admin / down · Architecture component</title>
+          <rect x="738" y="48" width="147" height="60" rx="8" class="c-mask"/>
+          <rect x="738" y="48" width="147" height="60" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(744 54) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="811.5" y="76" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Laptop chủ dự án</text>
+        <text data-detail="context" x="811.5" y="92" class="t-muted" font-size="10.5" text-anchor="middle">make up / admin / down</text>
+        </g>
+
+        <g id="node-github" data-node-id="github" data-node-label="GitHub Actions" tabindex="0" role="button" aria-label="Focus GitHub Actions, test, Trivy, build, đổi tag, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="test, Trivy, build, đổi tag" data-node-context="Architecture component">
+          <title>GitHub Actions · test, Trivy, build, đổi tag · Architecture component</title>
+          <rect x="247" y="1430" width="185" height="60" rx="8" class="c-mask"/>
+          <rect x="247" y="1430" width="185" height="60" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(253 1436) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="339.5" y="1458" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">GitHub Actions</text>
+        <text data-detail="context" x="339.5" y="1474" class="t-muted" font-size="9" text-anchor="middle">test, Trivy, build, đổi tag</text>
+        </g>
+
+        <g id="node-ecr" data-node-id="ecr" data-node-label="ECR" tabindex="0" role="button" aria-label="Focus ECR, 4 kho image, infra/bootstrap · giữ lại" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="4 kho image" data-node-context="infra/bootstrap · giữ lại">
+          <title>ECR · 4 kho image · infra/bootstrap · giữ lại</title>
+          <rect x="62" y="1582" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="62" y="1582" width="120" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(68 1588) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="122" y="1610" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">ECR</text>
+        <text data-detail="context" x="122" y="1626" class="t-muted" font-size="10.5" text-anchor="middle">4 kho image</text>
+        </g>
+
+        <g id="node-tfstate" data-node-id="tfstate" data-node-label="S3 lưu state" tabindex="0" role="button" aria-label="Focus S3 lưu state, state Terraform, khóa, infra/bootstrap · giữ lại" aria-pressed="false" data-node-kind="database" data-node-sublabel="state Terraform, khóa" data-node-context="infra/bootstrap · giữ lại">
+          <title>S3 lưu state · state Terraform, khóa · infra/bootstrap · giữ lại</title>
+          <rect x="246" y="1582" width="160" height="60" rx="8" class="c-mask"/>
+          <rect x="246" y="1582" width="160" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(252 1588) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1530" y="550" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">DynamoDB</text>
-        <text data-detail="context" x="1530" y="566" class="t-muted" font-size="9" text-anchor="middle">hộp thư thông báo</text>
+          <text data-node-label="" data-detail-anchor="" x="326" y="1610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">S3 lưu state</text>
+        <text data-detail="context" x="326" y="1626" class="t-muted" font-size="9" text-anchor="middle">state Terraform, khóa</text>
+        </g>
+
+        <g id="node-ciroles" data-node-id="ciroles" data-node-label="IAM role cho CI" tabindex="0" role="button" aria-label="Focus IAM role cho CI, GitHub OIDC, chỉ main, infra/bootstrap · giữ lại" aria-pressed="false" data-node-kind="security" data-node-sublabel="GitHub OIDC, chỉ main" data-node-context="infra/bootstrap · giữ lại">
+          <title>IAM role cho CI · GitHub OIDC, chỉ main · infra/bootstrap · giữ lại</title>
+          <rect x="467" y="1582" width="147" height="60" rx="8" class="c-mask"/>
+          <rect x="467" y="1582" width="147" height="60" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(473 1588) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="540.5" y="1610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">IAM role cho CI</text>
+        <text data-detail="context" x="540.5" y="1626" class="t-muted" font-size="9" text-anchor="middle">GitHub OIDC, chỉ main</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="browser" data-edge-to="cloudfront" data-edge-label="HTTPS" data-edge-key="0" data-edge-id="browser-cf">
-          <rect x="208" y="372" width="34" height="14" rx="3" class="c-mask"/>
-          <text x="225" y="382" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">HTTPS</text>
+        <g data-detail="context" data-edge-from="browser" data-edge-to="cognito" data-edge-label="OIDC + PKCE" data-edge-key="0">
+          <rect x="114.6" y="643" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="146" y="653" class="t-edge-security" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">OIDC + PKCE</text>
         </g>
-        <g data-detail="context" data-edge-from="browser" data-edge-to="cognito" data-edge-label="đăng nhập" data-edge-key="1" data-edge-id="browser-login">
-          <rect x="160.9" y="182" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
-          <text x="187.5" y="192" class="t-edge-security" font-size="8" text-anchor="middle">đăng nhập</text>
+        <g data-detail="context" data-edge-from="browser" data-edge-to="cloudfront" data-edge-label="HTTPS" data-edge-key="1">
+          <rect x="596" y="150" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="613" y="160" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">HTTPS</text>
         </g>
-        <g data-detail="context" data-edge-from="browser" data-edge-to="s3" data-edge-label="tải lên qua presigned URL" data-edge-key="2" data-edge-id="browser-upload">
-          <rect x="122.5" y="576" width="130" height="14" rx="3" class="c-mask"/>
-          <text x="187.5" y="586" class="t-edge-dashed" font-size="8" text-anchor="middle">tải lên qua presigned URL</text>
+        <g data-detail="context" data-edge-from="cloudfront" data-edge-to="s3web" data-edge-label="/*" data-edge-key="2">
+          <rect x="285.5" y="236.97674418604635" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="300.5" y="246.97674418604635" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">/*</text>
         </g>
-        <g data-detail="context" data-edge-from="cloudfront" data-edge-to="alb" data-edge-label="/api/*" data-edge-key="3" data-edge-id="cf-alb">
-          <rect x="430.6" y="372" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="450" y="382" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/*</text>
+        <g data-detail="context" data-edge-from="cloudfront" data-edge-to="s3media" data-edge-label="/media/*" data-edge-key="3">
+          <rect x="528.3" y="290" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="552.5" y="300" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/media/*</text>
         </g>
-        <g data-detail="context" data-edge-from="cloudfront" data-edge-to="s3" data-edge-label="/* và /media/*" data-edge-key="4" data-edge-id="cf-s3">
-          <rect x="251.79999999999998" y="487" width="77.2" height="14" rx="3" class="c-mask"/>
-          <text x="290.4" y="497" class="t-edge-default" font-size="8" text-anchor="middle">/* và /media/*</text>
+        <g data-detail="context" data-edge-from="browser" data-edge-to="s3media" data-edge-label="PUT presigned" data-edge-key="4">
+          <rect x="463.8" y="196" width="72.4" height="14" rx="3" class="c-mask"/>
+          <text x="500" y="206" class="t-edge-dashed" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">PUT presigned</text>
         </g>
-        <g data-detail="context" data-edge-from="s3" data-edge-to="thumb" data-edge-label="sự kiện ObjectCreated" data-edge-key="5" data-edge-id="s3-thumb">
-          <rect x="218.20000000000002" y="689" width="110.8" height="14" rx="3" class="c-mask"/>
-          <text x="273.6" y="699" class="t-edge-dashed" font-size="8" text-anchor="middle">sự kiện ObjectCreated</text>
+        <g data-detail="context" data-edge-from="s3media" data-edge-to="lambda" data-edge-label="ObjectCreated" data-edge-key="5">
+          <rect x="355.3" y="266" width="72.4" height="14" rx="3" class="c-mask"/>
+          <text x="391.5" y="276" class="t-edge-dashed" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">ObjectCreated</text>
         </g>
-        <g data-detail="context" data-edge-from="thumb" data-edge-to="s3" data-edge-label="ghi ảnh thu nhỏ" data-edge-key="6" data-edge-id="thumb-s3">
-          <rect x="393" y="676" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="434" y="686" class="t-edge-default" font-size="8" text-anchor="middle">ghi ảnh thu nhỏ</text>
+        <g data-detail="context" data-edge-from="cloudfront" data-edge-to="alb" data-edge-label="/api/* HTTP" data-edge-key="6">
+          <rect x="605.75" y="296" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="637.15" y="306" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/* HTTP</text>
         </g>
-
-
-
-        <g data-detail="context" data-edge-from="post" data-edge-to="rds" data-edge-label="SQL" data-edge-key="10" data-edge-id="post-rds">
-          <rect x="930" y="212" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="945" y="222" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">SQL</text>
+        <g data-detail="context" data-edge-from="alb" data-edge-to="eks" data-edge-label="IP pod" data-edge-key="7">
+          <rect x="549.1500000000001" y="592" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="568.5500000000001" y="602" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">IP pod</text>
         </g>
-        <g data-detail="context" data-edge-from="user" data-edge-to="rds" data-edge-label="SQL" data-edge-key="11" data-edge-id="user-rds">
-          <rect x="930" y="372" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="945" y="382" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">SQL</text>
+        <g data-detail="context" data-edge-from="eks" data-edge-to="rds" data-edge-label="SQL" data-edge-key="8">
+          <rect x="759" y="672" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="774" y="682" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">SQL</text>
         </g>
-        <g data-detail="context" data-edge-from="feed" data-edge-to="user" data-edge-label="lấy followers (HTTP/gRPC)" data-edge-key="12" data-edge-id="feed-user">
-          <rect x="755" y="496" width="130" height="14" rx="3" class="c-mask"/>
-          <text x="820" y="506" class="t-edge-default" font-size="8" text-anchor="middle">lấy followers (HTTP/gRPC)</text>
+        <g data-detail="context" data-edge-from="eks" data-edge-to="redis" data-edge-label="feed" data-edge-key="9">
+          <rect x="763.5" y="821" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="778.5" y="831" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">feed</text>
         </g>
-        <g data-detail="context" data-edge-from="feed" data-edge-to="redis" data-edge-label="đẩy / đọc feed" data-edge-key="13" data-edge-id="feed-redis">
-          <rect x="736.8" y="637" width="77.2" height="14" rx="3" class="c-mask"/>
-          <text x="775.4" y="647" class="t-edge-default" font-size="8" text-anchor="middle">đẩy / đọc feed</text>
+        <g data-detail="context" data-edge-from="eks" data-edge-to="dynamodb" data-edge-label="hộp thư" data-edge-key="10">
+          <rect x="429.2" y="898" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="451" y="908" class="t-edge-default" font-size="8" text-anchor="middle">hộp thư</text>
         </g>
-        <g data-detail="context" data-edge-from="post" data-edge-to="sns" data-edge-label="gửi post.created" data-edge-key="14" data-edge-id="post-sns">
-          <rect x="976.6" y="56" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="1020" y="66" class="t-edge-dashed" font-size="8" text-anchor="middle">gửi post.created</text>
+        <g data-detail="context" data-edge-from="eks" data-edge-to="sns" data-edge-label="phát sự kiện" data-edge-key="11">
+          <rect x="542.4000000000001" y="922" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="576.2" y="932" class="t-edge-dashed" font-size="8" text-anchor="middle">phát sự kiện</text>
         </g>
-        <g data-detail="context" data-edge-from="sns" data-edge-to="sqsfeed" data-edge-label="fan-out" data-edge-key="15" data-edge-id="sns-sqsfeed">
-          <rect x="1280.4" y="307" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="1302.2" y="317" class="t-edge-dashed" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">fan-out</text>
+        <g data-detail="context" data-edge-from="sns" data-edge-to="sqs" data-edge-label="fan-out" data-edge-key="12">
+          <rect x="618.4000000000001" y="1075" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="640.2" y="1085" class="t-edge-dashed" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">fan-out</text>
         </g>
-        <g data-detail="context" data-edge-from="sns" data-edge-to="sqsnotif" data-edge-label="fan-out" data-edge-key="16" data-edge-id="sns-sqsnotif">
-          <rect x="1508.2" y="116" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="1530" y="126" class="t-edge-dashed" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">fan-out</text>
+        <g data-detail="context" data-edge-from="sqs" data-edge-to="eks" data-edge-label="tiêu thụ" data-edge-key="13">
+          <rect x="469.6" y="1059.5" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="493.8" y="1069.5" class="t-edge-dashed" font-size="8" text-anchor="middle">tiêu thụ</text>
         </g>
-        <g data-detail="context" data-edge-from="sqsfeed" data-edge-to="feed" data-edge-label="nhận sự kiện" data-edge-key="17" data-edge-id="sqsfeed-feed">
-          <rect x="1026.2" y="532" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="1060" y="542" class="t-edge-dashed" font-size="8" text-anchor="middle">nhận sự kiện</text>
+        <g data-detail="context" data-edge-from="secrets" data-edge-to="eks" data-edge-label="thông tin DB" data-edge-key="14">
+          <rect x="701.7" y="464" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="735.5" y="474" class="t-edge-security" font-size="8" text-anchor="middle">thông tin DB</text>
         </g>
-        <g data-detail="context" data-edge-from="sqsnotif" data-edge-to="notif" data-edge-label="nhận" data-edge-key="18" data-edge-id="sqsnotif-notif">
-          <rect x="1494" y="305" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="1509" y="315" class="t-edge-dashed" font-size="8" text-anchor="middle">nhận</text>
+        <g data-detail="context" data-edge-from="eks" data-edge-to="obs" data-edge-label="OTLP + metrics" data-edge-key="15">
+          <rect x="679.9" y="516" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="718.5" y="526" class="t-edge-dashed" font-size="10" font-weight="500" textLength="73.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">OTLP + metrics</text>
         </g>
-        <g data-detail="context" data-edge-from="notif" data-edge-to="dynamo" data-edge-label="ghi" data-edge-key="19" data-edge-id="notif-dynamo">
-          <rect x="1494" y="465" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="1509" y="475" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">ghi</text>
+        <g data-detail="context" data-edge-from="argocd" data-edge-to="eks" data-edge-label="đồng bộ Helm" data-edge-key="16">
+          <rect x="432.7" y="814" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="466.5" y="824" class="t-edge-default" font-size="8" text-anchor="middle">đồng bộ Helm</text>
+        </g>
+        <g data-detail="context" data-edge-from="github" data-edge-to="ciroles" data-edge-label="OIDC assume" data-edge-key="17">
+          <rect x="451.6" y="1508" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="483" y="1518" class="t-edge-security" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">OIDC assume</text>
+        </g>
+        <g data-detail="context" data-edge-from="github" data-edge-to="ecr" data-edge-label="đẩy image" data-edge-key="18">
+          <rect x="139.4" y="1508" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="166" y="1518" class="t-edge-default" font-size="8" text-anchor="middle">đẩy image</text>
+        </g>
+        <g data-detail="context" data-edge-from="owner" data-edge-to="admin" data-edge-label="SSH + Ansible" data-edge-key="19">
+          <rect x="974.8" y="126" width="72.4" height="14" rx="3" class="c-mask"/>
+          <text x="1011" y="136" class="t-edge-security" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">SSH + Ansible</text>
+        </g>
+        <g data-detail="context" data-edge-from="admin" data-edge-to="eks" data-edge-label="kubectl / helm" data-edge-key="20">
+          <rect x="997.3000000000001" y="412.5" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="1035.9" y="422.5" class="t-edge-default" font-size="10" font-weight="500" textLength="73.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">kubectl / helm</text>
+        </g>
+        <g data-detail="context" data-edge-from="admin" data-edge-to="rds" data-edge-label="psql" data-edge-key="21">
+          <rect x="1030.25" y="658" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="1045.25" y="668" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">psql</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="AWS ap-southeast-1">
-          <rect data-graph-role="structural-frame-label-mask" x="234" y="18" width="127.40646241290321" height="18" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="238" y="32.870968741935485" class="t-cloud" font-size="10.870968741935483" font-weight="600">AWS ap-southeast-1</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="infra/env · tạo và xóa mỗi buổi học">
+          <rect data-graph-role="structural-frame-label-mask" x="154" y="180" width="199" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="158" y="193" class="t-cloud" font-size="9" font-weight="600">infra/env · tạo và xóa mỗi buổi học</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="subnet riêng tư">
+          <rect data-graph-role="structural-frame-label-mask" x="287" y="472" width="91" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="291" y="485" class="t-security" font-size="9" font-weight="600">subnet riêng tư</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="infra/bootstrap · giữ lại">
+          <rect data-graph-role="structural-frame-label-mask" x="174" y="1562" width="145" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="178" y="1575" class="t-cloud" font-size="9" font-weight="600">infra/bootstrap · giữ lại</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="40" y="884" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="40" data-legend-baseline="904" data-legend-width="87">
-            <rect x="40" y="895" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="62" y="904" class="t-muted" font-size="10" font-weight="500">Backend</text>
+          <text x="40" y="1694" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="40" data-legend-baseline="1714" data-legend-width="87">
+            <rect x="40" y="1705" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="62" y="1714" class="t-muted" font-size="10" font-weight="500">Backend</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Database" data-legend-x="149" data-legend-baseline="904" data-legend-width="93">
-            <rect x="149" y="895" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="171" y="904" class="t-muted" font-size="10" font-weight="500">Database</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Database" data-legend-x="149" data-legend-baseline="1714" data-legend-width="93">
+            <rect x="149" y="1705" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="171" y="1714" class="t-muted" font-size="10" font-weight="500">Database</text>
           </g>
-          <g data-legend-semantic-kind="cloud" data-legend-kind="cloud" data-legend-label="Cloud" data-legend-x="264" data-legend-baseline="904" data-legend-width="74">
-            <rect x="264" y="895" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
-            <text x="286" y="904" class="t-muted" font-size="10" font-weight="500">Cloud</text>
+          <g data-legend-semantic-kind="cloud" data-legend-kind="cloud" data-legend-label="Cloud" data-legend-x="264" data-legend-baseline="1714" data-legend-width="74">
+            <rect x="264" y="1705" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
+            <text x="286" y="1714" class="t-muted" font-size="10" font-weight="500">Cloud</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="360" data-legend-baseline="904" data-legend-width="93">
-            <rect x="360" y="895" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="382" y="904" class="t-muted" font-size="10" font-weight="500">Security</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="360" data-legend-baseline="1714" data-legend-width="93">
+            <rect x="360" y="1705" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="382" y="1714" class="t-muted" font-size="10" font-weight="500">Security</text>
           </g>
-          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="Message bus" data-legend-x="475" data-legend-baseline="904" data-legend-width="112">
-            <rect x="475" y="895" width="16" height="10" rx="2.5" class="c-messagebus" stroke-width="1"/>
-            <text x="497" y="904" class="t-muted" font-size="10" font-weight="500">Message bus</text>
+          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="Message bus" data-legend-x="475" data-legend-baseline="1714" data-legend-width="112">
+            <rect x="475" y="1705" width="16" height="10" rx="2.5" class="c-messagebus" stroke-width="1"/>
+            <text x="497" y="1714" class="t-muted" font-size="10" font-weight="500">Message bus</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="609" data-legend-baseline="904" data-legend-width="93">
-            <rect x="609" y="895" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="631" y="904" class="t-muted" font-size="10" font-weight="500">External</text>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="609" data-legend-baseline="1714" data-legend-width="93">
+            <rect x="609" y="1705" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="631" y="1714" class="t-muted" font-size="10" font-weight="500">External</text>
           </g>
         </g>
       </svg>
@@ -6855,47 +7012,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Lớp biên và xác thực</h3>
+          <h3>Đường đi của request</h3>
         </div>
         <ul>
-          <li>Một URL HTTPS miễn phí: CloudFront phục vụ SPA và ảnh từ S3, chuyển /api/* sang ALB</li>
-          <li>ALB chỉ nhận traffic từ dải IP gốc của CloudFront</li>
-          <li>Mỗi Go service tự xác thực Cognito JWT (dự kiến Milestone 3)</li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-dot violet"></div>
-          <h3>Lõi xử lý bất đồng bộ</h3>
-        </div>
-        <ul>
-          <li>post-service và user-service phát sự kiện vào một SNS topic</li>
-          <li>SNS phân phối tới từng SQS queue riêng cho mỗi consumer, kèm DLQ</li>
-          <li>feed-service fan-out on write vào Redis; khi đọc thì hydrate bài viết từ post-service</li>
+          <li>CloudFront phục vụ SPA và ảnh từ S3 riêng tư (OAC), chuyển /api/* sang ALB</li>
+          <li>Mỗi dịch vụ Go kiểm tra JWT của Cognito bằng JWKS</li>
+          <li>Bài đăng lan tỏa qua SNS → SQS tới feed-service và notification-service</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>Hạ tầng nền (ẩn gọn)</h3>
+          <h3>Triển khai và vận hành</h3>
         </div>
         <ul>
-          <li>EKS managed node group chạy spot instances, image lưu trên ECR</li>
-          <li>Argo CD đồng bộ Helm chart từ Git; GitHub Actions build và push image</li>
-          <li>IAM riêng từng service qua Pod Identity; secret đồng bộ từ Secrets Manager</li>
+          <li>CI đẩy image lên ECR và commit tag vào Git; Argo CD theo dõi repo, node kéo image từ ECR</li>
+          <li>OpenTelemetry → Prometheus, Loki, Tempo; Grafana hiển thị cùng CloudWatch</li>
+          <li>make admin: Ansible gia cố máy admin, từ đó truy cập EKS và RDS</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <div class="card-dot amber"></div>
-          <h3>Quan sát hệ thống &amp; chi phí</h3>
+          <div class="card-dot rose"></div>
+          <h3>Vòng đời và chi phí</h3>
         </div>
         <ul>
-          <li>Prometheus + Grafana, log qua Loki, trace OpenTelemetry tới Tempo; CloudWatch cho managed service</li>
-          <li>Toàn bộ quản lý bằng Terraform; make down xoá hết trừ S3 state bucket và ECR</li>
+          <li>infra/env: ~$0.32/giờ, make up / make down mỗi buổi; state Terraform nằm trong bucket S3 được giữ lại</li>
+          <li>infra/bootstrap giữ lại tới khi hết credit (17/02/2027)</li>
+          <li>Các đường tắt trong lab và cách làm production: docs/learn/21</li>
         </ul>
       </div>
     </div>
@@ -6964,6 +7110,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </details>
   </footer>
 
+  <dialog id="code-analysis-dialog" class="no-print" aria-labelledby="code-analysis-title">
+    <header class="analysis-info-header">
+      <span class="analysis-info-mark" aria-hidden="true"></span>
+      <div class="analysis-info-heading">
+        <h2 id="code-analysis-title">Architecture Diagnosis</h2>
+        <p class="analysis-info-badge">Built into Archify, runs locally</p>
+      </div>
+      <form method="dialog">
+        <button class="analysis-info-close" type="submit" aria-label="Close" autofocus><span class="analysis-info-glyph" aria-hidden="true"></span></button>
+      </form>
+    </header>
+    <ul class="analysis-info-features">
+      <li data-feature="star"><span class="analysis-info-icon" aria-hidden="true"></span><span class="analysis-info-copy"><strong>Radial star map</strong> <span>Explore dependencies across files and functions in a radial star map.</span></span></li>
+      <li data-feature="model"><span class="analysis-info-icon" aria-hidden="true"></span><span class="analysis-info-copy"><strong>Rotatable 3D model</strong> <span>Rotate a 3D model to see how modules connect.</span></span></li>
+      <li data-feature="counts"><span class="analysis-info-icon" aria-hidden="true"></span><span class="analysis-info-copy"><strong>Issues per component</strong> <span>See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.</span></span></li>
+      <li data-feature="fix"><span class="analysis-info-icon" aria-hidden="true"></span><span class="analysis-info-copy"><strong>Source and AI fixes</strong> <span>Open the source behind each finding and hand it to an AI as a fix task.</span></span></li>
+    </ul>
+    <section class="analysis-info-start">
+      <p class="analysis-info-ask">Ask your AI assistant:</p>
+      <div class="analysis-info-bubble">
+        <div class="analysis-info-prompt">
+          <p><q id="code-analysis-prompt">Use Archify to create an architecture diagram for this project and start Architecture Diagnosis.</q></p>
+        </div>
+        <button id="code-analysis-copy" type="button">
+          <span class="analysis-info-glyph" aria-hidden="true"></span>
+          <span>Copy prompt</span>
+        </button>
+      </div>
+      <div id="code-analysis-copy-status" role="status"></div>
+    </section>
+  </dialog>
 
   <script>
     var Archify = {};
@@ -8390,12 +8567,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             };
           }).filter(function (edge) { return edge && edge.points.length > 1; });
 
-          var nodes = Array.prototype.slice.call(root.querySelectorAll('[data-node-id][data-animate="node"]')).map(function (element, index) {
+          var nodeSelector = sequence ? '[data-animate="node"]' : '[data-node-id][data-animate="node"]';
+          var nodes = Array.prototype.slice.call(root.querySelectorAll(nodeSelector)).map(function (element, index) {
+            var wrapper = sequence ? element.closest('[data-node-id]') : element;
+            if (!wrapper) return null;
             var box;
             try { box = element.getBBox(); } catch (_) { return null; }
             var painted = element.querySelector('[class*="c-"]') || element;
             var computed = getComputedStyle(painted);
-            var windows = sequence && sequence.nodes[element.getAttribute('data-node-id')];
+            var windows = sequence && sequence.nodes[wrapper.getAttribute('data-node-id')];
             return {
               x: box.x,
               y: box.y,

@@ -1,0 +1,644 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Snapshot trên AWS: kiến trúc hoàn chỉnh",
+  "output": ".archify/architecture-snapshot-final-vi-20261209-205800/snapshot-vi.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "git@github.com:PhamNhatQuang207/snapshot.git",
+   "link_mode": "local-only",
+   "revision": "d9d205ea8965994ce14858a65ad8a14061dbdd55"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "browser",
+   "type": "external",
+   "label": "Trình duyệt",
+   "sublabel": "React SPA",
+   "pos": [
+    562,
+    48
+   ],
+   "size": [
+    120,
+    60
+   ]
+  },
+  {
+   "id": "cognito",
+   "type": "security",
+   "label": "Cognito",
+   "sublabel": "user pool, Managed Login",
+   "sources": [
+    {
+     "path": "infra/env/auth.tf",
+     "line": 7
+    }
+   ],
+   "pos": [
+    66,
+    1248
+   ],
+   "size": [
+    160,
+    60
+   ]
+  },
+  {
+   "id": "cloudfront",
+   "type": "cloud",
+   "label": "CloudFront",
+   "sublabel": "HTTPS, 3 origin",
+   "sources": [
+    {
+     "path": "infra/env/edge.tf",
+     "line": 257
+    }
+   ],
+   "pos": [
+    589,
+    206
+   ],
+   "size": [
+    141,
+    60
+   ]
+  },
+  {
+   "id": "s3web",
+   "type": "cloud",
+   "label": "S3 bucket web",
+   "sublabel": "build React, OAC",
+   "sources": [
+    {
+     "path": "infra/env/edge.tf",
+     "line": 189
+    }
+   ],
+   "pos": [
+    164,
+    340
+   ],
+   "size": [
+    142,
+    60
+   ]
+  },
+  {
+   "id": "s3media",
+   "type": "cloud",
+   "label": "S3 bucket media",
+   "sublabel": "ảnh tải lên + thumb, OAC",
+   "sources": [
+    {
+     "path": "infra/env/media.tf",
+     "line": 9
+    }
+   ],
+   "pos": [
+    360,
+    340
+   ],
+   "size": [
+    156,
+    60
+   ]
+  },
+  {
+   "id": "lambda",
+   "type": "backend",
+   "label": "Lambda thumbnail",
+   "sublabel": "Go arm64, + DLQ",
+   "sources": [
+    {
+     "path": "infra/env/media.tf",
+     "line": 131
+    }
+   ],
+   "pos": [
+    181,
+    256
+   ],
+   "size": [
+    164,
+    60
+   ]
+  },
+  {
+   "id": "alb",
+   "type": "security",
+   "label": "ALB",
+   "sublabel": "chỉ nhận từ CloudFront",
+   "sources": [
+    {
+     "path": "infra/env/edge.tf",
+     "line": 43
+    }
+   ],
+   "pos": [
+    571,
+    340
+   ],
+   "size": [
+    179,
+    60
+   ]
+  },
+  {
+   "id": "eks",
+   "type": "backend",
+   "label": "EKS: 4 dịch vụ Go",
+   "sublabel": "post · user · feed · notification",
+   "tag": "HPA + PDB",
+   "sources": [
+    {
+     "path": "infra/env/eks.tf",
+     "line": 4
+    }
+   ],
+   "pos": [
+    508,
+    798
+   ],
+   "size": [
+    216,
+    72
+   ]
+  },
+  {
+   "id": "argocd",
+   "type": "cloud",
+   "label": "Argo CD",
+   "sublabel": "GitOps, app-of-apps",
+   "sources": [
+    {
+     "path": "infra/env/addons.tf",
+     "line": 105
+    }
+   ],
+   "pos": [
+    297,
+    804
+   ],
+   "size": [
+    128,
+    60
+   ]
+  },
+  {
+   "id": "obs",
+   "type": "cloud",
+   "label": "Giám sát",
+   "sublabel": "Prometheus, Grafana, Loki, Tempo",
+   "sources": [
+    {
+     "path": "infra/env/observability.tf",
+     "line": 45
+    }
+   ],
+   "pos": [
+    814,
+    492
+   ],
+   "size": [
+    210,
+    60
+   ]
+  },
+  {
+   "id": "secrets",
+   "type": "security",
+   "label": "Secrets Manager",
+   "sublabel": "qua External Secrets",
+   "sources": [
+    {
+     "path": "infra/env/data.tf",
+     "line": 61
+    }
+   ],
+   "pos": [
+    784,
+    206
+   ],
+   "size": [
+    156,
+    60
+   ]
+  },
+  {
+   "id": "rds",
+   "type": "database",
+   "label": "RDS Postgres 17",
+   "sublabel": "posts + users, outbox",
+   "sources": [
+    {
+     "path": "infra/env/data.tf",
+     "line": 33
+    }
+   ],
+   "pos": [
+    840,
+    648
+   ],
+   "size": [
+    156,
+    60
+   ]
+  },
+  {
+   "id": "redis",
+   "type": "database",
+   "label": "ElastiCache Redis",
+   "sublabel": "feed trang chủ",
+   "sources": [
+    {
+     "path": "infra/env/data.tf",
+     "line": 107
+    }
+   ],
+   "pos": [
+    833,
+    804
+   ],
+   "size": [
+    171,
+    60
+   ]
+  },
+  {
+   "id": "dynamodb",
+   "type": "database",
+   "label": "DynamoDB",
+   "sublabel": "hộp thư thông báo",
+   "sources": [
+    {
+     "path": "infra/env/messaging.tf",
+     "line": 134
+    }
+   ],
+   "pos": [
+    390,
+    988
+   ],
+   "size": [
+    122,
+    60
+   ]
+  },
+  {
+   "id": "sns",
+   "type": "messagebus",
+   "label": "SNS snapshot-events",
+   "sublabel": "post.created, user.followed",
+   "sources": [
+    {
+     "path": "infra/env/messaging.tf",
+     "line": 5
+    }
+   ],
+   "pos": [
+    568,
+    988
+   ],
+   "size": [
+    185,
+    60
+   ]
+  },
+  {
+   "id": "sqs",
+   "type": "messagebus",
+   "label": "Hàng đợi SQS",
+   "sublabel": "feed, notification, audit + DLQ",
+   "sources": [
+    {
+     "path": "infra/env/messaging.tf",
+     "line": 19
+    }
+   ],
+   "pos": [
+    556,
+    1116
+   ],
+   "size": [
+    210,
+    60
+   ]
+  },
+  {
+   "id": "admin",
+   "type": "backend",
+   "label": "Máy admin EC2",
+   "sublabel": "t3.micro, Ansible",
+   "tag": "SSH: chỉ IP chủ",
+   "sources": [
+    {
+     "path": "infra/env/admin.tf",
+     "line": 107
+    }
+   ],
+   "pos": [
+    995,
+    200
+   ],
+   "size": [
+    185,
+    72
+   ]
+  },
+  {
+   "id": "owner",
+   "type": "external",
+   "label": "Laptop chủ dự án",
+   "sublabel": "make up / admin / down",
+   "pos": [
+    738,
+    48
+   ],
+   "size": [
+    147,
+    60
+   ]
+  },
+  {
+   "id": "github",
+   "type": "external",
+   "label": "GitHub Actions",
+   "sublabel": "test, Trivy, build, đổi tag",
+   "pos": [
+    247,
+    1430
+   ],
+   "size": [
+    185,
+    60
+   ]
+  },
+  {
+   "id": "ecr",
+   "type": "cloud",
+   "label": "ECR",
+   "sublabel": "4 kho image",
+   "sources": [
+    {
+     "path": "infra/bootstrap/main.tf",
+     "line": 42
+    }
+   ],
+   "pos": [
+    62,
+    1582
+   ],
+   "size": [
+    120,
+    60
+   ]
+  },
+  {
+   "id": "tfstate",
+   "type": "database",
+   "label": "S3 lưu state",
+   "sublabel": "state Terraform, khóa",
+   "sources": [
+    {
+     "path": "infra/bootstrap/main.tf",
+     "line": 12
+    }
+   ],
+   "pos": [
+    246,
+    1582
+   ],
+   "size": [
+    160,
+    60
+   ]
+  },
+  {
+   "id": "ciroles",
+   "type": "security",
+   "label": "IAM role cho CI",
+   "sublabel": "GitHub OIDC, chỉ main",
+   "sources": [
+    {
+     "path": "infra/bootstrap/main.tf",
+     "line": 76
+    }
+   ],
+   "pos": [
+    467,
+    1582
+   ],
+   "size": [
+    147,
+    60
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "infra/env · tạo và xóa mỗi buổi học",
+   "wraps": [
+    "cognito",
+    "cloudfront",
+    "s3web",
+    "s3media",
+    "lambda",
+    "alb",
+    "eks",
+    "argocd",
+    "obs",
+    "secrets",
+    "rds",
+    "redis",
+    "dynamodb",
+    "sns",
+    "sqs",
+    "admin"
+   ],
+   "pad": 20
+  },
+  {
+   "kind": "security-group",
+   "label": "subnet riêng tư",
+   "wraps": [
+    "eks",
+    "argocd",
+    "obs",
+    "rds",
+    "redis"
+   ],
+   "pad": 14
+  },
+  {
+   "kind": "region",
+   "label": "infra/bootstrap · giữ lại",
+   "wraps": [
+    "ecr",
+    "tfstate",
+    "ciroles"
+   ],
+   "pad": 16
+  }
+ ],
+ "connections": [
+  {
+   "from": "browser",
+   "to": "cognito",
+   "label": "OIDC + PKCE",
+   "variant": "security"
+  },
+  {
+   "from": "browser",
+   "to": "cloudfront",
+   "label": "HTTPS",
+   "variant": "emphasis"
+  },
+  {
+   "from": "cloudfront",
+   "to": "s3web",
+   "label": "/*"
+  },
+  {
+   "from": "cloudfront",
+   "to": "s3media",
+   "label": "/media/*"
+  },
+  {
+   "from": "browser",
+   "to": "s3media",
+   "label": "PUT presigned",
+   "variant": "dashed"
+  },
+  {
+   "from": "s3media",
+   "to": "lambda",
+   "label": "ObjectCreated",
+   "variant": "dashed"
+  },
+  {
+   "from": "cloudfront",
+   "to": "alb",
+   "label": "/api/* HTTP",
+   "variant": "emphasis"
+  },
+  {
+   "from": "alb",
+   "to": "eks",
+   "label": "IP pod",
+   "variant": "emphasis"
+  },
+  {
+   "from": "eks",
+   "to": "rds",
+   "label": "SQL"
+  },
+  {
+   "from": "eks",
+   "to": "redis",
+   "label": "feed"
+  },
+  {
+   "from": "eks",
+   "to": "dynamodb",
+   "label": "hộp thư"
+  },
+  {
+   "from": "eks",
+   "to": "sns",
+   "label": "phát sự kiện",
+   "variant": "dashed"
+  },
+  {
+   "from": "sns",
+   "to": "sqs",
+   "label": "fan-out",
+   "variant": "dashed"
+  },
+  {
+   "from": "sqs",
+   "to": "eks",
+   "label": "tiêu thụ",
+   "variant": "dashed"
+  },
+  {
+   "from": "secrets",
+   "to": "eks",
+   "label": "thông tin DB",
+   "variant": "security"
+  },
+  {
+   "from": "eks",
+   "to": "obs",
+   "label": "OTLP + metrics",
+   "variant": "dashed"
+  },
+  {
+   "from": "argocd",
+   "to": "eks",
+   "label": "đồng bộ Helm"
+  },
+  {
+   "from": "github",
+   "to": "ciroles",
+   "label": "OIDC assume",
+   "variant": "security"
+  },
+  {
+   "from": "github",
+   "to": "ecr",
+   "label": "đẩy image"
+  },
+  {
+   "from": "owner",
+   "to": "admin",
+   "label": "SSH + Ansible",
+   "variant": "security"
+  },
+  {
+   "from": "admin",
+   "to": "eks",
+   "label": "kubectl / helm"
+  },
+  {
+   "from": "admin",
+   "to": "rds",
+   "label": "psql"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Đường đi của request",
+   "items": [
+    "CloudFront phục vụ SPA và ảnh từ S3 riêng tư (OAC), chuyển /api/* sang ALB",
+    "Mỗi dịch vụ Go kiểm tra JWT của Cognito bằng JWKS",
+    "Bài đăng lan tỏa qua SNS → SQS tới feed-service và notification-service"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Triển khai và vận hành",
+   "items": [
+    "CI đẩy image lên ECR và commit tag vào Git; Argo CD theo dõi repo, node kéo image từ ECR",
+    "OpenTelemetry → Prometheus, Loki, Tempo; Grafana hiển thị cùng CloudWatch",
+    "make admin: Ansible gia cố máy admin, từ đó truy cập EKS và RDS"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Vòng đời và chi phí",
+   "items": [
+    "infra/env: ~$0.32/giờ, make up / make down mỗi buổi; state Terraform nằm trong bucket S3 được giữ lại",
+    "infra/bootstrap giữ lại tới khi hết credit (17/02/2027)",
+    "Các đường tắt trong lab và cách làm production: docs/learn/21"
+   ]
+  }
+ ]
+}
