@@ -360,7 +360,7 @@ git commit -m "feat(infra): enable EKS metrics-server managed addon"
 - Consumes: Task 1 HPA/PDB deployment on `feed-service`, Cognito / `mock-oauth2`, and SQS `snapshot-feed` / `snapshot-feed-dlq` (`infra/env/outputs.tf` keys `cloudfront_domain`, `cognito_user_pool_id`, `cognito_client_id`, `demo_password`, `feed_queue_url`, `feed_dlq_url`).
 - Produces: Three runnable, secret-safe demo scripts under `scripts/demos/` + automated test suite `scripts/demos/demo-poison-dlq_test.sh`.
 
-- [ ] **Step 1: Write the failing test `scripts/demos/demo-poison-dlq_test.sh`**
+- [x] **Step 1: Write the failing test `scripts/demos/demo-poison-dlq_test.sh`**
 
 Create `scripts/demos/demo-poison-dlq_test.sh` (executable):
 
@@ -488,7 +488,7 @@ fi
 echo "ok   MOTO_ENDPOINT sets --endpoint-url"
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run:
 ```bash
@@ -496,7 +496,7 @@ chmod +x scripts/demos/demo-poison-dlq_test.sh && bash scripts/demos/demo-poison
 ```
 Expected: FAIL (`scripts/demos/demo-poison-dlq.sh: No such file or directory`).
 
-- [ ] **Step 3: Create `scripts/demos/lib.sh`**
+- [x] **Step 3: Create `scripts/demos/lib.sh`**
 
 Create `scripts/demos/lib.sh`:
 
@@ -580,7 +580,7 @@ demo_resolve_sqs_urls() {
 }
 ```
 
-- [ ] **Step 4: Create `scripts/demos/load-feed.js`**
+- [x] **Step 4: Create `scripts/demos/load-feed.js`**
 
 Create `scripts/demos/load-feed.js`:
 
@@ -644,7 +644,7 @@ export default function () {
 }
 ```
 
-- [ ] **Step 5: Create `scripts/demos/demo-hpa.sh`, `demo-kill-pod.sh`, and `demo-poison-dlq.sh`**
+- [x] **Step 5: Create `scripts/demos/demo-hpa.sh`, `demo-kill-pod.sh`, and `demo-poison-dlq.sh`**
 
 1. Create `scripts/demos/demo-hpa.sh` (executable):
 
@@ -828,7 +828,7 @@ Make all demo scripts executable:
 chmod +x scripts/demos/lib.sh scripts/demos/demo-hpa.sh scripts/demos/demo-kill-pod.sh scripts/demos/demo-poison-dlq.sh
 ```
 
-- [ ] **Step 6: Verify demo script syntax, unit tests, and k6 script**
+- [x] **Step 6: Verify demo script syntax, unit tests, and k6 script**
 
 Run:
 ```bash
@@ -838,11 +838,11 @@ docker run --rm -v "$PWD/scripts/demos:/demos:ro" -e BASE_URL=http://localhost -
 ```
 Expected: all commands exit `0`; `demo-poison-dlq_test.sh` prints 3 `ok` lines; `k6 inspect` parses cleanly.
 
-- [ ] **Step 7: Update `docs/learn/19-hpa-and-resilience.md`**
+- [x] **Step 7: Update `docs/learn/19-hpa-and-resilience.md`**
 
 Document how the three demos work (`k6` stages, zero-downtime termination path `SIGTERM` -> `preStop: sleep 10` -> ALB deregistration -> `pod-readiness-gate`, and SQS `maxReceiveCount = 5` poison-message DLQ isolation).
 
-- [ ] **Step 8: Tick Task 3 checkboxes in plan and commit**
+- [x] **Step 8: Tick Task 3 checkboxes in plan and commit**
 
 ```bash
 git status --short
