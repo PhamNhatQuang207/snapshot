@@ -25,7 +25,7 @@ resource "aws_key_pair" "admin" {
 
 resource "aws_security_group" "admin" {
   name        = "${var.name}-admin"
-  description = "Admin box: SSH from the owner's IP only"
+  description = "Admin box: SSH from the owner IP only" # AWS allows no apostrophes here
   vpc_id      = module.vpc.vpc_id
 }
 
