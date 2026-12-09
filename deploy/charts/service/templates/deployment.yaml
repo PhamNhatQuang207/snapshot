@@ -5,7 +5,10 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ .Release.Name }}
 spec:
+  {{- if not .Values.hpa.enabled }}
+  # Omitted when HPA is enabled so Argo CD selfHeal never fights HPA over replica count.
   replicas: {{ .Values.replicas }}
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Release.Name }}

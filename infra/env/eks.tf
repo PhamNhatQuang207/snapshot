@@ -28,6 +28,7 @@ module "eks" {
     eks-pod-identity-agent = { before_compute = true } # lets pods assume IAM roles without access keys
     kube-proxy             = {}                        # routes Service IPs to pods on each node
     coredns                = {}                        # in-cluster DNS (post-service.snapshot.svc.cluster.local)
+    metrics-server         = {}                        # live CPU/RAM for `kubectl top` and HPA (separate from Prometheus)
   }
 
   vpc_id     = module.vpc.vpc_id

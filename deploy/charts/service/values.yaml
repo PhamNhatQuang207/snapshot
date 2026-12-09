@@ -39,3 +39,17 @@ otel:
 probes:
   liveness: /healthz  # "am I alive?" fail -> restart the container
   readiness: /readyz  # "can I serve?" fail -> stop sending traffic, don't restart
+
+# HorizontalPodAutoscaler: off by default; when enabled, Deployment omits spec.replicas so Argo CD
+# selfHeal does not overwrite HPA's scaling decisions.
+hpa:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+  scaleDownStabilizationSeconds: 60
+
+# PodDisruptionBudget: prevents voluntary disruptions (node drains/maintenance) from taking all pods down at once.
+pdb:
+  enabled: true
+  minAvailable: 1
