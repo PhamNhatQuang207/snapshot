@@ -15,8 +15,9 @@ The app is deliberately small. The interesting part is everything around it: how
 | **Milestone 4** | Photo uploads & thumbnails: presigned S3 `PUT` URLs (`POST /api/posts/upload-url`), CloudFront `/media/*` OAC, Go thumbnail Lambda (`provided.al2023`, `arm64`) + DLQ (`snapshot-thumbnail-dlq`), local Moto `thumbnail-worker` | ✅ Complete |
 | **Milestone 5** | Observability: OpenTelemetry traces/logs/metrics in every service (`pkg/telemetry`), trace context through the outbox and SNS/SQS, OTel Collector, Prometheus, Grafana, Loki, Tempo (locally and on EKS), CloudWatch dashboard via Pod Identity, `SnapshotHighErrorRate` alert | ✅ Complete |
 | **Milestone 6** | HPA & Resilience demos: EKS `metrics-server`, `feed-service` HPA (`2–6` pods, omitting `Deployment.spec.replicas` so Argo CD never fights HPA), `PodDisruptionBudget` (`minAvailable: 1`) on all 4 services, repeatable `k6` load / kill-pod / SQS poison-message DLQ demos (`scripts/demos/`) | ✅ Complete |
+| **Milestone 7** | Ansible admin box: `t3.micro` bastion in `infra/env` (SSH from the owner's IP only, IAM role with an EKS access entry, RDS reach), Ansible roles `base` / `hardening` / `tools` / `kubeconfig`, AWS dynamic inventory, `make admin`, converge + idempotency test on an Amazon Linux 2023 container in CI; project wrap-up (notes 21–22, final diagram) | ✅ Complete |
 
-Remaining milestone: Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
+**The project is complete.** Every milestone in the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) is built and was proven on AWS. Start with the [demo walkthrough](#demo-walkthrough), [note 21](docs/learn/21-how-prod-would-differ.md) (what production would do differently) and [note 22](docs/learn/22-career-roadmap.md) (what to learn next). **Before 2027-02-17:** [delete the bootstrap layer](#before-the-free-credits-end-2027-02-17).
 
 ## How it runs on AWS
 
@@ -41,6 +42,8 @@ Async & internal paths inside EKS / AWS (pod credentials via EKS Pod Identity, D
   feed-service ──gRPC (:9090, headless Services)──> user-service (`GetFollowers`) & post-service (`GetPosts`)
   notification-service ──gRPC (:9090, headless)───> user-service (`GetFollowers` on `post.created`)
 
+Admin: laptop ──make admin (Ansible over SSH, owner's IP only)──> admin EC2 (public subnet) ──kubectl/helm──> EKS API, ──psql──> RDS
+
 CI/CD: git push → GitHub Actions (unit/lint/buf, Trivy scan, image → ECR, bump tag in Git) → Argo CD syncs EKS from Git
 ```
 
@@ -58,6 +61,24 @@ make verify-clean
 ```
 
 The env costs about $0.32/hour while up (from credits; measured 2026-12-08 with 3 spot nodes, spot prices vary). Always `make down` when you stop. See [note 08](docs/learn/08-session-routine.md) and [note 09](docs/learn/09-teardown.md).
+
+## Demo walkthrough
+
+A 10–15 minute tour for an interview or a portfolio video. Start `make up` ~25 minutes before.
+
+| # | Do | Say |
+|---|---|---|
+| 1 | `AWS_PROFILE=quang-son-free-acc make up` (already done), show the printed CloudFront URL | "One command builds ~165 AWS resources from Terraform: VPC, EKS, RDS, Redis, SNS/SQS, Cognito, CloudFront, Argo CD and monitoring. It's destroyed after every session." |
+| 2 | Open the app: log in as `alice`, post a photo; log in as `bob` in a private window, see it in the feed and the notification | "Login is Cognito OIDC with PKCE. The photo goes straight to S3 through a presigned URL, and a Go Lambda makes the thumbnail. The post event fans out through SNS to two SQS queues." |
+| 3 | Argo CD UI (port-forward, see [Releasing](#releasing)): the app-of-apps, all `Synced / Healthy` | "Git is the source of truth: CI builds and scans the image, pushes it to ECR, and commits the new tag. Argo CD deploys it. Nobody runs `kubectl apply`." |
+| 4 | Grafana (see [Observability](#observability)): *Snapshot services* dashboard, then the trace of the post from step 2 | "OpenTelemetry in every service: one trace follows the request through the outbox, SNS, SQS, gRPC and Redis, and links to its logs." |
+| 5 | `scripts/demos/demo-hpa.sh`, watch pods scale `2 → 6 → 2` | "HPA scales the hot read path on CPU. The chart leaves out `replicas` so Argo CD doesn't fight the autoscaler." |
+| 6 | `scripts/demos/demo-kill-pod.sh` | "I kill a pod under load and k6 shows 0 % failed requests: preStop delay, ALB readiness gates and a PodDisruptionBudget." |
+| 7 | `scripts/demos/demo-poison-dlq.sh` | "A malformed message fails 5 times, then SQS moves it to the dead-letter queue, so healthy events keep flowing." |
+| 8 | `make admin` (second run shows `changed=0`), `ssh quang@<admin_public_ip>`, `kubectl -n snapshot get pods`, `psql … -c 'select 1'` | "Ansible hardens a bastion and installs the tools; the inventory finds it by AWS tag. Its IAM role is on the EKS access list, so no keys are copied." |
+| 9 | `make down`, then `make verify-clean` prints `clean: nothing billable left` | "Teardown is part of the design: no leftovers, and the next `make up` starts clean." |
+
+Close with [note 21](docs/learn/21-how-prod-would-differ.md): the shortcuts taken and what production would do instead.
 
 ## Repository layout
 
@@ -84,7 +105,7 @@ deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by 
 scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`, `test-alerts.sh`, `test-chart.sh`, `admin.sh`, `test-ansible.sh`, `demos/`
 .github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, thumbnail-lambda, proto, frontend, terraform, ansible
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
-docs/learn/              Learning notes 00–19, one per topic
+docs/learn/              Learning notes 00–22, one per topic
 docs/superpowers/        Design specs and implementation plans
 .archify/                HTML diagrams: EKS internals (Milestone 5), AWS overview and delivery flow (Milestone 1 / 2A)
 ```
@@ -215,6 +236,41 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 
 `infra/bootstrap` stays up permanently and costs pennies (S3 state bucket, 4 ECR repositories with stored images, GitHub OIDC role). Never commit Terraform plan or state files: they contain secrets.
 
+## Before the free credits end (2027-02-17)
+
+`make down` removes everything billable from a session, but the **bootstrap layer stays**: the S3 state bucket, the 4 ECR repositories with their images, and the GitHub OIDC provider + `snapshot-github-actions` role. It costs pennies, but nothing should be left when the Free-plan credits run out. The bootstrap state is stored inside the bucket it creates, so delete these with the AWS CLI instead of `terraform destroy`:
+
+```bash
+export AWS_PROFILE=quang-son-free-acc AWS_REGION=ap-southeast-1
+make verify-clean    # the env layer must already be gone (run make down first if not)
+account="$(aws sts get-caller-identity --query Account --output text)"
+
+# 1. ECR: the repositories and all their images
+for r in post-service user-service feed-service notification-service; do
+  aws ecr delete-repository --repository-name "$r" --force
+done
+
+# 2. GitHub CI access: the role, its inline policy, and the OIDC provider
+aws iam delete-role-policy --role-name snapshot-github-actions --policy-name snapshot-ci
+aws iam delete-role --role-name snapshot-github-actions
+aws iam delete-open-id-connect-provider \
+  --open-id-connect-provider-arn "arn:aws:iam::$account:oidc-provider/token.actions.githubusercontent.com"
+
+# 3. State bucket: it's versioned, so delete every version and delete marker, then the bucket
+#    (repeat a delete-objects line if it reports 1000 objects; skip one that has nothing to delete)
+b="snapshot-tfstate-$account"
+aws s3api delete-objects --bucket "$b" --delete "$(aws s3api list-object-versions --bucket "$b" --query '{Objects: Versions[].{Key: Key, VersionId: VersionId}}' --output json)"
+aws s3api delete-objects --bucket "$b" --delete "$(aws s3api list-object-versions --bucket "$b" --query '{Objects: DeleteMarkers[].{Key: Key, VersionId: VersionId}}' --output json)"
+aws s3api delete-bucket --bucket "$b"
+
+# 4. GitHub: the deploy workflows (images and website) would now fail on every push to main, so turn them off (or archive the repo)
+for w in post-service user-service feed-service notification-service frontend; do
+  gh workflow disable "$w.yml" --repo PhamNhatQuang207/snapshot
+done
+```
+
+Then check the **Billing and Cost Management** console shows no running charges, and run `make verify-clean` once more.
+
 ## Releasing
 
 - **Automatic:** push to `main`. GitHub Actions runs path-filtered workflows for each changed Go service (`post-service`, `user-service`, `feed-service`, `notification-service`), `thumbnail-lambda`, `proto` (`buf lint`/`breaking` and generated-code freshness), `terraform` (`fmt`, `validate`, `tflint`), and `frontend`. Each service workflow runs tests, scans the image with Trivy, pushes it to ECR, and commits the new SHA tag to `deploy/values/<service>.yaml` so Argo CD rolls it out. When the env is down, the tags still update in Git and deploy on the next `make up`.
@@ -245,6 +301,8 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [18 · Observability: metrics, logs and traces](docs/learn/18-observability.md)
 - [19 · HPA and resilience demos](docs/learn/19-hpa-and-resilience.md)
 - [20 · Ansible and the admin box](docs/learn/20-ansible.md)
+- [21 · How production would differ](docs/learn/21-how-prod-would-differ.md)
+- [22 · Career roadmap](docs/learn/22-career-roadmap.md)
 
 Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
 [Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·
