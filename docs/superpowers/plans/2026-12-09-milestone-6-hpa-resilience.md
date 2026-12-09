@@ -299,7 +299,7 @@ git commit -m "feat(chart): add HPA and PodDisruptionBudget templates"
 **Interfaces:**
 - Produces: EKS `metrics.k8s.io` API (`metrics-server` managed addon) consumed by `kubectl top` and `autoscaling/v2` HPA on EKS.
 
-- [ ] **Step 1: Verify baseline check fails before adding addon**
+- [x] **Step 1: Verify baseline check fails before adding addon**
 
 Run:
 ```bash
@@ -307,7 +307,7 @@ grep -c 'metrics-server' infra/env/eks.tf || true
 ```
 Expected: `0`.
 
-- [ ] **Step 2: Enable `metrics-server` in `infra/env/eks.tf`**
+- [x] **Step 2: Enable `metrics-server` in `infra/env/eks.tf`**
 
 Modify `infra/env/eks.tf` inside `addons = { ... }`:
 
@@ -321,7 +321,7 @@ Modify `infra/env/eks.tf` inside `addons = { ... }`:
   }
 ```
 
-- [ ] **Step 3: Run Terraform formatting and validation**
+- [x] **Step 3: Run Terraform formatting and validation**
 
 Run:
 ```bash
@@ -331,11 +331,11 @@ terraform -chdir=infra/env validate
 ```
 Expected: `Success! The configuration is valid.` (and exit 0). Also run `tflint` if initialized/available locally: `terraform -chdir=infra/env init -backend=false -input=false && terraform -chdir=infra/env validate`.
 
-- [ ] **Step 4: Update `docs/learn/19-hpa-and-resilience.md`**
+- [x] **Step 4: Update `docs/learn/19-hpa-and-resilience.md`**
 
 Add the `metrics-server` vs Prometheus explanation (real-time autoscaling API vs long-term time-series/dashboards/alerting, plus when companies bridge them with KEDA or `prometheus-adapter`) to `## What it is`, `## How it's wired here`, and `## Interview talking points`, plus note under `## How to tear down` that `metrics-server` is an EKS managed addon destroyed automatically with `module.eks`.
 
-- [ ] **Step 5: Tick Task 2 checkboxes in plan and commit**
+- [x] **Step 5: Tick Task 2 checkboxes in plan and commit**
 
 ```bash
 git status --short
