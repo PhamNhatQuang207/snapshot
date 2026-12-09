@@ -17,6 +17,7 @@ mkdir "$tmp/bin"
 #   BUCKETS       every S3 bucket name, unfiltered (the script picks out web/media, never tfstate)
 #   LAMBDAS       what lambda list-functions returns
 #   LOG_GROUPS    what logs describe-log-groups returns
+#   KEYPAIRS      what ec2 describe-key-pairs returns
 cat > "$tmp/bin/aws" <<'FAKE'
 #!/usr/bin/env bash
 case "$1 $2" in
@@ -39,6 +40,7 @@ case "$1 $2" in
   "s3api list-buckets") echo "${BUCKETS:-snapshot-tfstate-668302078083}" ;;
   "lambda list-functions") echo "${LAMBDAS:-}" ;;
   "logs describe-log-groups") echo "${LOG_GROUPS:-}" ;;
+  "ec2 describe-key-pairs") echo "${KEYPAIRS:-}" ;;
   *) echo "None" ;;
 esac
 FAKE
@@ -83,6 +85,8 @@ expect "a leftover media bucket is reported" 1 "LEFT: S3 buckets: snapshot-media
 expect "the permanent tfstate bucket is not a leftover" 0 "$clean" "LEFT" BUCKETS="snapshot-tfstate-668302078083"
 expect "a leftover lambda function is reported" 1 "LEFT: Lambda functions: snapshot-thumbnail" "clean:" LAMBDAS=snapshot-thumbnail
 expect "a leftover lambda log group is reported" 1 "LEFT: CloudWatch log groups: /aws/lambda/snapshot-thumbnail" "clean:" LOG_GROUPS=/aws/lambda/snapshot-thumbnail
+# A key pair left behind makes the next `make up` fail: the name snapshot-admin is fixed.
+expect "a leftover key pair is reported" 1 "LEFT: Key pairs: snapshot-admin" "clean:" KEYPAIRS=snapshot-admin
 expect "an SQS error is never reported as clean" 2 "ERROR:" "clean:" SQS_ERROR=1
 
 exit "$failed"

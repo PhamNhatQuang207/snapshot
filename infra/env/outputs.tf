@@ -127,3 +127,8 @@ output "grafana_password" {
   value       = random_password.grafana.result
   sensitive   = true
 }
+
+output "admin_public_ip" {
+  description = "Admin box address: ssh quang@<ip> after `make admin`."
+  value       = aws_instance.admin.public_ip
+}
