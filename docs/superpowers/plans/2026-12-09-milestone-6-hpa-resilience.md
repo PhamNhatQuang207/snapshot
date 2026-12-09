@@ -856,7 +856,7 @@ git commit -m "feat(demos): add k6 HPA, kill-pod, and SQS poison DLQ demo script
 
 Needs: Tasks 1–3 merged to `main` FIRST (ASK owner before pushing!) because Argo CD watches `targetRevision = "main"`, then `make up` (ASK owner before running!).
 
-- [ ] **Step 1: Push `milestone-6` and merge PR into `main` so Argo CD sees the new Helm chart**
+- [x] **Step 1: Push `milestone-6` and merge PR into `main` so Argo CD sees the new Helm chart**
 
 ASK the owner before running `git push -u origin milestone-6`, then open the PR:
 ```bash
@@ -870,11 +870,11 @@ Wait for CI (`terraform` check) to pass and the owner to merge the PR into `main
 git fetch origin && git rebase origin/main
 ```
 
-- [ ] **Step 2: Bring up the AWS environment**
+- [x] **Step 2: Bring up the AWS environment**
 
 ASK the owner before running `AWS_PROFILE=quang-son-free-acc make up`. Wait for `make up` to complete unattended and print the CloudFront URL + seed verification.
 
-- [ ] **Step 3: Verify cluster baseline**
+- [x] **Step 3: Verify cluster baseline**
 
 Run:
 ```bash
@@ -886,7 +886,7 @@ kubectl -n argocd get applications
 ```
 Expected: `metrics-server` answers `kubectl top`; `feed-service` HPA shows real CPU percentage (not `<unknown>`); all 4 services show `PDB` with `MIN AVAILABLE 1`, `ALLOWED DISRUPTIONS 1`; all Argo CD apps are `Synced` and `Healthy`.
 
-- [ ] **Step 4: Run Demo 1 — HPA scale-out and scale-in**
+- [x] **Step 4: Run Demo 1 — HPA scale-out and scale-in**
 
 Run:
 ```bash
@@ -899,7 +899,7 @@ Verify:
 - After load ends (~1–2 minutes), HPA scales `feed-service` back to `2` pods.
 Capture evidence screenshot/Grafana view to `docs/learn/img/eks-hpa-scale.png`.
 
-- [ ] **Step 5: Run Demo 2 — Zero-downtime kill-pod**
+- [x] **Step 5: Run Demo 2 — Zero-downtime kill-pod**
 
 Run:
 ```bash
@@ -907,7 +907,7 @@ AWS_PROFILE=quang-son-free-acc scripts/demos/demo-kill-pod.sh
 ```
 Expected: `k6` exits `0` with `http_req_failed: 0.00%`, replacement `feed-service` pod reaches `Ready`, and `kubectl -n snapshot get pdb` stays healthy across all 4 services.
 
-- [ ] **Step 6: Run Demo 3 — Poison message -> SQS DLQ**
+- [x] **Step 6: Run Demo 3 — Poison message -> SQS DLQ**
 
 Run:
 ```bash
@@ -915,11 +915,11 @@ AWS_PROFILE=quang-son-free-acc scripts/demos/demo-poison-dlq.sh
 ```
 Expected: poison message fails 5 times (visible in Grafana Loki `{service_name="feed-service"} |= "event handling failed"` and `snapshot_events_handled_total{result="error"}`), lands in `snapshot-feed-dlq`, and is deleted cleanly (`ApproximateNumberOfMessages=0`). Capture evidence screenshot `docs/learn/img/eks-poison-dlq.png`.
 
-- [ ] **Step 7: Record live AWS proof in `docs/learn/19-hpa-and-resilience.md`**
+- [x] **Step 7: Record live AWS proof in `docs/learn/19-hpa-and-resilience.md`**
 
 Add an `AWS proof` section/table to `docs/learn/19-hpa-and-resilience.md` with measured pod counts, peak CPU %, `k6` RPS / p95 latency / `0.00%` failed requests, DLQ transit time, and Argo CD status.
 
-- [ ] **Step 8: Tear down AWS and verify clean**
+- [x] **Step 8: Tear down AWS and verify clean**
 
 ASK the owner before running:
 ```bash
@@ -928,7 +928,7 @@ AWS_PROFILE=quang-son-free-acc make verify-clean
 ```
 Expected: `Destroy complete!` and `clean: nothing billable left`.
 
-- [ ] **Step 9: Tick Task 4 checkboxes in plan and commit**
+- [x] **Step 9: Tick Task 4 checkboxes in plan and commit**
 
 ```bash
 git status --short
