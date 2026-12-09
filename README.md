@@ -47,7 +47,7 @@ Admin: laptop ──make admin (Ansible over SSH, owner's IP only)──> admin 
 CI/CD: git push → GitHub Actions (unit/lint/buf, Trivy scan, image → ECR, bump tag in Git) → Argo CD syncs EKS from Git
 ```
 
-Diagrams (open in a browser, or use [.archify/index.html](.archify/index.html) to switch between them and between English and Vietnamese). [EKS internals](.archify/architecture-eks-internals-20261209-105924/eks-internals.html) is current (Milestone 5: all 4 services, SNS/SQS/DynamoDB, Pod Identity, the monitoring namespace). The [AWS overview](.archify/architecture-snapshot-20261026-101243/snapshot.html) and the [delivery flow](.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html) still show Milestone 1 / 2A.
+Diagrams (open in a browser, or use [.archify/index.html](.archify/index.html) to switch between them and between English and Vietnamese): the [AWS overview](.archify/architecture-snapshot-final-20261209-205800/snapshot.html) (final architecture, including the admin box and the kept bootstrap layer), [EKS internals](.archify/architecture-eks-internals-20261209-105924/eks-internals.html) (inside the cluster: services, Pod Identity, the monitoring namespace) and the [delivery flow](.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html) (git push → GitHub Actions → ECR → Argo CD).
 
 ## Session routine
 
@@ -107,7 +107,7 @@ scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
 docs/learn/              Learning notes 00–22, one per topic
 docs/superpowers/        Design specs and implementation plans
-.archify/                HTML diagrams: EKS internals (Milestone 5), AWS overview and delivery flow (Milestone 1 / 2A)
+.archify/                HTML diagrams (EN + VI): final AWS overview, EKS internals, CI/CD delivery flow
 ```
 
 ## Run locally

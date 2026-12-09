@@ -1,0 +1,469 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Snapshot on AWS: final architecture",
+  "locale": "en",
+  "output": ".archify/architecture-snapshot-final-20261209-205800/snapshot.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "git@github.com:PhamNhatQuang207/snapshot.git",
+   "link_mode": "local-only",
+   "revision": "d9d205ea8965994ce14858a65ad8a14061dbdd55"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "browser",
+   "type": "external",
+   "label": "Browser",
+   "sublabel": "React SPA"
+  },
+  {
+   "id": "cognito",
+   "type": "security",
+   "label": "Cognito",
+   "sublabel": "user pool, Managed Login",
+   "sources": [
+    {
+     "path": "infra/env/auth.tf",
+     "line": 7
+    }
+   ]
+  },
+  {
+   "id": "cloudfront",
+   "type": "cloud",
+   "label": "CloudFront",
+   "sublabel": "HTTPS edge, 3 origins",
+   "sources": [
+    {
+     "path": "infra/env/edge.tf",
+     "line": 257
+    }
+   ]
+  },
+  {
+   "id": "s3web",
+   "type": "cloud",
+   "label": "S3 web bucket",
+   "sublabel": "React build, OAC",
+   "sources": [
+    {
+     "path": "infra/env/edge.tf",
+     "line": 189
+    }
+   ]
+  },
+  {
+   "id": "s3media",
+   "type": "cloud",
+   "label": "S3 media bucket",
+   "sublabel": "uploads + thumbs, OAC",
+   "sources": [
+    {
+     "path": "infra/env/media.tf",
+     "line": 9
+    }
+   ]
+  },
+  {
+   "id": "lambda",
+   "type": "backend",
+   "label": "Thumbnail Lambda",
+   "sublabel": "Go arm64, + DLQ",
+   "sources": [
+    {
+     "path": "infra/env/media.tf",
+     "line": 131
+    }
+   ]
+  },
+  {
+   "id": "alb",
+   "type": "security",
+   "label": "ALB",
+   "sublabel": "CloudFront prefix list only",
+   "sources": [
+    {
+     "path": "infra/env/edge.tf",
+     "line": 43
+    }
+   ]
+  },
+  {
+   "id": "eks",
+   "type": "backend",
+   "label": "EKS: 4 Go services",
+   "sublabel": "post · user · feed · notification",
+   "tag": "HPA + PDB",
+   "sources": [
+    {
+     "path": "infra/env/eks.tf",
+     "line": 4
+    }
+   ]
+  },
+  {
+   "id": "argocd",
+   "type": "cloud",
+   "label": "Argo CD",
+   "sublabel": "GitOps, app-of-apps",
+   "sources": [
+    {
+     "path": "infra/env/addons.tf",
+     "line": 105
+    }
+   ]
+  },
+  {
+   "id": "obs",
+   "type": "cloud",
+   "label": "Monitoring",
+   "sublabel": "Prometheus, Grafana, Loki, Tempo",
+   "sources": [
+    {
+     "path": "infra/env/observability.tf",
+     "line": 45
+    }
+   ]
+  },
+  {
+   "id": "secrets",
+   "type": "security",
+   "label": "Secrets Manager",
+   "sublabel": "via External Secrets",
+   "sources": [
+    {
+     "path": "infra/env/data.tf",
+     "line": 61
+    }
+   ]
+  },
+  {
+   "id": "rds",
+   "type": "database",
+   "label": "RDS Postgres 17",
+   "sublabel": "posts + users, outbox",
+   "sources": [
+    {
+     "path": "infra/env/data.tf",
+     "line": 33
+    }
+   ]
+  },
+  {
+   "id": "redis",
+   "type": "database",
+   "label": "ElastiCache Redis",
+   "sublabel": "home feeds",
+   "sources": [
+    {
+     "path": "infra/env/data.tf",
+     "line": 107
+    }
+   ]
+  },
+  {
+   "id": "dynamodb",
+   "type": "database",
+   "label": "DynamoDB",
+   "sublabel": "notification inbox",
+   "sources": [
+    {
+     "path": "infra/env/messaging.tf",
+     "line": 134
+    }
+   ]
+  },
+  {
+   "id": "sns",
+   "type": "messagebus",
+   "label": "SNS snapshot-events",
+   "sublabel": "post.created, user.followed",
+   "sources": [
+    {
+     "path": "infra/env/messaging.tf",
+     "line": 5
+    }
+   ]
+  },
+  {
+   "id": "sqs",
+   "type": "messagebus",
+   "label": "SQS queues",
+   "sublabel": "feed, notification, audit + DLQs",
+   "sources": [
+    {
+     "path": "infra/env/messaging.tf",
+     "line": 19
+    }
+   ]
+  },
+  {
+   "id": "admin",
+   "type": "backend",
+   "label": "Admin EC2 box",
+   "sublabel": "t3.micro, Ansible-configured",
+   "tag": "SSH: owner IP",
+   "sources": [
+    {
+     "path": "infra/env/admin.tf",
+     "line": 107
+    }
+   ]
+  },
+  {
+   "id": "owner",
+   "type": "external",
+   "label": "Owner laptop",
+   "sublabel": "make up / admin / down"
+  },
+  {
+   "id": "github",
+   "type": "external",
+   "label": "GitHub Actions",
+   "sublabel": "test, Trivy, build, bump tag"
+  },
+  {
+   "id": "ecr",
+   "type": "cloud",
+   "label": "ECR",
+   "sublabel": "4 image repos",
+   "sources": [
+    {
+     "path": "infra/bootstrap/main.tf",
+     "line": 42
+    }
+   ]
+  },
+  {
+   "id": "tfstate",
+   "type": "database",
+   "label": "S3 state bucket",
+   "sublabel": "Terraform state, locking",
+   "sources": [
+    {
+     "path": "infra/bootstrap/main.tf",
+     "line": 12
+    }
+   ]
+  },
+  {
+   "id": "ciroles",
+   "type": "security",
+   "label": "CI IAM role",
+   "sublabel": "GitHub OIDC, main only",
+   "sources": [
+    {
+     "path": "infra/bootstrap/main.tf",
+     "line": 76
+    }
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "infra/env · created and destroyed each session",
+   "wraps": [
+    "cognito",
+    "cloudfront",
+    "s3web",
+    "s3media",
+    "lambda",
+    "alb",
+    "eks",
+    "argocd",
+    "obs",
+    "secrets",
+    "rds",
+    "redis",
+    "dynamodb",
+    "sns",
+    "sqs",
+    "admin"
+   ],
+   "pad": 20
+  },
+  {
+   "kind": "security-group",
+   "label": "private subnets",
+   "wraps": [
+    "eks",
+    "argocd",
+    "obs",
+    "rds",
+    "redis"
+   ],
+   "pad": 14
+  },
+  {
+   "kind": "region",
+   "label": "infra/bootstrap · kept",
+   "wraps": [
+    "ecr",
+    "tfstate",
+    "ciroles"
+   ],
+   "pad": 16
+  }
+ ],
+ "connections": [
+  {
+   "from": "browser",
+   "to": "cognito",
+   "label": "OIDC + PKCE",
+   "variant": "security"
+  },
+  {
+   "from": "browser",
+   "to": "cloudfront",
+   "label": "HTTPS",
+   "variant": "emphasis"
+  },
+  {
+   "from": "cloudfront",
+   "to": "s3web",
+   "label": "/*"
+  },
+  {
+   "from": "cloudfront",
+   "to": "s3media",
+   "label": "/media/*"
+  },
+  {
+   "from": "browser",
+   "to": "s3media",
+   "label": "presigned PUT",
+   "variant": "dashed"
+  },
+  {
+   "from": "s3media",
+   "to": "lambda",
+   "label": "ObjectCreated",
+   "variant": "dashed"
+  },
+  {
+   "from": "cloudfront",
+   "to": "alb",
+   "label": "/api/* HTTP",
+   "variant": "emphasis"
+  },
+  {
+   "from": "alb",
+   "to": "eks",
+   "label": "pod IPs",
+   "variant": "emphasis"
+  },
+  {
+   "from": "eks",
+   "to": "rds",
+   "label": "SQL"
+  },
+  {
+   "from": "eks",
+   "to": "redis",
+   "label": "feeds"
+  },
+  {
+   "from": "eks",
+   "to": "dynamodb",
+   "label": "inbox"
+  },
+  {
+   "from": "eks",
+   "to": "sns",
+   "label": "publish",
+   "variant": "dashed"
+  },
+  {
+   "from": "sns",
+   "to": "sqs",
+   "label": "fan-out",
+   "variant": "dashed"
+  },
+  {
+   "from": "sqs",
+   "to": "eks",
+   "label": "consume",
+   "variant": "dashed"
+  },
+  {
+   "from": "secrets",
+   "to": "eks",
+   "label": "DB/Redis creds",
+   "variant": "security"
+  },
+  {
+   "from": "eks",
+   "to": "obs",
+   "label": "OTLP + metrics",
+   "variant": "dashed"
+  },
+  {
+   "from": "argocd",
+   "to": "eks",
+   "label": "sync Helm"
+  },
+  {
+   "from": "github",
+   "to": "ciroles",
+   "label": "OIDC assume",
+   "variant": "security"
+  },
+  {
+   "from": "github",
+   "to": "ecr",
+   "label": "push image"
+  },
+  {
+   "from": "owner",
+   "to": "admin",
+   "label": "SSH + Ansible",
+   "variant": "security"
+  },
+  {
+   "from": "admin",
+   "to": "eks",
+   "label": "kubectl / helm"
+  },
+  {
+   "from": "admin",
+   "to": "rds",
+   "label": "psql"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Request path",
+   "items": [
+    "CloudFront serves the SPA and photos from private S3 (OAC) and sends /api/* to the ALB",
+    "Each Go service checks the Cognito JWT against its JWKS",
+    "Posts fan out through SNS → SQS to feed and notification services"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Delivery and operations",
+   "items": [
+    "CI pushes images to ECR and commits the tag to Git; Argo CD watches the repo and nodes pull from ECR",
+    "OpenTelemetry → Prometheus, Loki, Tempo; Grafana shows them with CloudWatch",
+    "make admin: Ansible hardens the admin box, which reaches EKS and RDS"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Lifecycle and cost",
+   "items": [
+    "infra/env: ~$0.32/h, make up / make down every session; Terraform state lives in the kept S3 bucket",
+    "infra/bootstrap stays until the credits end (2027-02-17)",
+    "Lab shortcuts and their production versions: docs/learn/21"
+   ]
+  }
+ ]
+}
