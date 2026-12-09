@@ -76,7 +76,7 @@ docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `
 | Local stack & seed | `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173` |
 | AWS session up / down / verify | `make up`, `make down`, `make verify-clean` |
 | Terraform checks | `terraform fmt -check && terraform validate && tflint` (inside the layer dir) |
-| Admin box (after `make up`) | `AWS_PROFILE=quang-son-free-acc make admin`, then `ssh quang@$(terraform -chdir=infra/env output -raw admin_public_ip)` |
+| Admin box (after `make up`) | `AWS_PROFILE=quang-son-free-acc make admin`, then the `ssh -o UserKnownHostsFile=~/.ssh/snapshot_known_hosts quang@<ip>` command it prints |
 | Kube access | `aws eks update-kubeconfig --name snapshot --region ap-southeast-1` |
 | Grafana | local: http://localhost:3000 (no login); EKS: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`, user `admin`, password `terraform -chdir=infra/env output -raw grafana_password` |
 

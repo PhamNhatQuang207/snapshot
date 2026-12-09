@@ -68,14 +68,14 @@ A 10–15 minute tour for an interview or a portfolio video. Start `make up` ~25
 
 | # | Do | Say |
 |---|---|---|
-| 1 | `AWS_PROFILE=quang-son-free-acc make up` (already done), show the printed CloudFront URL | "One command builds ~165 AWS resources from Terraform: VPC, EKS, RDS, Redis, SNS/SQS, Cognito, CloudFront, Argo CD and monitoring. It's destroyed after every session." |
+| 1 | `AWS_PROFILE=quang-son-free-acc make up` (already done), show the printed CloudFront URL | "One command builds ~175 AWS resources from Terraform: VPC, EKS, RDS, Redis, SNS/SQS, Cognito, CloudFront, Argo CD and monitoring. It's destroyed after every session." |
 | 2 | Open the app: log in as `alice`, post a photo; log in as `bob` in a private window, see it in the feed and the notification | "Login is Cognito OIDC with PKCE. The photo goes straight to S3 through a presigned URL, and a Go Lambda makes the thumbnail. The post event fans out through SNS to two SQS queues." |
 | 3 | Argo CD UI (port-forward, see [Releasing](#releasing)): the app-of-apps, all `Synced / Healthy` | "Git is the source of truth: CI builds and scans the image, pushes it to ECR, and commits the new tag. Argo CD deploys it. Nobody runs `kubectl apply`." |
 | 4 | Grafana (see [Observability](#observability)): *Snapshot services* dashboard, then the trace of the post from step 2 | "OpenTelemetry in every service: one trace follows the request through the outbox, SNS, SQS, gRPC and Redis, and links to its logs." |
 | 5 | `scripts/demos/demo-hpa.sh`, watch pods scale `2 → 6 → 2` | "HPA scales the hot read path on CPU. The chart leaves out `replicas` so Argo CD doesn't fight the autoscaler." |
 | 6 | `scripts/demos/demo-kill-pod.sh` | "I kill a pod under load and k6 shows 0 % failed requests: preStop delay, ALB readiness gates and a PodDisruptionBudget." |
 | 7 | `scripts/demos/demo-poison-dlq.sh` | "A malformed message fails 5 times, then SQS moves it to the dead-letter queue, so healthy events keep flowing." |
-| 8 | `make admin` (second run shows `changed=0`), `ssh quang@<admin_public_ip>`, `kubectl -n snapshot get pods`, `psql … -c 'select 1'` | "Ansible hardens a bastion and installs the tools; the inventory finds it by AWS tag. Its IAM role is on the EKS access list, so no keys are copied." |
+| 8 | `make admin` (second run shows `changed=0`), the `ssh` command it prints, `kubectl -n snapshot get pods`, `psql … -c 'select 1'` | "Ansible hardens a bastion and installs the tools; the inventory finds it by AWS tag. Its IAM role is on the EKS access list, so no keys are copied." |
 | 9 | `make down`, then `make verify-clean` prints `clean: nothing billable left` | "Teardown is part of the design: no leftovers, and the next `make up` starts clean." |
 
 Close with [note 21](docs/learn/21-how-prod-would-differ.md): the shortcuts taken and what production would do instead.
@@ -202,7 +202,7 @@ uv tool install ansible-lint==26.11.1
 
 # Each session, after make up
 AWS_PROFILE=quang-son-free-acc make admin              # finds the box by its AWS tags; run it again: changed=0
-ssh quang@$(terraform -chdir=infra/env output -raw admin_public_ip)
+ssh -o UserKnownHostsFile=~/.ssh/snapshot_known_hosts quang@$(terraform -chdir=infra/env output -raw admin_public_ip)   # make admin prints this
 #   on the box: kubectl -n snapshot get pods · helm list -A
 #   psql "$(aws secretsmanager get-secret-value --secret-id snapshot/post-service/db --query SecretString --output text | jq -r .DATABASE_URL)"
 
