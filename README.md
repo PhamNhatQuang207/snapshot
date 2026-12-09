@@ -14,8 +14,9 @@ The app is deliberately small. The interesting part is everything around it: how
 | **Milestone 3** | Cognito authentication: Managed Login v2 (OIDC + PKCE), shared `pkg/auth` JWKS JWT verifier, `/api/me` profile auto-provisioning, `mock-oauth2` local OIDC server, DB migration advisory locks | ✅ Complete |
 | **Milestone 4** | Photo uploads & thumbnails: presigned S3 `PUT` URLs (`POST /api/posts/upload-url`), CloudFront `/media/*` OAC, Go thumbnail Lambda (`provided.al2023`, `arm64`) + DLQ (`snapshot-thumbnail-dlq`), local Moto `thumbnail-worker` | ✅ Complete |
 | **Milestone 5** | Observability: OpenTelemetry traces/logs/metrics in every service (`pkg/telemetry`), trace context through the outbox and SNS/SQS, OTel Collector, Prometheus, Grafana, Loki, Tempo (locally and on EKS), CloudWatch dashboard via Pod Identity, `SnapshotHighErrorRate` alert | ✅ Complete |
+| **Milestone 6** | HPA & Resilience demos: EKS `metrics-server`, `feed-service` HPA (`2–6` pods, omitting `Deployment.spec.replicas` so Argo CD never fights HPA), `PodDisruptionBudget` (`minAvailable: 1`) on all 4 services, repeatable `k6` load / kill-pod / SQS poison-message DLQ demos (`scripts/demos/`) | ✅ Complete |
 
-Remaining milestones, in order: Horizontal Pod Autoscaler (HPA) + resilience demos, and Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
+Remaining milestone: Ansible. See the [platform design doc](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md).
 
 ## How it runs on AWS
 
@@ -79,10 +80,10 @@ observability/           Shared by docker-compose & EKS: OTel Collector pipeline
 deploy/charts/service/   Shared Helm chart for every Go service
 deploy/values/           Per-service values (CI bumps image.tag here; Argo CD deploys it)
 deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by Argo CD
-scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`, `test-alerts.sh`
+scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`, `test-alerts.sh`, `test-chart.sh`, `demos/`
 .github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, thumbnail-lambda, proto, frontend, terraform
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
-docs/learn/              Learning notes 00–18, one per topic
+docs/learn/              Learning notes 00–19, one per topic
 docs/superpowers/        Design specs and implementation plans
 .archify/                HTML diagrams: EKS internals (Milestone 5), AWS overview and delivery flow (Milestone 1 / 2A)
 ```
@@ -149,7 +150,21 @@ cd frontend && npm test -- --run && npm run build
 
 # Verify clean AWS check script logic
 bash scripts/verify-clean_test.sh
+
+# Helm chart HPA/PDB checks + poison-DLQ demo script tests
+bash scripts/test-chart.sh
+bash scripts/demos/demo-poison-dlq_test.sh
 ```
+
+## HPA & Resilience demos
+
+All three resilience drills live in `scripts/demos/` (running Dockerized `grafana/k6:2.4.0` or AWS CLI against live EKS + CloudFront, or locally):
+
+- **HPA scale-out & scale-in (`scripts/demos/demo-hpa.sh`):** ramps `k6` traffic against `GET /api/feed` (`MODE=hpa`), scaling `feed-service` from `2` up to `6` pods without Argo CD reverting `spec.replicas`, then shrinks back to `2` once idle (`60s` stabilization window).
+- **Zero-downtime pod kill (`scripts/demos/demo-kill-pod.sh`):** deletes a live `feed-service` pod under steady traffic (`MODE=steady`) and asserts `0%` failed requests (`preStop: sleep 10`, ALB readiness gate, 2 replicas), while checking `PodDisruptionBudget` (`minAvailable: 1`) across all four services.
+- **Poison message → DLQ (`scripts/demos/demo-poison-dlq.sh`):** sends one malformed JSON message to `snapshot-feed`, waits for 5 failed attempts to isolate it in `snapshot-feed-dlq`, and deletes it afterwards so the DLQ returns to `0`.
+
+Details and live AWS results: [note 19](docs/learn/19-hpa-and-resilience.md).
 
 ## Observability
 
@@ -205,15 +220,18 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [16 · Cognito, OIDC and JWT checks](docs/learn/16-cognito-and-jwt.md)
 - [17 · S3 presigned uploads and thumbnail Lambda](docs/learn/17-s3-presigned-uploads-and-lambda.md)
 - [18 · Observability: metrics, logs and traces](docs/learn/18-observability.md)
+- [19 · HPA and resilience demos](docs/learn/19-hpa-and-resilience.md)
 
 Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
 [Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·
 [Milestone 3 Cognito auth](docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md) ·
 [Milestone 4 photo uploads](docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md) ·
 [Milestone 5 observability](docs/superpowers/specs/2026-12-07-milestone-5-observability-design.md) ·
+[Milestone 6 HPA & resilience](docs/superpowers/specs/2026-12-09-milestone-6-hpa-resilience-design.md) ·
 Plans: [Milestone 1](docs/superpowers/plans/2026-10-26-milestone-1-thin-slice.md) ·
 [Milestone 2A](docs/superpowers/plans/2026-11-29-milestone-2a-grpc-redis.md) ·
 [Milestone 2B](docs/superpowers/plans/2026-12-01-milestone-2b-events-notifications.md) ·
 [Milestone 3](docs/superpowers/plans/2026-12-02-milestone-3-cognito-auth.md) ·
 [Milestone 4](docs/superpowers/plans/2026-12-04-milestone-4-photo-uploads.md) ·
-[Milestone 5](docs/superpowers/plans/2026-12-07-milestone-5-observability.md)
+[Milestone 5](docs/superpowers/plans/2026-12-07-milestone-5-observability.md) ·
+[Milestone 6](docs/superpowers/plans/2026-12-09-milestone-6-hpa-resilience.md)

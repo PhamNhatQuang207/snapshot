@@ -42,6 +42,22 @@ When real users hit a website, traffic is never flat: a post goes viral at lunch
 - **How does Kubernetes replace a pod with 0% dropped requests behind an ALB?** Killing a pod triggers four coordinated events in parallel: Kubernetes removes the pod from Endpoints while `preStop: sleep 10` buys time for the AWS Load Balancer Controller to deregister the target IP from the ALB; existing requests finish inside the pod's graceful shutdown budget (`35s`); meanwhile a second replica keeps serving, and the replacement pod is held back by the ALB **pod readiness gate** until the ALB health check itself turns green.
 - **How do you prevent one malformed message from stalling a whole queue?** Set `maxReceiveCount` (here `5`) + a Dead-Letter Queue (`snapshot-feed-dlq`), keep `visibility_timeout_seconds` (`30s`) longer than the handler timeout (`10s` + `5s` delete = `15s`), and never delete failed messages. Bad messages fail fast 5 times, get quarantined in the DLQ with an alert/metric (`ApproximateNumberOfMessagesVisible`), and normal events continue unhindered.
 
+## AWS proof (2026-12-09)
+
+Run against `https://d24d7ir7wlfd4w.cloudfront.net` (3 Spot nodes: `c7i-flex.large` / `m7i-flex.large`, `165` Terraform resources created in `17m19s`):
+
+| Check | Measured result | Evidence |
+|---|---|---|
+| **Baseline (`metrics-server`, HPA, PDB, Argo CD)** | `kubectl top nodes`: 3%–4% CPU, 13%–16% RAM across 3 nodes; `kubectl top pods -n snapshot` responsive; `feed-service` HPA `cpu: 2%/70%`, `min 2 / max 6`, `REPLICAS 2`; all 4 services have PDB (`MIN AVAILABLE 1`, `ALLOWED DISRUPTIONS 1`); all 5 Argo CD apps `Synced` / `Healthy` | CLI verified |
+| **Demo 1 (`demo-hpa.sh`: `k6` `MODE=hpa`, `MAX_VUS=50`)** | `51,115` requests (`300.65 req/s` avg, ~`325 req/s` peak on Grafana), `102,230/102,230` checks passed, **`0.00%` failed**, end-to-end p95 = `285.07 ms` (in-pod server p95 ~`4.82 ms`). HPA scaled `feed-service` **`2 -> 5 -> 6` pods** (CPU peaked at **`260%/70%`** at 5 pods), Argo CD stayed **`Synced / Healthy`** (zero replica fight), and HPA scaled smoothly back **`6 -> 5 -> 2`** ~1m50s after load stopped | [eks-hpa-scale.png](img/eks-hpa-scale.png) |
+| **Demo 2 (`demo-kill-pod.sh`: `k6` `MODE=steady`, `8 VUs`, `75s`)** | Deleted live `pod/feed-service-64477d9fb5-f5ls8` mid-traffic; replacement rolled out in ~11s (`deployment "feed-service" successfully rolled out`). `2,051/2,051` requests (`27.26 req/s`) succeeded: **`0.00%` `http_req_failed`**, `4,102/4,102` checks (`100%`), p95 = `104.01 ms`; all 4 PDBs healthy (`ALLOWED DISRUPTIONS 1`) | CLI verified |
+| **Demo 3 (`demo-poison-dlq.sh`)** | Sent malformed JSON (`poison-demo-1796806646-148615`) to `snapshot-feed`. Loki showed 5 `*json.SyntaxError` logs (`decode event: unexpected end of JSON input`) spaced 30s apart; arrived in `snapshot-feed-dlq` and deleted cleanly in `2m37s` (`ApproximateNumberOfMessages=0`) | [eks-poison-dlq.png](img/eks-poison-dlq.png) |
+| **Teardown (`make down && make verify-clean`)** | `Destroy complete! Resources: 165 destroyed.` in `14m07s`; `verify-clean.sh` confirmed **`clean: nothing billable left`** | CLI verified |
+
+![Grafana Snapshot services during k6 HPA load spike](img/eks-hpa-scale.png)
+
+![Grafana Explore Loki showing 5 SQS poison-message failures before DLQ isolation](img/eks-poison-dlq.png)
+
 ## How to tear down
 
 - `metrics-server` is installed inside `module.eks` as an EKS managed addon (no separate Helm release, no PVCs), so it is destroyed automatically when `make down` destroys the EKS cluster.
