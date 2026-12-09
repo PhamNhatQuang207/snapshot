@@ -70,7 +70,7 @@
 - Produces:
   - Helm values contract `hpa: { enabled, minReplicas, maxReplicas, targetCPUUtilizationPercentage, scaleDownStabilizationSeconds }` and `pdb: { enabled, minAvailable }` consumed by Argo CD (`infra/env/addons.tf`) and tested by `scripts/test-chart.sh`.
 
-- [ ] **Step 1: Write the failing test `scripts/test-chart.sh`**
+- [x] **Step 1: Write the failing test `scripts/test-chart.sh`**
 
 Create `scripts/test-chart.sh` (executable):
 
@@ -145,7 +145,7 @@ assert_not_contains "feed --set pdb.enabled=false omits PDB" '^kind: PodDisrupti
 echo "ok   feed-service with pdb.enabled=false"
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run:
 ```bash
@@ -153,7 +153,7 @@ chmod +x scripts/test-chart.sh && bash scripts/test-chart.sh
 ```
 Expected: FAIL (`FAIL [feed-service has PDB]: expected pattern '^kind: PodDisruptionBudget$'`).
 
-- [ ] **Step 3: Implement chart updates and `feed-service` values**
+- [x] **Step 3: Implement chart updates and `feed-service` values**
 
 1. Modify `deploy/charts/service/values.yaml` (append after line 41):
 
@@ -252,7 +252,7 @@ hpa:
   scaleDownStabilizationSeconds: 60
 ```
 
-- [ ] **Step 4: Run `scripts/test-chart.sh` to verify it passes**
+- [x] **Step 4: Run `scripts/test-chart.sh` to verify it passes**
 
 Run:
 ```bash
@@ -268,11 +268,11 @@ ok   feed-service with hpa.enabled=false
 ok   feed-service with pdb.enabled=false
 ```
 
-- [ ] **Step 5: Scaffold `docs/learn/19-hpa-and-resilience.md`**
+- [x] **Step 5: Scaffold `docs/learn/19-hpa-and-resilience.md`**
 
 Create `docs/learn/19-hpa-and-resilience.md` with all five required headings (`## What it is`, `## Why big tech uses it`, `## How it's wired here`, `## Interview talking points`, `## How to tear down`) and fill in the HPA, PDB, and Argo CD `selfHeal` vs HPA sections cleanly in plain language.
 
-- [ ] **Step 6: Tick Task 1 checkboxes in plan and commit**
+- [x] **Step 6: Tick Task 1 checkboxes in plan and commit**
 
 Verify `git status --short` shows only Task 1 files + this plan (`.playwright-mcp/` untouched), then commit:
 

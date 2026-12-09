@@ -8,3 +8,11 @@ secretEnv:
 env:
   USER_GRPC_ADDR: "dns:///user-service-grpc.snapshot.svc.cluster.local:9090"
   POST_GRPC_ADDR: "dns:///post-service-grpc.snapshot.svc.cluster.local:9090"
+
+# Scale the hot read path under load (70% of 50m CPU request = 35m/pod).
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+  scaleDownStabilizationSeconds: 60
