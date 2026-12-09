@@ -1,0 +1,28 @@
+# Lints the Ansible playbook and proves it converges and is idempotent on an Amazon Linux 2023
+# container. No AWS credentials: the AWS-only tasks (tag "aws") are skipped.
+name: ansible
+
+on:
+  pull_request:
+    paths: ["ansible/**", "scripts/test-ansible.sh", "scripts/admin.sh", "scripts/admin_test.sh", ".github/workflows/ansible.yml"]
+  push:
+    branches: [main]
+    paths: ["ansible/**", "scripts/test-ansible.sh", "scripts/admin.sh", "scripts/admin_test.sh", ".github/workflows/ansible.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet ansible-core==2.22.1 ansible-lint==26.11.1
+      - run: ansible-galaxy collection install -r ansible/requirements.yml
+      - run: ansible-lint
+        working-directory: ansible
+      - run: bash scripts/admin_test.sh
+      - run: scripts/test-ansible.sh

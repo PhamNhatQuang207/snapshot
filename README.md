@@ -75,13 +75,14 @@ lambdas/thumbnail/       Pure-Go image resizer: AWS Lambda (`provided.al2023`, `
 frontend/                React 19 + Vite + TypeScript UI (Home Feed, All Posts, Notifications, OIDC login)
 local/                   `aws-setup.sh` (Moto setup), `moto-check/`, `mock-oauth2/` (local OIDC server), `auth-check.sh`
 infra/bootstrap/         Terraform, created once and kept: state bucket, 4 ECR repos, GitHub OIDC role
-infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, S3 media + thumbnail Lambda, Pod Identity, Cognito, ALB, CloudFront, Argo CD, observability stack
+infra/env/               Terraform, created and destroyed each session: VPC, EKS, RDS, Redis, SNS/SQS/DynamoDB, S3 media + thumbnail Lambda, Pod Identity, Cognito, ALB, CloudFront, Argo CD, observability stack, admin EC2 box
+ansible/                 Ansible playbook for the admin box: roles base, hardening, tools, kubeconfig; AWS dynamic inventory; local test container
 observability/           Shared by docker-compose & EKS: OTel Collector pipeline, Prometheus config + alert rules, Tempo config, Grafana dashboards
 deploy/charts/service/   Shared Helm chart for every Go service
 deploy/values/           Per-service values (CI bumps image.tag here; Argo CD deploys it)
 deploy/platform/         Cluster-wide objects (`ClusterSecretStore`), synced by Argo CD
-scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`, `test-alerts.sh`, `test-chart.sh`, `demos/`
-.github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, thumbnail-lambda, proto, frontend, terraform
+scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `push-image.sh`, `deploy-frontend.sh`, `test-alerts.sh`, `test-chart.sh`, `admin.sh`, `test-ansible.sh`, `demos/`
+.github/workflows/       CI/CD: post-service, user-service, feed-service, notification-service, thumbnail-lambda, proto, frontend, terraform, ansible
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
 docs/learn/              Learning notes 00–19, one per topic
 docs/superpowers/        Design specs and implementation plans
@@ -151,6 +152,9 @@ cd frontend && npm test -- --run && npm run build
 # Verify clean AWS check script logic
 bash scripts/verify-clean_test.sh
 
+# Ansible: lint, make admin script checks, and converge + idempotency on an Amazon Linux 2023 container
+(cd ansible && ansible-lint) && bash scripts/admin_test.sh && scripts/test-ansible.sh
+
 # Helm chart HPA/PDB checks + poison-DLQ demo script tests
 bash scripts/test-chart.sh
 bash scripts/demos/demo-poison-dlq_test.sh
@@ -165,6 +169,25 @@ All three resilience drills live in `scripts/demos/` (running Dockerized `grafan
 - **Poison message → DLQ (`scripts/demos/demo-poison-dlq.sh`):** sends one malformed JSON message to `snapshot-feed`, waits for 5 failed attempts to isolate it in `snapshot-feed-dlq`, and deletes it afterwards so the DLQ returns to `0`.
 
 Details and live AWS results: [note 19](docs/learn/19-hpa-and-resilience.md).
+
+## Admin box (Ansible)
+
+`make up` also creates a small **admin EC2 box** (`t3.micro`, public subnet, SSH only from your current IP). **Ansible**, run from your laptop, turns it into a hardened jump host with `kubectl`, `helm`, the AWS CLI and `psql`, so you can reach EKS and the private RDS database from inside the VPC. Details: [note 20](docs/learn/20-ansible.md).
+
+```bash
+# Once per laptop: Ansible in its own Python environment (uv or pipx), plus boto3 for the AWS inventory
+uv tool install ansible-core==2.22.1 --with boto3 --with botocore
+uv tool install ansible-lint==26.11.1
+
+# Each session, after make up
+AWS_PROFILE=quang-son-free-acc make admin              # finds the box by its AWS tags; run it again: changed=0
+ssh quang@$(terraform -chdir=infra/env output -raw admin_public_ip)
+#   on the box: kubectl -n snapshot get pods · helm list -A
+#   psql "$(aws secretsmanager get-secret-value --secret-id snapshot/post-service/db --query SecretString --output text | jq -r .DATABASE_URL)"
+
+# Free local test (no AWS): runs the playbook twice on an Amazon Linux 2023 container
+scripts/test-ansible.sh
+```
 
 ## Observability
 
@@ -221,6 +244,7 @@ Region `ap-southeast-1`. The account is on the AWS **Free plan** with promotiona
 - [17 · S3 presigned uploads and thumbnail Lambda](docs/learn/17-s3-presigned-uploads-and-lambda.md)
 - [18 · Observability: metrics, logs and traces](docs/learn/18-observability.md)
 - [19 · HPA and resilience demos](docs/learn/19-hpa-and-resilience.md)
+- [20 · Ansible and the admin box](docs/learn/20-ansible.md)
 
 Specs: [Platform design](docs/superpowers/specs/2026-10-26-devops-learning-platform-design.md) ·
 [Milestone 2B events & notifications](docs/superpowers/specs/2026-12-01-milestone-2b-events-notifications-design.md) ·

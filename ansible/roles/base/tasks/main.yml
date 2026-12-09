@@ -5,6 +5,7 @@
       - git
       - jq
       - tmux
+      - tar # unpacks the helm release
       - postgresql17 # matches the RDS major version (17)
     state: present
 

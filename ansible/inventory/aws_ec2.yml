@@ -1,0 +1,13 @@
+# Dynamic inventory: ask AWS which instances exist right now instead of keeping a hand-written host
+# list. The admin box is found by its tags (infra/env/admin.tf), so a rebuilt box with a new IP is
+# picked up automatically. Credentials come from AWS_PROFILE.
+plugin: amazon.aws.aws_ec2
+regions: [ap-southeast-1]
+filters:
+  tag:project: snapshot
+  tag:role: admin
+  instance-state-name: running
+hostnames: [ip-address] # connect by public IP
+use_deprecated_tags: false # tags live under ec2_tags only
+groups:
+  admin: true # every match goes in the "admin" group that site.yml targets
