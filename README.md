@@ -43,8 +43,7 @@ Async & internal paths inside EKS / AWS (pod credentials via EKS Pod Identity, D
 CI/CD: git push → GitHub Actions (unit/lint/buf, Trivy scan, image → ECR, bump tag in Git) → Argo CD syncs EKS from Git
 ```
 
-Diagrams (open in a browser; note that these Milestone 1 / 2A `.archify` diagrams are out of date and do not yet show `notification-service`, SNS/SQS/DLQs, DynamoDB, or Pod Identity):
-[architecture](.archify/architecture-snapshot-20261026-101243/snapshot.html) · [EKS internals](.archify/architecture-eks-internals-20261130-205351/eks-internals.html) · [delivery flow](.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html)
+Diagrams (open in a browser, or use [.archify/index.html](.archify/index.html) to switch between them and between English and Vietnamese). [EKS internals](.archify/architecture-eks-internals-20261209-105924/eks-internals.html) is current (Milestone 5: all 4 services, SNS/SQS/DynamoDB, Pod Identity, the monitoring namespace). The [AWS overview](.archify/architecture-snapshot-20261026-101243/snapshot.html) and the [delivery flow](.archify/workflow-snapshot-delivery-20261026-101243/snapshot-delivery.html) still show Milestone 1 / 2A.
 
 ## Session routine
 
@@ -85,7 +84,7 @@ scripts/                 `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail
 infra/probes/eks/        Throwaway probe that proved EKS works on this account
 docs/learn/              Learning notes 00–18, one per topic
 docs/superpowers/        Design specs and implementation plans
-.archify/                Architecture and delivery-flow HTML diagrams (Milestone 1 / 2A)
+.archify/                HTML diagrams: EKS internals (Milestone 5), AWS overview and delivery flow (Milestone 1 / 2A)
 ```
 
 ## Run locally

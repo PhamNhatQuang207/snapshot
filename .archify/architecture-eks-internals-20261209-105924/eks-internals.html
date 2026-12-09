@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
-  <meta name="generator" content="archify 3.3.2">
+  <meta name="generator" content="archify 3.3.5">
   <meta name="archify-reader-contract" content="declared-wide-v1">
-  <title>Snapshot bên trong cụm EKS (Milestone 2A) Diagram</title>
+  <title>Snapshot Inside the EKS Cluster (Milestone 5) Diagram</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -6260,19 +6260,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
            data-preset-badge-blueprint="BLUEPRINT / REV 01"
            data-preset-badge-editorial="EDITORIAL / FIELD NOTE">
         <div class="pulse-dot"></div>
-        <h1>Snapshot bên trong cụm EKS (Milestone 2A)</h1>
+        <h1>Snapshot Inside the EKS Cluster (Milestone 5)</h1>
       </div>
     </div>
 
 
 
-    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"git@github.com:PhamNhatQuang207/snapshot","revision":"d880c2af5fac31c048828388460fbb784300c0b9","shortRevision":"d880c2a","label":"PhamNhatQuang207/snapshot","linkMode":"local-only"},"referenceCount":20,"nodes":{"github":[{"path":"infra/env/addons.tf","line":143,"endLine":167}],"secrets_mgr":[{"path":"infra/env/data.tf","line":61,"endLine":84},{"path":"infra/env/data.tf","line":126,"endLine":137}],"alb":[{"path":"infra/env/edge.tf","line":43,"endLine":95},{"path":"infra/env/edge.tf","line":107,"endLine":155}],"lb_ctrl":[{"path":"infra/env/addons.tf","line":23,"endLine":57},{"path":"deploy/charts/service/templates/targetgroupbinding.yaml","line":1,"endLine":14}],"argocd":[{"path":"infra/env/addons.tf","line":105,"endLine":209}],"eso":[{"path":"infra/env/addons.tf","line":61,"endLine":98},{"path":"deploy/platform/cluster-secret-store.yaml","line":4,"endLine":12}],"feed_svc":[{"path":"deploy/values/feed-service.yaml","line":1,"endLine":10},{"path":"services/feed-service/internal/feed/grpc_clients.go","line":15,"endLine":24}],"grpc_dns":[{"path":"infra/env/eks.tf","line":30,"endLine":30},{"path":"deploy/charts/service/templates/service-grpc.yaml","line":1,"endLine":17}],"user_svc":[{"path":"deploy/values/user-service.yaml","line":1,"endLine":11},{"path":"deploy/charts/service/templates/deployment.yaml","line":29,"endLine":68}],"post_svc":[{"path":"deploy/values/post-service.yaml","line":1,"endLine":11},{"path":"deploy/charts/service/templates/deployment.yaml","line":29,"endLine":68}],"redis":[{"path":"infra/env/data.tf","line":107,"endLine":124}],"rds":[{"path":"infra/env/data.tf","line":33,"endLine":57}]}}</script>
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"git@github.com:PhamNhatQuang207/snapshot","revision":"5324e2c00cbf26342a90082a75332928fc32c0a8","shortRevision":"5324e2c","label":"PhamNhatQuang207/snapshot","linkMode":"local-only"},"referenceCount":37,"nodes":{"alb":[{"path":"infra/env/edge.tf","line":43,"endLine":49},{"path":"infra/env/edge.tf","line":81,"endLine":95},{"path":"infra/env/edge.tf","line":171,"endLine":185}],"github":[{"path":"infra/env/addons.tf","line":135,"endLine":169}],"secrets_mgr":[{"path":"infra/env/data.tf","line":61,"endLine":84},{"path":"infra/env/data.tf","line":126,"endLine":137}],"lb_ctrl":[{"path":"infra/env/addons.tf","line":23,"endLine":57},{"path":"deploy/charts/service/templates/targetgroupbinding.yaml","line":1,"endLine":14}],"argocd":[{"path":"infra/env/addons.tf","line":105,"endLine":169}],"eso":[{"path":"infra/env/addons.tf","line":61,"endLine":98},{"path":"deploy/platform/cluster-secret-store.yaml","line":1,"endLine":12}],"post_svc":[{"path":"deploy/values/post-service.yaml","line":1,"endLine":11},{"path":"deploy/charts/service/values.yaml","line":1,"endLine":6}],"user_svc":[{"path":"deploy/values/user-service.yaml","line":1,"endLine":11}],"feed_svc":[{"path":"deploy/values/feed-service.yaml","line":1,"endLine":10}],"notif_svc":[{"path":"deploy/values/notification-service.yaml","line":1,"endLine":6}],"grpc_dns":[{"path":"deploy/charts/service/templates/service-grpc.yaml","line":1,"endLine":17},{"path":"infra/env/eks.tf","line":30,"endLine":30}],"otel":[{"path":"infra/env/observability.tf","line":144,"endLine":157},{"path":"observability/collector/config.yaml","line":1,"endLine":37},{"path":"deploy/charts/service/templates/deployment.yaml","line":48,"endLine":58}],"prometheus":[{"path":"infra/env/helm-values/kube-prometheus-stack.yaml","line":16,"endLine":25},{"path":"deploy/charts/service/templates/podmonitor.yaml","line":1,"endLine":23},{"path":"observability/prometheus/rules.yaml","line":1,"endLine":12}],"tempo":[{"path":"infra/env/observability.tf","line":133,"endLine":142},{"path":"infra/env/helm-values/tempo.yaml","line":1,"endLine":13}],"loki":[{"path":"infra/env/observability.tf","line":122,"endLine":131},{"path":"infra/env/helm-values/loki.yaml","line":1,"endLine":31}],"grafana":[{"path":"infra/env/observability.tf","line":45,"endLine":120},{"path":"infra/env/helm-values/kube-prometheus-stack.yaml","line":42,"endLine":59}],"cloudwatch":[{"path":"infra/env/observability.tf","line":16,"endLine":43}],"rds":[{"path":"infra/env/data.tf","line":33,"endLine":57}],"redis":[{"path":"infra/env/data.tf","line":107,"endLine":124}],"sns":[{"path":"infra/env/messaging.tf","line":5,"endLine":9},{"path":"infra/env/identity.tf","line":5,"endLine":12}],"sqs":[{"path":"infra/env/messaging.tf","line":13,"endLine":101}],"dynamodb":[{"path":"infra/env/messaging.tf","line":134,"endLine":150}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.diagnosis.button":"Code Analysis","viewer.diagnosis.title":"Architecture Diagnosis","viewer.diagnosis.local":"Built into Archify, runs locally","viewer.diagnosis.starMapTitle":"Radial star map","viewer.diagnosis.starMap":"Explore dependencies across files and functions in a radial star map.","viewer.diagnosis.modelTitle":"Rotatable 3D model","viewer.diagnosis.model":"Rotate a 3D model to see how modules connect.","viewer.diagnosis.countsTitle":"Issues per component","viewer.diagnosis.counts":"See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.","viewer.diagnosis.findingsTitle":"Source and AI fixes","viewer.diagnosis.findings":"Open the source behind each finding and hand it to an AI as a fix task.","viewer.diagnosis.ask":"Ask your AI assistant:","viewer.diagnosis.prompt":"Use Archify to create an architecture diagram for this project and start Architecture Diagnosis.","viewer.diagnosis.copy":"Copy prompt","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"to cycle","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Matches host theme","viewer.export.svg.light":"SVG · Light","viewer.export.svg.light.hint":"Always light","viewer.export.svg.dark":"SVG · Dark","viewer.export.svg.dark.hint":"Always dark","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Path: {source} → {target} · {count} step","viewer.export.card.routeSummary.other":"Path: {source} → {target} · {count} steps","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guide.title":"Explore this system","viewer.focus.selectedNodes":"{count} selected nodes","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.credit":"Find Archify useful? A star on GitHub helps","viewer.guide.star":"Star","viewer.feedback.label":"Feedback and support","viewer.feedback.tagline":"Turn anything you want to understand, plan, or share into an interactive visual.","viewer.feedback.trigger":"Feedback","viewer.feedback.issue":"Open an issue","viewer.feedback.issueHint":"Bug report or suggestion","viewer.feedback.email":"Send email","viewer.feedback.copyEmail":"Copy email address","viewer.feedback.starPrompt":"If Archify helped you","viewer.feedback.star":"Star","viewer.feedback.starLabel":"Star Archify on GitHub","viewer.feedback.starTitle":"Support Archify on GitHub","viewer.feedback.starBody":"Every star helps us keep building and sharing it openly.","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.open":"Open diagram guide","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.verificationScope":"Verified against local Git at the pinned revision. Remote access has not been checked.","viewer.passport.payload":"Payload","viewer.passport.payload.role.request":"Request","viewer.passport.payload.role.response":"Response","viewer.passport.payload.role.flow":"Flow","viewer.passport.payload.diff":"{added} added · {removed} removed · {modified} changed · {unchanged} unchanged","viewer.passport.payload.unchanged":"{count} unchanged fields","viewer.passport.payload.sample":"Sample payload (read-only)","viewer.passport.payload.after":"Payload after this change (read-only)","viewer.passport.payload.before":"Payload before this change (read-only)","viewer.passport.payload.field.added":"Added {path}: {after}","viewer.passport.payload.field.removed":"Removed {path}: {before}","viewer.passport.payload.field.modified":"Changed {path}: {before} → {after}","viewer.passport.payload.field.unchanged":"{path}: {after}","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.move":"Move semantic passport. Drag, use arrow keys, or press Home to reset.","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Path","viewer.route.start":"Click where the path starts","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Path","viewer.route.pickTwo":"Click two nodes on the diagram","viewer.route.pickOne":"Click a node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Click a start, then an end. Paths follow the arrows.","viewer.route.destination":"Where does the path from {label} end?","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"Pick two different nodes.","viewer.route.unreachable":"Cannot reach {label} from here","viewer.route.unreachable.detail":"{target} cannot be reached from {source} along the arrows. Pick a highlighted node.","viewer.route.start.instructions":"Next, pick the end. Only nodes you can reach will light up.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest path","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} step","viewer.route.overview.hop.other":"{count} steps","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} reachable node is highlighted. Click it.","viewer.route.destination.count.other":"{count} reachable nodes are highlighted. Click one.","viewer.route.noOutgoing":"No arrows lead out of this node. Clear it and pick another start.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"ROUTE","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.outline.title":"Node index","viewer.rail.show":"Notes \u0026 index","viewer.rail.controls":"Side panel","viewer.rail.collapse":"Collapse side panel","viewer.rail.bottom":"Move panel below the diagram","viewer.rail.right":"Move panel beside the diagram","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close","viewer.passport.explain":"Explain","viewer.passport.explain.show":"Show the explanation for this node","viewer.passport.explanation":"Explanation","viewer.passport.explanation.back":"{label} explanation. Activate to return to the passport","viewer.passport.explanation.backLink":"Back to passport","viewer.passport.drilldowns":"Child diagrams","viewer.passport.drilldowns.list":"Open a child diagram","viewer.passport.drilldowns.hint":"Ctrl+click or double-click opens the first entry","viewer.passport.drilldowns.open":"Open {label}","viewer.passport.back":"Back to parent","viewer.passport.back.aria":"Return to the parent diagram","viewer.nav.back":"Back","viewer.nav.back.title":"Return to the parent diagram"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 1255 714" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
-        <title id="archify-diagram-title">Snapshot bên trong cụm EKS (Milestone 2A)</title>
+      <svg viewBox="0 0 1712 788" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
+        <title id="archify-diagram-title">Snapshot Inside the EKS Cluster (Milestone 5)</title>
         <desc id="archify-diagram-description">An architecture diagram generated by Archify.</desc>
         <!-- Definitions -->
         <defs>
@@ -6318,297 +6318,564 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)" x="173" y="151" width="824" height="495" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs" x="218" y="133" width="1454" height="421" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="ns: snapshot · Pod Readiness Gate + ExternalSecrets" x="364" y="291" width="627" height="355" rx="8" class="c-security-group" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="ns: snapshot · one Pod Identity role per service" x="226" y="273" width="818" height="281" rx="8" class="c-security-group" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="2" data-composition-frame-label="ns: monitoring · no persistent volumes" x="1216" y="203" width="448" height="351" rx="8" class="c-security-group" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
-          <path data-graph-role="automatic-crossover-underlay" d="M 652.5 94 L 652.5 175" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="github" data-edge-to="argocd" data-edge-label="kéo cấu hình GitOps" data-edge-key="0" data-composition-points="652.5,94;652.5,175" data-composition-crossover="halo" data-composition-independent="true" d="M 652.5 94 L 652.5 175" class="a-dashed" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 180 486 L 240 486" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="alb" data-edge-to="post_svc" data-edge-label="/api/posts*" data-edge-key="0" data-composition-points="180,486;240,486" data-composition-crossover="halo" data-composition-independent="true" d="M 180 486 L 240 486" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 877.5 94 L 877.5 175" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="secrets_mgr" data-edge-to="eso" data-edge-label="Pod ID IAM" data-edge-key="1" data-composition-points="877.5,94;877.5,175" data-composition-crossover="halo" data-composition-independent="true" d="M 877.5 94 L 877.5 175" class="a-security" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 180 410 L 294.95 410 Q 302.95 410 302.95 402 L 302.95 364" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="alb" data-edge-to="user_svc" data-edge-label="/api/users* /api/me" data-edge-key="1" data-composition-points="180,410;302.95,410;302.95,364" data-composition-crossover="halo" data-composition-independent="true" d="M 180 410 L 294.95 410 Q 302.95 410 302.95 402 L 302.95 364" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 195 221 L 64 221 Q 56 221 56 229 L 56 425" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="lb_ctrl" data-edge-to="alb" data-edge-label="đăng ký Pod IP" data-edge-key="2" data-composition-points="195,221;56,221;56,425" data-composition-crossover="halo" data-composition-independent="true" d="M 195 221 L 64 221 Q 56 221 56 229 L 56 425" class="a-dashed" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 105 534 L 105 558 Q 105 566 113 566 L 771.1 566 Q 779.1 566 779.1 558 L 779.1 496 Q 779.1 488 787.1 488 L 840 488" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="alb" data-edge-to="feed_svc" data-edge-label="/api/feed*" data-edge-key="2" data-composition-points="105,534;105,566;779.1,566;779.1,488;840,488" data-composition-crossover="halo" data-composition-independent="true" d="M 105 534 L 105 558 Q 105 566 113 566 L 771.1 566 Q 779.1 566 779.1 558 L 779.1 496 Q 779.1 488 787.1 488 L 840 488" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 570 221 L 542 221 Q 534 221 534 229 L 534 315" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="argocd" data-edge-to="feed_svc" data-edge-label="đồng bộ Helm" data-edge-key="3" data-composition-points="570,221;534,221;534,315" data-composition-crossover="halo" data-composition-independent="true" d="M 570 221 L 542 221 Q 534 221 534 229 L 534 315" class="a-dashed" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 120.05 300 L 120.05 243 Q 120.05 235 128.05 235 L 763.1 235 Q 771.1 235 771.1 243 L 771.1 417.1 Q 771.1 425.1 779.1 425.1 L 904.95 425.1 Q 912.95 425.1 912.95 417.1 L 912.95 364" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="alb" data-edge-to="notif_svc" data-edge-label="/api/notifications*" data-edge-key="3" data-composition-points="120.05,300;120.05,235;771.1,235;771.1,425.1;912.95,425.1;912.95,364" data-composition-crossover="halo" data-composition-independent="true" d="M 120.05 300 L 120.05 243 Q 120.05 235 128.05 235 L 763.1 235 Q 771.1 235 771.1 243 L 771.1 417.1 Q 771.1 425.1 779.1 425.1 L 904.95 425.1 Q 912.95 425.1 912.95 417.1 L 912.95 364" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 877.5 237 L 877.5 420" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="eso" data-edge-to="user_svc" data-edge-label="K8s Secrets" data-edge-key="4" data-composition-points="877.5,237;877.5,420" data-composition-crossover="halo" data-composition-independent="true" d="M 877.5 237 L 877.5 420" class="a-security" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 240 190 L 113 190 Q 105 190 105 198 L 105 300" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="lb_ctrl" data-edge-to="alb" data-edge-label="register pod IPs" data-edge-key="4" data-composition-points="240,190;105,190;105,300" data-composition-crossover="halo" data-composition-independent="true" d="M 240 190 L 113 190 Q 105 190 105 198 L 105 300" class="a-dashed" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 130.05 425 L 130.05 356 Q 130.05 348 138.05 348 L 380 348" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alb" data-edge-to="feed_svc" data-edge-label="/api/feed*" data-edge-key="5" data-composition-points="130.05,425;130.05,348;380,348" data-composition-crossover="halo" data-composition-independent="true" d="M 130.05 425 L 130.05 356 Q 130.05 348 138.05 348 L 380 348" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 930 98 L 930 160" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="github" data-edge-to="argocd" data-edge-label="GitOps poll" data-edge-key="5" data-composition-points="930,98;930,160" data-composition-crossover="halo" data-composition-independent="true" d="M 930 98 L 930 160" class="a-dashed" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 190 470 L 805 470" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alb" data-edge-to="user_svc" data-edge-label="/api/users*" data-edge-key="6" data-composition-points="190,470;805,470" data-composition-crossover="halo" data-composition-independent="true" d="M 190 470 L 805 470" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 935 220 L 935 300" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="argocd" data-edge-to="notif_svc" data-edge-label="Helm sync (all 4)" data-edge-key="6" data-composition-points="935,220;935,300" data-composition-crossover="halo" data-composition-independent="true" d="M 935 220 L 935 300" class="a-dashed" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 115 517 L 115 585 Q 115 593 123 593 L 805 593" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alb" data-edge-to="post_svc" data-edge-label="/api/posts*" data-edge-key="7" data-composition-points="115,517;115,593;805,593" data-composition-crossover="halo" data-composition-independent="true" d="M 115 517 L 115 585 Q 115 593 123 593 L 805 593" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 630 98 L 630 160" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="secrets_mgr" data-edge-to="eso" data-edge-label="Pod ID read" data-edge-key="7" data-composition-points="630,98;630,160" data-composition-crossover="halo" data-composition-independent="true" d="M 630 98 L 630 160" class="a-security" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 465 315 L 465 94" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="feed_svc" data-edge-to="redis" data-edge-label="TLS :6379" data-edge-key="8" data-composition-points="465,315;465,94" data-composition-crossover="halo" data-composition-independent="true" d="M 465 315 L 465 94" class="a-security" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 556 220 L 556 308 Q 556 316 548 316 L 410 316" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="eso" data-edge-to="user_svc" data-edge-label="K8s Secrets" data-edge-key="8" data-composition-points="556,220;556,316;410,316" data-composition-crossover="halo" data-composition-independent="true" d="M 556 220 L 556 308 Q 556 316 548 316 L 410 316" class="a-security" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 465 381 L 465 397 Q 465 405 473 405 L 663.4 405 Q 671.4 405 671.4 397 L 671.4 381" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="feed_svc" data-edge-to="grpc_dns" data-edge-label="dns:/// round_robin" data-edge-key="9" data-composition-points="465,381;465,405;671.4,405;671.4,381" data-composition-crossover="halo" data-composition-independent="true" d="M 465 381 L 465 397 Q 465 405 473 405 L 663.4 405 Q 671.4 405 671.4 397 L 671.4 381" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 935 470 L 935 434.1 Q 935 426.1 927 426.1 L 720 426.1" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="feed_svc" data-edge-to="grpc_dns" data-edge-label="gRPC round_robin" data-edge-key="9" data-composition-points="935,470;935,426.1;720,426.1" data-composition-crossover="halo" data-composition-independent="true" d="M 935 470 L 935 434.1 Q 935 426.1 927 426.1 L 720 426.1" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 764 381 L 764 428 Q 764 436 772 436 L 805 436" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="grpc_dns" data-edge-to="user_svc" data-edge-label="gRPC :9090" data-edge-key="10" data-composition-points="764,381;764,436;805,436" data-composition-crossover="halo" data-composition-independent="true" d="M 764 381 L 764 428 Q 764 436 772 436 L 805 436" class="a-emphasis" data-animate="edge" style="--step:10" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 840 339 L 638 339 Q 630 339 630 347 L 630 385" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="notif_svc" data-edge-to="grpc_dns" data-edge-label="gRPC" data-edge-key="10" data-composition-points="840,339;630,339;630,385" data-composition-crossover="halo" data-composition-independent="true" d="M 840 339 L 638 339 Q 630 339 630 347 L 630 385" class="a-emphasis" data-animate="edge" style="--step:10" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 687.5 381 L 687.5 568.9 Q 687.5 576.9 695.5 576.9 L 805 576.9" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="grpc_dns" data-edge-to="post_svc" data-edge-label="gRPC :9090" data-edge-key="11" data-composition-points="687.5,381;687.5,576.9;805,576.9" data-composition-crossover="halo" data-composition-independent="true" d="M 687.5 381 L 687.5 568.9 Q 687.5 576.9 695.5 576.9 L 805 576.9" class="a-emphasis" data-animate="edge" style="--step:11" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 556 385 L 556 356 Q 556 348 548 348 L 410 348" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grpc_dns" data-edge-to="user_svc" data-edge-label=":9090" data-edge-key="11" data-composition-points="556,385;556,348;410,348" data-composition-crossover="halo" data-composition-independent="true" d="M 556 385 L 556 356 Q 556 348 548 348 L 410 348" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:12">
-          <path data-graph-role="automatic-crossover-underlay" d="M 959 486 L 959 498 Q 959 506 967 506 L 1050 506" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="user_svc" data-edge-to="rds" data-edge-label="SQL users" data-edge-key="12" data-composition-points="959,486;959,506;1050,506" data-composition-crossover="halo" data-composition-independent="true" d="M 959 486 L 959 498 Q 959 506 967 506 L 1050 506" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 540 433 L 402 433 Q 394 433 394 441 L 394 470" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grpc_dns" data-edge-to="post_svc" data-edge-label=":9090" data-edge-key="12" data-composition-points="540,433;394,433;394,470" data-composition-crossover="halo" data-composition-independent="true" d="M 540 433 L 402 433 Q 394 433 394 441 L 394 470" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:13">
-          <path data-graph-role="automatic-crossover-underlay" d="M 959 560 L 959 548 Q 959 540 967 540 L 1050 540" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="post_svc" data-edge-to="rds" data-edge-label="SQL posts" data-edge-key="13" data-composition-points="959,560;959,540;1050,540" data-composition-crossover="halo" data-composition-independent="true" d="M 959 560 L 959 548 Q 959 540 967 540 L 1050 540" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 318 534 L 318 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="post_svc" data-edge-to="rds" data-edge-label="SQL posts" data-edge-key="13" data-composition-points="318,534;318,660" data-composition-crossover="halo" data-composition-independent="true" d="M 318 534 L 318 660" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:14">
+          <path data-graph-role="automatic-crossover-underlay" d="M 318 364 L 318 405 Q 318 413 326 413 L 405 413 Q 413 413 413 421 L 413 628 Q 413 636 405 636 L 393 636 Q 385 636 385 644 L 385 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="user_svc" data-edge-to="rds" data-edge-label="SQL users" data-edge-key="14" data-composition-points="318,364;318,413;413,413;413,636;385,636;385,660" data-composition-crossover="halo" data-composition-independent="true" d="M 318 364 L 318 405 Q 318 413 326 413 L 405 413 Q 413 413 413 421 L 413 628 Q 413 636 405 636 L 393 636 Q 385 636 385 644 L 385 660" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:15">
+          <path data-graph-role="automatic-crossover-underlay" d="M 935 534 L 935 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="feed_svc" data-edge-to="redis" data-edge-label="TLS :6379" data-edge-key="15" data-composition-points="935,534;935,660" data-composition-crossover="halo" data-composition-independent="true" d="M 935 534 L 935 660" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:16">
+          <path data-graph-role="automatic-crossover-underlay" d="M 410 518 L 448 518 Q 456 518 456 526 L 456 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="post_svc" data-edge-to="sns" data-edge-label="outbox relay" data-edge-key="16" data-composition-points="410,518;456,518;456,660" data-composition-crossover="halo" data-composition-independent="true" d="M 410 518 L 448 518 Q 456 518 456 526 L 456 660" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:17">
+          <path data-graph-role="automatic-crossover-underlay" d="M 332 364 L 332 380 Q 332 388 340 388 L 457 388 Q 465 388 465 396 L 465 577 Q 465 585 473 585 L 522 585 Q 530 585 530 593 L 530 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="user_svc" data-edge-to="sns" data-edge-label="publish" data-edge-key="17" data-composition-points="332,364;332,388;465,388;465,585;530,585;530,660" data-composition-crossover="halo" data-composition-independent="true" d="M 332 364 L 332 380 Q 332 388 340 388 L 457 388 Q 465 388 465 396 L 465 577 Q 465 585 473 585 L 522 585 Q 530 585 530 593 L 530 660" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:18">
+          <path data-graph-role="automatic-crossover-underlay" d="M 544 660 L 544 644 Q 544 636 552 636 L 723 636 Q 731 636 731 644 L 731 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sns" data-edge-to="sqs" data-edge-label="filtered fan-out" data-edge-key="18" data-composition-points="544,660;544,636;731,636;731,660" data-composition-crossover="halo" data-composition-independent="true" d="M 544 660 L 544 644 Q 544 636 552 636 L 723 636 Q 731 636 731 644 L 731 660" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:19">
+          <path data-graph-role="automatic-crossover-underlay" d="M 814 660 L 814 526 Q 814 518 822 518 L 840 518" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sqs" data-edge-to="feed_svc" data-edge-label="long poll" data-edge-key="19" data-composition-points="814,660;814,518;840,518" data-composition-crossover="halo" data-composition-independent="true" d="M 814 660 L 814 526 Q 814 518 822 518 L 840 518" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:20">
+          <path data-graph-role="automatic-crossover-underlay" d="M 745 660 L 745 396 Q 745 388 753 388 L 920 388 Q 928 388 928 380 L 928 364" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sqs" data-edge-to="notif_svc" data-edge-label="long poll" data-edge-key="20" data-composition-points="745,660;745,388;928,388;928,364" data-composition-crossover="halo" data-composition-independent="true" d="M 745 660 L 745 396 Q 745 388 753 388 L 920 388 Q 928 388 928 380 L 928 364" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:21">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1030 346 L 1044 346 Q 1052 346 1052 354 L 1052 686 Q 1052 690 1056 690 L 1060 690" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="notif_svc" data-edge-to="dynamodb" data-edge-label="PutItem / Query" data-edge-key="21" data-composition-points="1030,346;1052,346;1052,690;1060,690" data-composition-crossover="halo" data-composition-independent="true" d="M 1030 346 L 1044 346 Q 1052 346 1052 354 L 1052 686 Q 1052 690 1056 690 L 1060 690" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:22">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1030 332 L 1230 332" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="notif_svc" data-edge-to="otel" data-edge-label="OTLP traces+logs (all 4)" data-edge-key="22" data-composition-points="1030,332;1230,332" data-composition-crossover="halo" data-composition-independent="true" d="M 1030 332 L 1230 332" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:23">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1230 502 L 1030 502" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="prometheus" data-edge-to="feed_svc" data-edge-label="scrape :9464 (all 4)" data-edge-key="23" data-composition-points="1230,502;1030,502" data-composition-crossover="halo" data-composition-independent="true" d="M 1230 502 L 1030 502" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:24">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1305 300 L 1305 268 Q 1305 260 1313 260 L 1480 260" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="otel" data-edge-to="tempo" data-edge-label="traces" data-edge-key="24" data-composition-points="1305,300;1305,260;1480,260" data-composition-crossover="halo" data-composition-independent="true" d="M 1305 300 L 1305 268 Q 1305 260 1313 260 L 1480 260" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:25">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1380 339 L 1490.5 339 Q 1496 339 1496 344.5 L 1496 350" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="otel" data-edge-to="loki" data-edge-label="logs" data-edge-key="25" data-composition-points="1380,339;1496,339;1496,350" data-composition-crossover="halo" data-composition-independent="true" d="M 1380 339 L 1490.5 339 Q 1496 339 1496 344.5 L 1496 350" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:26">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1480 502 L 1410 502" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grafana" data-edge-to="prometheus" data-edge-label="PromQL" data-edge-key="26" data-composition-points="1480,502;1410,502" data-composition-crossover="halo" data-composition-independent="true" d="M 1480 502 L 1410 502" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:27">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1615 470 L 1615 454 Q 1615 446 1623 446 L 1635 446 Q 1643 446 1643 438 L 1643 322 Q 1643 314 1635 314 L 1623 314 Q 1615 314 1615 306 L 1615 290" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grafana" data-edge-to="tempo" data-edge-label="TraceQL" data-edge-key="27" data-composition-points="1615,470;1615,446;1643,446;1643,314;1615,314;1615,290" data-composition-crossover="halo" data-composition-independent="true" d="M 1615 470 L 1615 454 Q 1615 446 1623 446 L 1635 446 Q 1643 446 1643 438 L 1643 322 Q 1643 314 1635 314 L 1623 314 Q 1615 314 1615 306 L 1615 290" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:28">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1558 470 L 1558 410" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grafana" data-edge-to="loki" data-edge-label="LogQL" data-edge-key="28" data-composition-points="1558,470;1558,410" data-composition-crossover="halo" data-composition-independent="true" d="M 1558 470 L 1558 410" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:29">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1565 534 L 1565 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grafana" data-edge-to="cloudwatch" data-edge-label="Pod ID read-only" data-edge-key="29" data-composition-points="1565,534;1565,660" data-composition-crossover="halo" data-composition-independent="true" d="M 1565 534 L 1565 660" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
 
         <!-- Components -->
-        <g id="node-github" data-node-id="github" data-node-label="GitHub Repo" tabindex="0" role="button" aria-label="Focus GitHub Repo, main: deploy/ + values/, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="main: deploy/ + values/" data-node-context="Architecture component">
-          <title>GitHub Repo · main: deploy/ + values/ · Architecture component</title>
-          <rect x="570" y="36" width="165" height="58" rx="8" class="c-mask"/>
-          <rect x="570" y="36" width="165" height="58" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(576 42) scale(0.6875)">
+        <g id="node-alb" data-node-id="alb" data-node-label="AWS ALB" tabindex="0" role="button" aria-label="Focus AWS ALB, from CloudFront /api/*, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="from CloudFront /api/*" data-node-context="Architecture component">
+          <title>AWS ALB · from CloudFront /api/* · Architecture component</title>
+          <rect x="30" y="300" width="150" height="234" rx="8" class="c-mask"/>
+          <rect x="30" y="300" width="150" height="234" rx="8" class="c-security" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(36 306) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="105" y="415" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">AWS ALB</text>
+        <text data-detail="context" x="105" y="431" class="t-muted" font-size="10.5" text-anchor="middle">from CloudFront /api/*</text>
+        </g>
+
+        <g id="node-github" data-node-id="github" data-node-label="GitHub repo (main)" tabindex="0" role="button" aria-label="Focus GitHub repo (main), deploy/charts + values, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="deploy/charts + values" data-node-context="Architecture component">
+          <title>GitHub repo (main) · deploy/charts + values · Architecture component</title>
+          <rect x="840" y="40" width="180" height="58" rx="8" class="c-mask"/>
+          <rect x="840" y="40" width="180" height="58" rx="8" class="c-external" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(846 46) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="652.5" y="63" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">GitHub Repo</text>
-        <text data-detail="context" x="652.5" y="79" class="t-muted" font-size="10.5" text-anchor="middle">main: deploy/ + values/</text>
+          <text data-node-label="" data-detail-anchor="" x="930" y="67" class="t-primary" font-size="12.2" font-weight="600" text-anchor="middle">GitHub repo (main)</text>
+        <text data-detail="context" x="930" y="83" class="t-muted" font-size="10.5" text-anchor="middle">deploy/charts + values</text>
         </g>
 
-        <g id="node-secrets_mgr" data-node-id="secrets_mgr" data-node-label="Secrets Manager" tabindex="0" role="button" aria-label="Focus Secrets Manager, secrets snapshot/*, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="secrets snapshot/*" data-node-context="Architecture component">
-          <title>Secrets Manager · secrets snapshot/* · Architecture component</title>
-          <rect x="795" y="36" width="165" height="58" rx="8" class="c-mask"/>
-          <rect x="795" y="36" width="165" height="58" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(801 42) scale(0.6875)">
+        <g id="node-secrets_mgr" data-node-id="secrets_mgr" data-node-label="Secrets Manager" tabindex="0" role="button" aria-label="Focus Secrets Manager, DB + Redis credentials, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="DB + Redis credentials" data-node-context="Architecture component">
+          <title>Secrets Manager · DB + Redis credentials · Architecture component</title>
+          <rect x="540" y="40" width="180" height="58" rx="8" class="c-mask"/>
+          <rect x="540" y="40" width="180" height="58" rx="8" class="c-security" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(546 46) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="877.5" y="63" class="t-primary" font-size="13" font-weight="600" text-anchor="middle">Secrets Manager</text>
-        <text data-detail="context" x="877.5" y="79" class="t-muted" font-size="10.5" text-anchor="middle">secrets snapshot/*</text>
+          <text data-node-label="" data-detail-anchor="" x="630" y="67" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Secrets Manager</text>
+        <text data-detail="context" x="630" y="83" class="t-muted" font-size="10.5" text-anchor="middle">DB + Redis credentials</text>
         </g>
 
-        <g id="node-alb" data-node-id="alb" data-node-label="AWS ALB" tabindex="0" role="button" aria-label="Focus AWS ALB, cổng :80 /api/*, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="cổng :80 /api/*" data-node-context="Architecture component">
-          <title>AWS ALB · cổng :80 /api/* · Architecture component</title>
-          <rect x="40" y="425" width="150" height="92" rx="8" class="c-mask"/>
-          <rect x="40" y="425" width="150" height="92" rx="8" class="c-security" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(46 431) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="115" y="469" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">AWS ALB</text>
-        <text data-detail="context" x="115" y="485" class="t-muted" font-size="9" text-anchor="middle">cổng :80 /api/*</text>
-        </g>
-
-        <g id="node-lb_ctrl" data-node-id="lb_ctrl" data-node-label="AWS LB Controller" tabindex="0" role="button" aria-label="Focus AWS LB Controller, kube-system · Pod ID, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="kube-system · Pod ID" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)">
-          <title>AWS LB Controller · kube-system · Pod ID · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)</title>
-          <rect x="195" y="175" width="170" height="62" rx="8" class="c-mask"/>
-          <rect x="195" y="175" width="170" height="62" rx="8" class="c-cloud" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(201 181) scale(0.6875)">
+        <g id="node-lb_ctrl" data-node-id="lb_ctrl" data-node-label="AWS LB Controller" tabindex="0" role="button" aria-label="Focus AWS LB Controller, kube-system · Pod ID, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="kube-system · Pod ID" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs">
+          <title>AWS LB Controller · kube-system · Pod ID · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs</title>
+          <rect x="240" y="160" width="170" height="60" rx="8" class="c-mask"/>
+          <rect x="240" y="160" width="170" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(246 166) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="280" y="204" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">AWS LB Controller</text>
-        <text data-detail="context" x="280" y="220" class="t-muted" font-size="10.5" text-anchor="middle">kube-system · Pod ID</text>
+          <text data-node-label="" data-detail-anchor="" x="325" y="188" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">AWS LB Controller</text>
+        <text data-detail="context" x="325" y="204" class="t-muted" font-size="10.5" text-anchor="middle">kube-system · Pod ID</text>
         </g>
 
-        <g id="node-argocd" data-node-id="argocd" data-node-label="Argo CD" tabindex="0" role="button" aria-label="Focus Argo CD, argocd · đồng bộ GitOps, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="argocd · đồng bộ GitOps" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)">
-          <title>Argo CD · argocd · đồng bộ GitOps · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)</title>
-          <rect x="570" y="175" width="165" height="62" rx="8" class="c-mask"/>
-          <rect x="570" y="175" width="165" height="62" rx="8" class="c-cloud" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(576 181) scale(0.6875)">
+        <g id="node-argocd" data-node-id="argocd" data-node-label="Argo CD" tabindex="0" role="button" aria-label="Focus Argo CD, argocd · 4 apps + platform, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="argocd · 4 apps + platform" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs">
+          <title>Argo CD · argocd · 4 apps + platform · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs</title>
+          <rect x="840" y="160" width="190" height="60" rx="8" class="c-mask"/>
+          <rect x="840" y="160" width="190" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(846 166) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="652.5" y="204" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Argo CD</text>
-        <text data-detail="context" x="652.5" y="220" class="t-muted" font-size="9" text-anchor="middle">argocd · đồng bộ GitOps</text>
+          <text data-node-label="" data-detail-anchor="" x="935" y="188" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Argo CD</text>
+        <text data-detail="context" x="935" y="204" class="t-muted" font-size="10.5" text-anchor="middle">argocd · 4 apps + platform</text>
         </g>
 
-        <g id="node-eso" data-node-id="eso" data-node-label="External Secrets" tabindex="0" role="button" aria-label="Focus External Secrets, external-secrets · Pod ID, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="external-secrets · Pod ID" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)">
-          <title>External Secrets · external-secrets · Pod ID · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)</title>
-          <rect x="795" y="175" width="165" height="62" rx="8" class="c-mask"/>
-          <rect x="795" y="175" width="165" height="62" rx="8" class="c-cloud" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(801 181) scale(0.6875)">
+        <g id="node-eso" data-node-id="eso" data-node-label="External Secrets" tabindex="0" role="button" aria-label="Focus External Secrets, external-secrets · Pod ID, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="external-secrets · Pod ID" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs">
+          <title>External Secrets · external-secrets · Pod ID · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs</title>
+          <rect x="540" y="160" width="180" height="60" rx="8" class="c-mask"/>
+          <rect x="540" y="160" width="180" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(546 166) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="877.5" y="204" class="t-primary" font-size="12.1" font-weight="600" text-anchor="middle">External Secrets</text>
-        <text data-detail="context" x="877.5" y="220" class="t-muted" font-size="10.4" text-anchor="middle">external-secrets · Pod ID</text>
+          <text data-node-label="" data-detail-anchor="" x="630" y="188" class="t-primary" font-size="13.7" font-weight="600" text-anchor="middle">External Secrets</text>
+        <text data-detail="context" x="630" y="204" class="t-muted" font-size="10.5" text-anchor="middle">external-secrets · Pod ID</text>
         </g>
 
-        <g id="node-feed_svc" data-node-id="feed_svc" data-node-label="feed-service (x2)" tabindex="0" role="button" aria-label="Focus feed-service (x2), REST :8080 · gRPC client, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · gRPC client" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets">
-          <title>feed-service (x2) · REST :8080 · gRPC client · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets</title>
-          <rect x="380" y="315" width="170" height="66" rx="8" class="c-mask"/>
-          <rect x="380" y="315" width="170" height="66" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(386 321) scale(0.6875)">
+        <g id="node-post_svc" data-node-id="post_svc" data-node-label="post-service ×2" tabindex="0" role="button" aria-label="Focus post-service ×2, REST :8080 · gRPC :9090, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · gRPC :9090" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service">
+          <title>post-service ×2 · REST :8080 · gRPC :9090 · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service</title>
+          <rect x="240" y="470" width="170" height="64" rx="8" class="c-mask"/>
+          <rect x="240" y="470" width="170" height="64" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(246 476) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="465" y="346" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">feed-service (x2)</text>
-        <text data-detail="context" x="465" y="362" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · gRPC client</text>
+          <text data-node-label="" data-detail-anchor="" x="325" y="500" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">post-service ×2</text>
+        <text data-detail="context" x="325" y="516" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · gRPC :9090</text>
         </g>
 
-        <g id="node-grpc_dns" data-node-id="grpc_dns" data-node-label="CoreDNS + Headless Svc" tabindex="0" role="button" aria-label="Focus CoreDNS + Headless Svc, *-grpc · clusterIP: None, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="*-grpc · clusterIP: None" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets">
-          <title>CoreDNS + Headless Svc · *-grpc · clusterIP: None · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets</title>
-          <rect x="595" y="315" width="185" height="66" rx="8" class="c-mask"/>
-          <rect x="595" y="315" width="185" height="66" rx="8" class="c-cloud" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(601 321) scale(0.6875)">
+        <g id="node-user_svc" data-node-id="user_svc" data-node-label="user-service ×2" tabindex="0" role="button" aria-label="Focus user-service ×2, REST :8080 · gRPC :9090, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · gRPC :9090" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service">
+          <title>user-service ×2 · REST :8080 · gRPC :9090 · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service</title>
+          <rect x="240" y="300" width="170" height="64" rx="8" class="c-mask"/>
+          <rect x="240" y="300" width="170" height="64" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(246 306) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="325" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">user-service ×2</text>
+        <text data-detail="context" x="325" y="346" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · gRPC :9090</text>
+        </g>
+
+        <g id="node-feed_svc" data-node-id="feed_svc" data-node-label="feed-service ×2" tabindex="0" role="button" aria-label="Focus feed-service ×2, REST :8080 · SQS consumer, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · SQS consumer" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service">
+          <title>feed-service ×2 · REST :8080 · SQS consumer · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service</title>
+          <rect x="840" y="470" width="190" height="64" rx="8" class="c-mask"/>
+          <rect x="840" y="470" width="190" height="64" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(846 476) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="935" y="500" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">feed-service ×2</text>
+        <text data-detail="context" x="935" y="516" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · SQS consumer</text>
+        </g>
+
+        <g id="node-notif_svc" data-node-id="notif_svc" data-node-label="notification-service ×2" tabindex="0" role="button" aria-label="Focus notification-service ×2, REST :8080 · SQS consumer, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · SQS consumer" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service">
+          <title>notification-service ×2 · REST :8080 · SQS consumer · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service</title>
+          <rect x="840" y="300" width="190" height="64" rx="8" class="c-mask"/>
+          <rect x="840" y="300" width="190" height="64" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(846 306) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="935" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">notification-service ×2</text>
+        <text data-detail="context" x="935" y="346" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · SQS consumer</text>
+        </g>
+
+        <g id="node-grpc_dns" data-node-id="grpc_dns" data-node-label="Headless gRPC Services" tabindex="0" role="button" aria-label="Focus Headless gRPC Services, clusterIP: None · CoreDNS, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="clusterIP: None · CoreDNS" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service">
+          <title>Headless gRPC Services · clusterIP: None · CoreDNS · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: snapshot · one Pod Identity role per service</title>
+          <rect x="540" y="385" width="180" height="64" rx="8" class="c-mask"/>
+          <rect x="540" y="385" width="180" height="64" rx="8" class="c-cloud" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(546 391) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="687.5" y="346" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">CoreDNS + Headless Svc</text>
-        <text data-detail="context" x="687.5" y="362" class="t-muted" font-size="10.5" text-anchor="middle">*-grpc · clusterIP: None</text>
+          <text data-node-label="" data-detail-anchor="" x="630" y="415" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Headless gRPC Services</text>
+        <text data-detail="context" x="630" y="431" class="t-muted" font-size="10.5" text-anchor="middle">clusterIP: None · CoreDNS</text>
         </g>
 
-        <g id="node-user_svc" data-node-id="user_svc" data-node-label="user-service (x2)" tabindex="0" role="button" aria-label="Focus user-service (x2), REST :8080 · gRPC :9090, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · gRPC :9090" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets">
-          <title>user-service (x2) · REST :8080 · gRPC :9090 · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets</title>
-          <rect x="805" y="420" width="170" height="66" rx="8" class="c-mask"/>
-          <rect x="805" y="420" width="170" height="66" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(811 426) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+        <g id="node-otel" data-node-id="otel" data-node-label="OTel Collector" tabindex="0" role="button" aria-label="Focus OTel Collector, OTLP gRPC :4317, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="OTLP gRPC :4317" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes">
+          <title>OTel Collector · OTLP gRPC :4317 · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes</title>
+          <rect x="1230" y="300" width="150" height="64" rx="8" class="c-mask"/>
+          <rect x="1230" y="300" width="150" height="64" rx="8" class="c-cloud" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(1236 306) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="890" y="451" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">user-service (x2)</text>
-        <text data-detail="context" x="890" y="467" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · gRPC :9090</text>
+          <text data-node-label="" data-detail-anchor="" x="1305" y="330" class="t-primary" font-size="12.1" font-weight="600" text-anchor="middle">OTel Collector</text>
+        <text data-detail="context" x="1305" y="346" class="t-muted" font-size="10.5" text-anchor="middle">OTLP gRPC :4317</text>
         </g>
 
-        <g id="node-post_svc" data-node-id="post_svc" data-node-label="post-service (x2)" tabindex="0" role="button" aria-label="Focus post-service (x2), REST :8080 · gRPC :9090, AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets" aria-pressed="false" data-node-kind="backend" data-node-sublabel="REST :8080 · gRPC :9090" data-node-context="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets">
-          <title>post-service (x2) · REST :8080 · gRPC :9090 · AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật) › ns: snapshot · Pod Readiness Gate + ExternalSecrets</title>
-          <rect x="805" y="560" width="170" height="66" rx="8" class="c-mask"/>
-          <rect x="805" y="560" width="170" height="66" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(811 566) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="890" y="591" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">post-service (x2)</text>
-        <text data-detail="context" x="890" y="607" class="t-muted" font-size="10.5" text-anchor="middle">REST :8080 · gRPC :9090</text>
-        </g>
-
-        <g id="node-redis" data-node-id="redis" data-node-label="ElastiCache Redis" tabindex="0" role="button" aria-label="Focus ElastiCache Redis, TLS :6379 danh sách feed, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="TLS :6379 danh sách feed" data-node-context="Architecture component">
-          <title>ElastiCache Redis · TLS :6379 danh sách feed · Architecture component</title>
-          <rect x="380" y="36" width="165" height="58" rx="8" class="c-mask"/>
-          <rect x="380" y="36" width="165" height="58" rx="8" class="c-database" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(386 42) scale(0.6875)">
+        <g id="node-prometheus" data-node-id="prometheus" data-node-label="Prometheus" tabindex="0" role="button" aria-label="Focus Prometheus, 6h · SnapshotHighErrorRate, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes" aria-pressed="false" data-node-kind="database" data-node-sublabel="6h · SnapshotHighErrorRate" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes">
+          <title>Prometheus · 6h · SnapshotHighErrorRate · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes</title>
+          <rect x="1230" y="470" width="180" height="64" rx="8" class="c-mask"/>
+          <rect x="1230" y="470" width="180" height="64" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1236 476) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="462.5" y="63" class="t-primary" font-size="11.4" font-weight="600" text-anchor="middle">ElastiCache Redis</text>
-        <text data-detail="context" x="462.5" y="79" class="t-muted" font-size="9" text-anchor="middle">TLS :6379 danh sách feed</text>
+          <text data-node-label="" data-detail-anchor="" x="1320" y="500" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Prometheus</text>
+        <text data-detail="context" x="1320" y="516" class="t-muted" font-size="10.5" text-anchor="middle">6h · SnapshotHighErrorRate</text>
         </g>
 
-        <g id="node-rds" data-node-id="rds" data-node-label="RDS Postgres 17" tabindex="0" role="button" aria-label="Focus RDS Postgres 17, schema users &amp; posts, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="schema users &amp; posts" data-node-context="Architecture component">
-          <title>RDS Postgres 17 · schema users &amp; posts · Architecture component</title>
-          <rect x="1050" y="490" width="165" height="66" rx="8" class="c-mask"/>
-          <rect x="1050" y="490" width="165" height="66" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1056 496) scale(0.6875)">
+        <g id="node-tempo" data-node-id="tempo" data-node-label="Tempo" tabindex="0" role="button" aria-label="Focus Tempo, traces · 6h · emptyDir, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes" aria-pressed="false" data-node-kind="database" data-node-sublabel="traces · 6h · emptyDir" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes">
+          <title>Tempo · traces · 6h · emptyDir · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes</title>
+          <rect x="1480" y="230" width="160" height="60" rx="8" class="c-mask"/>
+          <rect x="1480" y="230" width="160" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1486 236) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1132.5" y="521" class="t-primary" font-size="13" font-weight="600" text-anchor="middle">RDS Postgres 17</text>
-        <text data-detail="context" x="1132.5" y="537" class="t-muted" font-size="10.5" text-anchor="middle">schema users &amp; posts</text>
+          <text data-node-label="" data-detail-anchor="" x="1560" y="258" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Tempo</text>
+        <text data-detail="context" x="1560" y="274" class="t-muted" font-size="10.5" text-anchor="middle">traces · 6h · emptyDir</text>
+        </g>
+
+        <g id="node-loki" data-node-id="loki" data-node-label="Loki" tabindex="0" role="button" aria-label="Focus Loki, logs · monolithic · emptyDir, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes" aria-pressed="false" data-node-kind="database" data-node-sublabel="logs · monolithic · emptyDir" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes">
+          <title>Loki · logs · monolithic · emptyDir · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes</title>
+          <rect x="1480" y="350" width="160" height="60" rx="8" class="c-mask"/>
+          <rect x="1480" y="350" width="160" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1486 356) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1560" y="378" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Loki</text>
+        <text data-detail="context" x="1560" y="394" class="t-muted" font-size="9" text-anchor="middle">logs · monolithic · emptyDir</text>
+        </g>
+
+        <g id="node-grafana" data-node-id="grafana" data-node-label="Grafana" tabindex="0" role="button" aria-label="Focus Grafana, port-forward :3000 · Pod ID, EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="port-forward :3000 · Pod ID" data-node-context="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes">
+          <title>Grafana · port-forward :3000 · Pod ID · EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs › ns: monitoring · no persistent volumes</title>
+          <rect x="1480" y="470" width="170" height="64" rx="8" class="c-mask"/>
+          <rect x="1480" y="470" width="170" height="64" rx="8" class="c-frontend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1486 476) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1565" y="500" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Grafana</text>
+        <text data-detail="context" x="1565" y="516" class="t-muted" font-size="10" text-anchor="middle">port-forward :3000 · Pod ID</text>
+        </g>
+
+        <g id="node-cloudwatch" data-node-id="cloudwatch" data-node-label="CloudWatch" tabindex="0" role="button" aria-label="Focus CloudWatch, RDS · SQS · Lambda metrics, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="RDS · SQS · Lambda metrics" data-node-context="Architecture component">
+          <title>CloudWatch · RDS · SQS · Lambda metrics · Architecture component</title>
+          <rect x="1480" y="660" width="170" height="60" rx="8" class="c-mask"/>
+          <rect x="1480" y="660" width="170" height="60" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(1486 666) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1565" y="688" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">CloudWatch</text>
+        <text data-detail="context" x="1565" y="704" class="t-muted" font-size="10.3" text-anchor="middle">RDS · SQS · Lambda metrics</text>
+        </g>
+
+        <g id="node-rds" data-node-id="rds" data-node-label="RDS Postgres 17" tabindex="0" role="button" aria-label="Focus RDS Postgres 17, users + posts (+ outbox), Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="users + posts (+ outbox)" data-node-context="Architecture component">
+          <title>RDS Postgres 17 · users + posts (+ outbox) · Architecture component</title>
+          <rect x="240" y="660" width="170" height="60" rx="8" class="c-mask"/>
+          <rect x="240" y="660" width="170" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(246 666) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="325" y="688" class="t-primary" font-size="13.5" font-weight="600" text-anchor="middle">RDS Postgres 17</text>
+        <text data-detail="context" x="325" y="704" class="t-muted" font-size="10.5" text-anchor="middle">users + posts (+ outbox)</text>
+        </g>
+
+        <g id="node-redis" data-node-id="redis" data-node-label="ElastiCache Redis" tabindex="0" role="button" aria-label="Focus ElastiCache Redis, TLS :6379 · feed lists, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="TLS :6379 · feed lists" data-node-context="Architecture component">
+          <title>ElastiCache Redis · TLS :6379 · feed lists · Architecture component</title>
+          <rect x="860" y="660" width="170" height="60" rx="8" class="c-mask"/>
+          <rect x="860" y="660" width="170" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(866 666) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="945" y="688" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">ElastiCache Redis</text>
+        <text data-detail="context" x="945" y="704" class="t-muted" font-size="10.5" text-anchor="middle">TLS :6379 · feed lists</text>
+        </g>
+
+        <g id="node-sns" data-node-id="sns" data-node-label="SNS events topic" tabindex="0" role="button" aria-label="Focus SNS events topic, post.created · user.followed, Architecture component" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="post.created · user.followed" data-node-context="Architecture component">
+          <title>SNS events topic · post.created · user.followed · Architecture component</title>
+          <rect x="440" y="660" width="180" height="60" rx="8" class="c-mask"/>
+          <rect x="440" y="660" width="180" height="60" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(446 666) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="530" y="688" class="t-primary" font-size="13.7" font-weight="600" text-anchor="middle">SNS events topic</text>
+        <text data-detail="context" x="530" y="704" class="t-muted" font-size="10.2" text-anchor="middle">post.created · user.followed</text>
+        </g>
+
+        <g id="node-sqs" data-node-id="sqs" data-node-label="SQS queues + DLQs" tabindex="0" role="button" aria-label="Focus SQS queues + DLQs, feed · notification, Architecture component" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="feed · notification" data-node-context="Architecture component">
+          <title>SQS queues + DLQs · feed · notification · Architecture component</title>
+          <rect x="660" y="660" width="170" height="60" rx="8" class="c-mask"/>
+          <rect x="660" y="660" width="170" height="60" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(666 666) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="745" y="688" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">SQS queues + DLQs</text>
+        <text data-detail="context" x="745" y="704" class="t-muted" font-size="10.5" text-anchor="middle">feed · notification</text>
+        </g>
+
+        <g id="node-dynamodb" data-node-id="dynamodb" data-node-label="DynamoDB" tabindex="0" role="button" aria-label="Focus DynamoDB, notifications inbox, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="notifications inbox" data-node-context="Architecture component">
+          <title>DynamoDB · notifications inbox · Architecture component</title>
+          <rect x="1060" y="660" width="150" height="60" rx="8" class="c-mask"/>
+          <rect x="1060" y="660" width="150" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1066 666) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1135" y="688" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">DynamoDB</text>
+        <text data-detail="context" x="1135" y="704" class="t-muted" font-size="10.5" text-anchor="middle">notifications inbox</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="github" data-edge-to="argocd" data-edge-label="kéo cấu hình GitOps" data-edge-key="0">
-          <rect x="545.3" y="127.5" width="101.2" height="14" rx="3" class="c-mask"/>
-          <text x="595.9" y="137.5" class="t-edge-dashed" font-size="8" text-anchor="middle">kéo cấu hình GitOps</text>
+        <g data-detail="context" data-edge-from="alb" data-edge-to="post_svc" data-edge-label="/api/posts*" data-edge-key="0">
+          <rect x="178.6" y="466" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="210" y="476" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/posts*</text>
         </g>
-        <g data-detail="context" data-edge-from="secrets_mgr" data-edge-to="eso" data-edge-label="Pod ID IAM" data-edge-key="1">
-          <rect x="813.5" y="127.5" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="842.5" y="137.5" class="t-edge-security" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Pod ID IAM</text>
+        <g data-detail="context" data-edge-from="alb" data-edge-to="user_svc" data-edge-label="/api/users* /api/me" data-edge-key="1">
+          <rect x="190.875" y="390" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="241.475" y="400" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/users* /api/me</text>
         </g>
-        <g data-detail="context" data-edge-from="lb_ctrl" data-edge-to="alb" data-edge-label="đăng ký Pod IP" data-edge-key="2">
-          <rect x="17.4" y="303" width="77.2" height="14" rx="3" class="c-mask"/>
-          <text x="56" y="313" class="t-edge-dashed" font-size="8" text-anchor="middle">đăng ký Pod IP</text>
+        <g data-detail="context" data-edge-from="alb" data-edge-to="feed_svc" data-edge-label="/api/feed*" data-edge-key="2">
+          <rect x="509.0760000000002" y="512.6486486486486" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="538.0760000000002" y="522.6486486486486" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/feed*</text>
         </g>
-        <g data-detail="context" data-edge-from="argocd" data-edge-to="feed_svc" data-edge-label="đồng bộ Helm" data-edge-key="3">
-          <rect x="500.2" y="248" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="534" y="258" class="t-edge-dashed" font-size="8" text-anchor="middle">đồng bộ Helm</text>
+        <g data-detail="context" data-edge-from="alb" data-edge-to="notif_svc" data-edge-label="/api/notifications*" data-edge-key="3">
+          <rect x="126.05000000000001" y="260.5" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="176.65" y="270.5" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/notifications*</text>
         </g>
-        <g data-detail="context" data-edge-from="eso" data-edge-to="user_svc" data-edge-label="K8s Secrets" data-edge-key="4">
-          <rect x="808.7" y="321.5" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="840.1" y="331.5" class="t-edge-security" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">K8s Secrets</text>
+        <g data-detail="context" data-edge-from="lb_ctrl" data-edge-to="alb" data-edge-label="register pod IPs" data-edge-key="4">
+          <rect x="129.1" y="170" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="172.5" y="180" class="t-edge-dashed" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">register pod IPs</text>
         </g>
-        <g data-detail="context" data-edge-from="alb" data-edge-to="feed_svc" data-edge-label="/api/feed*" data-edge-key="5">
-          <rect x="226.025" y="328" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="255.025" y="338" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/feed*</text>
+        <g data-detail="context" data-edge-from="github" data-edge-to="argocd" data-edge-label="GitOps poll" data-edge-key="5">
+          <rect x="861.2" y="122" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="892.6" y="132" class="t-edge-dashed" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">GitOps poll</text>
         </g>
-        <g data-detail="context" data-edge-from="alb" data-edge-to="user_svc" data-edge-label="/api/users*" data-edge-key="6">
-          <rect x="466.1" y="450" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="497.5" y="460" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/users*</text>
+        <g data-detail="context" data-edge-from="argocd" data-edge-to="notif_svc" data-edge-label="Helm sync (all 4)" data-edge-key="6">
+          <rect x="837.4000000000001" y="253" width="91.6" height="14" rx="3" class="c-mask"/>
+          <text x="883.2" y="263" class="t-edge-dashed" font-size="10" font-weight="500" textLength="87.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Helm sync (all 4)</text>
         </g>
-        <g data-detail="context" data-edge-from="alb" data-edge-to="post_svc" data-edge-label="/api/posts*" data-edge-key="7">
-          <rect x="428.6" y="573" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="460" y="583" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">/api/posts*</text>
+        <g data-detail="context" data-edge-from="secrets_mgr" data-edge-to="eso" data-edge-label="Pod ID read" data-edge-key="7">
+          <rect x="636" y="122" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="667.4" y="132" class="t-edge-security" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Pod ID read</text>
         </g>
-        <g data-detail="context" data-edge-from="feed_svc" data-edge-to="redis" data-edge-label="TLS :6379" data-edge-key="8">
-          <rect x="438.4" y="295" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
-          <text x="465" y="305" class="t-edge-security" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">TLS :6379</text>
+        <g data-detail="context" data-edge-from="eso" data-edge-to="user_svc" data-edge-label="K8s Secrets" data-edge-key="8">
+          <rect x="451.6" y="296" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="483" y="306" class="t-edge-security" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">K8s Secrets</text>
         </g>
-        <g data-detail="context" data-edge-from="feed_svc" data-edge-to="grpc_dns" data-edge-label="dns:/// round_robin" data-edge-key="9">
-          <rect x="517.6" y="385" width="101.2" height="14" rx="3" class="c-mask"/>
-          <text x="568.2" y="395" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">dns:/// round_robin</text>
+        <g data-detail="context" data-edge-from="feed_svc" data-edge-to="grpc_dns" data-edge-label="gRPC round_robin" data-edge-key="9">
+          <rect x="784.1" y="406.1" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="827.5" y="416.1" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">gRPC round_robin</text>
         </g>
-        <g data-detail="context" data-edge-from="grpc_dns" data-edge-to="user_svc" data-edge-label="gRPC :9090" data-edge-key="10">
-          <rect x="700" y="401.5" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="729" y="411.5" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">gRPC :9090</text>
+        <g data-detail="context" data-edge-from="notif_svc" data-edge-to="grpc_dns" data-edge-label="gRPC" data-edge-key="10">
+          <rect x="615" y="342" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="630" y="352" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">gRPC</text>
         </g>
-        <g data-detail="context" data-edge-from="grpc_dns" data-edge-to="post_svc" data-edge-label="gRPC :9090" data-edge-key="11">
-          <rect x="717.25" y="556.9" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="746.25" y="566.9" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">gRPC :9090</text>
+        <g data-detail="context" data-edge-from="grpc_dns" data-edge-to="user_svc" data-edge-label=":9090" data-edge-key="11">
+          <rect x="466" y="328" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="483" y="338" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">:9090</text>
         </g>
-        <g data-detail="context" data-edge-from="user_svc" data-edge-to="rds" data-edge-label="SQL users" data-edge-key="12">
-          <rect x="977.9" y="486" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
-          <text x="1004.5" y="496" class="t-edge-default" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">SQL users</text>
+        <g data-detail="context" data-edge-from="grpc_dns" data-edge-to="post_svc" data-edge-label=":9090" data-edge-key="12">
+          <rect x="486.5" y="413" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="503.5" y="423" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">:9090</text>
         </g>
         <g data-detail="context" data-edge-from="post_svc" data-edge-to="rds" data-edge-label="SQL posts" data-edge-key="13">
-          <rect x="977.9" y="520" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
-          <text x="1004.5" y="530" class="t-edge-default" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">SQL posts</text>
+          <rect x="258.79999999999995" y="590" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="285.4" y="600" class="t-edge-default" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">SQL posts</text>
+        </g>
+        <g data-detail="context" data-edge-from="user_svc" data-edge-to="rds" data-edge-label="SQL users" data-edge-key="14">
+          <rect x="357.2969696969694" y="536.1060606060597" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="383.89696969696945" y="546.1060606060597" class="t-edge-default" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">SQL users</text>
+        </g>
+        <g data-detail="context" data-edge-from="feed_svc" data-edge-to="redis" data-edge-label="TLS :6379" data-edge-key="15">
+          <rect x="875.8" y="590" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="902.4" y="600" class="t-edge-security" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">TLS :6379</text>
+        </g>
+        <g data-detail="context" data-edge-from="post_svc" data-edge-to="sns" data-edge-label="outbox relay" data-edge-key="16">
+          <rect x="470" y="528.75" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="503.8" y="538.75" class="t-edge-dashed" font-size="10" font-weight="500" textLength="63.599999999999994" lengthAdjust="spacingAndGlyphs" text-anchor="middle">outbox relay</text>
+        </g>
+        <g data-detail="context" data-edge-from="user_svc" data-edge-to="sns" data-edge-label="publish" data-edge-key="17">
+          <rect x="376.7" y="368" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="398.5" y="378" class="t-edge-dashed" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">publish</text>
+        </g>
+        <g data-detail="context" data-edge-from="sns" data-edge-to="sqs" data-edge-label="filtered fan-out" data-edge-key="18">
+          <rect x="594.1" y="616" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="637.5" y="626" class="t-edge-dashed" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">filtered fan-out</text>
+        </g>
+        <g data-detail="context" data-edge-from="sqs" data-edge-to="feed_svc" data-edge-label="long poll" data-edge-key="19">
+          <rect x="754.8" y="582" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="781.4" y="592" class="t-edge-dashed" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">long poll</text>
+        </g>
+        <g data-detail="context" data-edge-from="sqs" data-edge-to="notif_svc" data-edge-label="long poll" data-edge-key="20">
+          <rect x="809.9" y="368" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="836.5" y="378" class="t-edge-dashed" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">long poll</text>
+        </g>
+        <g data-detail="context" data-edge-from="notif_svc" data-edge-to="dynamodb" data-edge-label="PutItem / Query" data-edge-key="21">
+          <rect x="1053.4651162790708" y="508.5402298850575" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="1094.4651162790708" y="518.5402298850574" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">PutItem / Query</text>
+        </g>
+        <g data-detail="context" data-edge-from="notif_svc" data-edge-to="otel" data-edge-label="OTLP traces+logs (all 4)" data-edge-key="22">
+          <rect x="1067.4" y="312" width="125.19999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="1130" y="322" class="t-edge-dashed" font-size="10" font-weight="500" textLength="121.19999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">OTLP traces+logs (all 4)</text>
+        </g>
+        <g data-detail="context" data-edge-from="prometheus" data-edge-to="feed_svc" data-edge-label="scrape :9464 (all 4)" data-edge-key="23">
+          <rect x="1077" y="482" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="1130" y="492" class="t-edge-dashed" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">scrape :9464 (all 4)</text>
+        </g>
+        <g data-detail="context" data-edge-from="otel" data-edge-to="tempo" data-edge-label="traces" data-edge-key="24">
+          <rect x="1373.1" y="240" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="1392.5" y="250" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">traces</text>
+        </g>
+        <g data-detail="context" data-edge-from="otel" data-edge-to="loki" data-edge-label="logs" data-edge-key="25">
+          <rect x="1481" y="324.5" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="1496" y="334.5" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">logs</text>
+        </g>
+        <g data-detail="context" data-edge-from="grafana" data-edge-to="prometheus" data-edge-label="PromQL" data-edge-key="26">
+          <rect x="1425.6" y="482" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="1445" y="492" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">PromQL</text>
+        </g>
+        <g data-detail="context" data-edge-from="grafana" data-edge-to="tempo" data-edge-label="TraceQL" data-edge-key="27">
+          <rect x="1597.3176470588262" y="333.72727272727343" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="1619.1176470588262" y="343.72727272727343" class="t-edge-default" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">TraceQL</text>
+        </g>
+        <g data-detail="context" data-edge-from="grafana" data-edge-to="loki" data-edge-label="LogQL" data-edge-key="28">
+          <rect x="1518" y="433" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="1535" y="443" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">LogQL</text>
+        </g>
+        <g data-detail="context" data-edge-from="grafana" data-edge-to="cloudwatch" data-edge-label="Pod ID read-only" data-edge-key="29">
+          <rect x="1472.1999999999998" y="590" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="1515.6" y="600" class="t-edge-security" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Pod ID read-only</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)">
-          <rect data-graph-role="structural-frame-label-mask" x="177" y="155" width="344.8" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="181" y="168" class="t-cloud" font-size="9" font-weight="600">AWS EKS 1.37 · 2 Spot Nodes · VPC CNI (mỗi Pod có IP VPC thật)</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs">
+          <rect data-graph-role="structural-frame-label-mask" x="222" y="137" width="381.11745295483865" height="19" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="226" y="152.0451622903226" class="t-cloud" font-size="11.04516229032258" font-weight="600">EKS 1.37 · 3 spot nodes (c7i/m7i-flex) · VPC CNI pod IPs</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="ns: snapshot · Pod Readiness Gate + ExternalSecrets">
-          <rect data-graph-role="structural-frame-label-mask" x="542" y="295" width="285.4" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="546" y="308" class="t-security" font-size="9" font-weight="600">ns: snapshot · Pod Readiness Gate + ExternalSecrets</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="ns: snapshot · one Pod Identity role per service">
+          <rect data-graph-role="structural-frame-label-mask" x="230" y="277" width="328.1006739612903" height="19" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="234" y="292.0451622903226" class="t-security" font-size="11.04516229032258" font-weight="600">ns: snapshot · one Pod Identity role per service</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="security-group" data-composition-frame-label="ns: monitoring · no persistent volumes">
+          <rect data-graph-role="structural-frame-label-mask" x="1220" y="207" width="261.8297002193548" height="19" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="1224" y="222.0451622903226" class="t-security" font-size="11.04516229032258" font-weight="600">ns: monitoring · no persistent volumes</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="40" y="678" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="40" data-legend-baseline="698" data-legend-width="87">
-            <rect x="40" y="689" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="62" y="698" class="t-muted" font-size="10" font-weight="500">Backend</text>
+          <text x="40" y="752" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Frontend" data-legend-x="40" data-legend-baseline="772" data-legend-width="93">
+            <rect x="40" y="763" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="772" class="t-muted" font-size="10" font-weight="500">Frontend</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Database" data-legend-x="149" data-legend-baseline="698" data-legend-width="93">
-            <rect x="149" y="689" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="171" y="698" class="t-muted" font-size="10" font-weight="500">Database</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="155" data-legend-baseline="772" data-legend-width="87">
+            <rect x="155" y="763" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="177" y="772" class="t-muted" font-size="10" font-weight="500">Backend</text>
           </g>
-          <g data-legend-semantic-kind="cloud" data-legend-kind="cloud" data-legend-label="Cloud" data-legend-x="264" data-legend-baseline="698" data-legend-width="74">
-            <rect x="264" y="689" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
-            <text x="286" y="698" class="t-muted" font-size="10" font-weight="500">Cloud</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Database" data-legend-x="264" data-legend-baseline="772" data-legend-width="93">
+            <rect x="264" y="763" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="286" y="772" class="t-muted" font-size="10" font-weight="500">Database</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="360" data-legend-baseline="698" data-legend-width="93">
-            <rect x="360" y="689" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="382" y="698" class="t-muted" font-size="10" font-weight="500">Security</text>
+          <g data-legend-semantic-kind="cloud" data-legend-kind="cloud" data-legend-label="Cloud" data-legend-x="379" data-legend-baseline="772" data-legend-width="74">
+            <rect x="379" y="763" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
+            <text x="401" y="772" class="t-muted" font-size="10" font-weight="500">Cloud</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="475" data-legend-baseline="698" data-legend-width="93">
-            <rect x="475" y="689" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="497" y="698" class="t-muted" font-size="10" font-weight="500">External</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="475" data-legend-baseline="772" data-legend-width="93">
+            <rect x="475" y="763" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="497" y="772" class="t-muted" font-size="10" font-weight="500">Security</text>
+          </g>
+          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="Message bus" data-legend-x="590" data-legend-baseline="772" data-legend-width="112">
+            <rect x="590" y="763" width="16" height="10" rx="2.5" class="c-messagebus" stroke-width="1"/>
+            <text x="612" y="772" class="t-muted" font-size="10" font-weight="500">Message bus</text>
+          </g>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="724" data-legend-baseline="772" data-legend-width="93">
+            <rect x="724" y="763" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="746" y="772" class="t-muted" font-size="10" font-weight="500">External</text>
           </g>
         </g>
       </svg>
@@ -6813,36 +7080,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Add-on tầng Node EKS (kube-system)</h3>
+          <h3>Getting in and staying in sync</h3>
         </div>
         <ul>
-          <li>VPC CNI cấp IP thật 10.20.x.x cho mỗi Pod để ALB gắn trực tiếp (targetType=ip)</li>
-          <li>CoreDNS phân giải Headless Service và ClusterIP nội bộ</li>
-          <li>Pod Identity Agent cấp IAM token ngắn hạn; kube-proxy định tuyến ClusterIP</li>
+          <li>CloudFront → ALB → pod IPs: the LB Controller binds each service&#39;s TargetGroupBinding</li>
+          <li>Argo CD syncs the shared Helm chart from main; CI only bumps image.tag</li>
+          <li>External Secrets copies DB/Redis credentials into K8s Secrets (no keys in Git)</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot violet"></div>
-          <h3>Vì sao gRPC cần Headless Service</h3>
+          <h3>Service-to-service</h3>
         </div>
         <ul>
-          <li>HTTP/2 dồn nhiều RPC qua 1 kết nối TCP, nên ClusterIP bị dính cứng vào 1 Pod</li>
-          <li>clusterIP: None trả về toàn bộ Pod IP đang khoẻ qua CoreDNS</li>
-          <li>feed-service tự cân bằng tải từng RPC bằng dns:/// + round_robin</li>
+          <li>gRPC via headless Services: CoreDNS returns every ready pod IP, clients round_robin per RPC</li>
+          <li>post-service writes an outbox row in the same SQL transaction, then relays it to SNS</li>
+          <li>SNS filters copy each event to the feed or notification SQS queue (each with a DLQ)</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>Probe kép &amp; Teardown an toàn</h3>
+          <h3>Observability (Milestone 5)</h3>
         </div>
         <ul>
-          <li>Kubelet chạy native gRPC probe trên :9090 (liveness + DB readiness)</li>
-          <li>ALB probe HTTP :8080/readyz kèm preStop sleep 10s tránh rớt request khi rollout</li>
-          <li>lb_controller phụ thuộc module.vpc để giữ NAT tới khi gỡ xong finalizer</li>
+          <li>Every pod pushes traces + logs to the collector; Prometheus pulls :9464 via PodMonitors</li>
+          <li>Trace context rides through the outbox, SNS and SQS, so one trace spans 4 services</li>
+          <li>SnapshotHighErrorRate fires when 5xx &gt; 5% for 2m; Grafana links logs ↔ traces ↔ metrics</li>
         </ul>
       </div>
     </div>
@@ -8368,12 +8635,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             };
           }).filter(function (edge) { return edge && edge.points.length > 1; });
 
-          var nodes = Array.prototype.slice.call(root.querySelectorAll('[data-node-id][data-animate="node"]')).map(function (element, index) {
+          var nodeSelector = sequence ? '[data-animate="node"]' : '[data-node-id][data-animate="node"]';
+          var nodes = Array.prototype.slice.call(root.querySelectorAll(nodeSelector)).map(function (element, index) {
+            var wrapper = sequence ? element.closest('[data-node-id]') : element;
+            if (!wrapper) return null;
             var box;
             try { box = element.getBBox(); } catch (_) { return null; }
             var painted = element.querySelector('[class*="c-"]') || element;
             var computed = getComputedStyle(painted);
-            var windows = sequence && sequence.nodes[element.getAttribute('data-node-id')];
+            var windows = sequence && sequence.nodes[wrapper.getAttribute('data-node-id')];
             return {
               x: box.x,
               y: box.y,
