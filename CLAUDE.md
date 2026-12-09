@@ -11,9 +11,10 @@ A learning project. The owner is a fullstack engineer learning DevOps. Snapshot 
 - Milestone 3 design (binding): `docs/superpowers/specs/2026-12-02-milestone-3-cognito-auth-design.md`
 - Milestone 4 design (binding): `docs/superpowers/specs/2026-12-04-milestone-4-photo-uploads-design.md`
 - Milestone 5 design (binding): `docs/superpowers/specs/2026-12-07-milestone-5-observability-design.md`
-- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications), Milestone 3 (Cognito OIDC + JWT auth, `pkg/auth`, `mock-oauth2`, migration advisory locks), Milestone 4 (S3 presigned photo uploads, CloudFront `/media/*` OAC, Go thumbnail Lambda + DLQ, local `thumbnail-worker`), Milestone 5 (observability: OpenTelemetry in `pkg/telemetry`, Prometheus + Grafana + Loki + Tempo + OTel Collector locally and on EKS, CloudWatch in Grafana via Pod Identity, RED dashboard, `SnapshotHighErrorRate` alert)
-- Remaining milestones, in the order the owner agreed (2026-12-02): 1. HPA + resilience demos, 2. Ansible.
-- Latest plan: `docs/superpowers/plans/2026-12-07-milestone-5-observability.md` (its checkboxes track progress)
+- Milestone 6 design (binding): `docs/superpowers/specs/2026-12-09-milestone-6-hpa-resilience-design.md`
+- Completed milestones: Milestone 1 (thin slice), Milestone 2A (gRPC + Redis feeds), Milestone 2B (SNS/SQS events, outbox, DLQs, Pod Identity, DynamoDB, notifications), Milestone 3 (Cognito OIDC + JWT auth, `pkg/auth`, `mock-oauth2`, migration advisory locks), Milestone 4 (S3 presigned photo uploads, CloudFront `/media/*` OAC, Go thumbnail Lambda + DLQ, local `thumbnail-worker`), Milestone 5 (observability: OpenTelemetry in `pkg/telemetry`, Prometheus + Grafana + Loki + Tempo + OTel Collector locally and on EKS, CloudWatch in Grafana via Pod Identity, RED dashboard, `SnapshotHighErrorRate` alert), Milestone 6 (HPA + resilience demos: EKS `metrics-server`, `feed-service` HPA `2–6` omitting `Deployment.spec.replicas` for Argo CD, PDB `minAvailable: 1` on all 4 services, repeatable Docker `k6` load/kill-pod and SQS poison-message DLQ scripts)
+- Remaining milestones, in the order the owner agreed (2026-12-02): 1. Ansible.
+- Latest plan: `docs/superpowers/plans/2026-12-09-milestone-6-hpa-resilience.md` (its checkboxes track progress)
 
 ## How to work with the owner
 
@@ -51,7 +52,7 @@ frontend/                       React 19 + Vite + TS + Vitest; Node 24 (.nvmrc)
 infra/bootstrap/                kept: S3 state bucket, 4 ECR repos, GitHub OIDC role
 infra/env/                      disposable: VPC, EKS, RDS, ElastiCache Redis, SNS/SQS/DLQ, S3 media + thumbnail Lambda, DynamoDB, Pod Identity, Cognito, ALB, CloudFront, Argo CD, observability stack (`observability.tf`, `helm-values/`)
 observability/                  Shared by docker-compose & EKS: collector pipeline, Prometheus scrape config + alert rules (+ promtool tests), Tempo config, Grafana dashboards & local provisioning
-scripts/                        `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `deploy-frontend.sh`, `test-alerts.sh`
+scripts/                        `up.sh`, `seed.sh`, `verify-clean.sh`, `build-thumbnail-lambda.sh`, `fixtures/`, `deploy-frontend.sh`, `test-alerts.sh`, `test-chart.sh`, `demos/` (`demo-hpa.sh`, `demo-kill-pod.sh`, `demo-poison-dlq.sh`)
 docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `aws-setup` + `mock-oauth2` (8090) + all 4 services (8080–8083) + `thumbnail-worker` + `otel-collector`, `tempo`, `loki`, `prometheus` (9091), `grafana` (3000)
 ```
 
@@ -65,6 +66,8 @@ docker-compose.yml              Postgres (5433) + Redis (6379) + Moto (5000) + `
 | Redis tests (`feed-service`) | `FEED_TEST_REDIS_ADDR='localhost:6379' go test -C services/feed-service -count=1 ./internal/feed/` |
 | DynamoDB tests (`notification-service`, Moto) | `NOTIFICATIONS_TEST_DYNAMODB_ENDPOINT='http://localhost:5000' go test -C services/notification-service -count=1 ./internal/notifications/` |
 | Alert rule tests (promtool, Docker) | `scripts/test-alerts.sh` |
+| Helm chart HPA/PDB checks | `bash scripts/test-chart.sh` |
+| Poison DLQ demo script tests | `bash scripts/demos/demo-poison-dlq_test.sh` |
 | Moto AWS SDK checks | `MOTO_ENDPOINT=http://localhost:5000 go test -C local/moto-check -count=1 -v ./...` |
 | Frontend tests & build | `cd frontend && npm test -- --run && npm run build` |
 | Local stack & seed | `docker compose up -d --build && ./scripts/seed.sh http://localhost:5173` |

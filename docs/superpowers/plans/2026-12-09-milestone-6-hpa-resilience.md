@@ -945,7 +945,7 @@ git commit -m "docs: record Milestone 6 AWS proof"
 - Modify: `README.md`
 - Modify: `docs/learn/19-hpa-and-resilience.md`
 
-- [ ] **Step 1: Run local verification suite**
+- [x] **Step 1: Run local verification suite**
 
 ```bash
 bash scripts/test-chart.sh
@@ -957,19 +957,19 @@ terraform -chdir=infra/env validate
 ```
 Expected: every check exits `0`.
 
-- [ ] **Step 2: Update `CLAUDE.md`**
+- [x] **Step 2: Update `CLAUDE.md`**
 
 Update `CLAUDE.md` to list Milestone 6 under Completed milestones, set Remaining milestones to `1. Ansible.`, update `Latest plan` to `docs/superpowers/plans/2026-12-09-milestone-6-hpa-resilience.md`, mention `hpa.yaml`/`pdb.yaml` under `deploy/` or commands table (`bash scripts/test-chart.sh`, `bash scripts/demos/demo-poison-dlq_test.sh`).
 
-- [ ] **Step 3: Update `README.md`**
+- [x] **Step 3: Update `README.md`**
 
 Update `README.md` Status table with Milestone 6, change Remaining milestones to Ansible, add an `HPA & Resilience demos` note showing `scripts/test-chart.sh` and `scripts/demos/`, and add `[19 · HPA and resilience demos](docs/learn/19-hpa-and-resilience.md)` + spec/plan links.
 
-- [ ] **Step 4: Polish `docs/learn/19-hpa-and-resilience.md`**
+- [x] **Step 4: Polish `docs/learn/19-hpa-and-resilience.md`**
 
 Record the `make down && make verify-clean` result row in the AWS proof table and verify all 5 standard headings (`## What it is`, `## Why big tech uses it`, `## How it's wired here`, `## Interview talking points`, `## How to tear down`) are complete and jargon-free.
 
-- [ ] **Step 5: Tick Task 5 checkboxes, commit, and open final PR**
+- [x] **Step 5: Tick Task 5 checkboxes, commit, and open final PR**
 
 ```bash
 git status --short
