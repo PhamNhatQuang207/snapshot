@@ -15,7 +15,8 @@ FAKE
 printf '#!/usr/bin/env bash\n' > "$tmp/bin/ansible-galaxy"
 # ssh-keygen and ssh record each call; ssh succeeds at once (the box "is up").
 printf '#!/usr/bin/env bash\necho "$@" >> "$KEYGEN_LOG"\n' > "$tmp/bin/ssh-keygen"
-printf '#!/usr/bin/env bash\necho "$@" >> "$SSH_LOG"\n' > "$tmp/bin/ssh"
+printf '#!/usr/bin/env bash\necho "$@" >> "$SSH_LOG"\nexit "${SSH_EXIT:-0}"\n' > "$tmp/bin/ssh"
+printf '#!/usr/bin/env bash\n' > "$tmp/bin/sleep" # no real waiting in tests
 printf '#!/usr/bin/env bash\necho playbook-ran "$@"\n' > "$tmp/bin/ansible-playbook"
 chmod +x "$tmp/bin/"*
 
@@ -48,4 +49,8 @@ if ! grep -qx "203.0.113.9 i-new" "$tmp/home/.ssh/snapshot_admin_instances"; the
 rm -f "$tmp/keygen.log" "$tmp/ssh.log"
 expect "the same box runs the playbook" 0 "playbook-ran" AWS_PROFILE=test HOSTS_JSON="$(box i-new)"
 if [ -s "$tmp/keygen.log" ] || [ -s "$tmp/ssh.log" ]; then echo "FAIL the same box must keep its host key"; failed=1; else echo "ok   the same box keeps its host key"; fi
+# A new box that never answers SSH must stop the run and stay "new", so the next run tries again
+# to record its key (instead of strict checking failing forever).
+expect "a new box that never answers SSH stops the run" 1 "did not answer SSH" AWS_PROFILE=test SSH_EXIT=255 HOSTS_JSON="$(box i-slow)"
+if grep -q "i-slow" "$tmp/home/.ssh/snapshot_admin_instances"; then echo "FAIL an unreachable new box must not be remembered"; failed=1; else echo "ok   an unreachable new box is not remembered"; fi
 exit "$failed"

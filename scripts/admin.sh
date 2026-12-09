@@ -31,17 +31,26 @@ for ip in $hosts; do
   id="$(jq -r --arg ip "$ip" '[._meta.hostvars[$ip].instance_id | .. | strings][0] // "unknown"' <<<"$inventory")"
   if ! grep -qx "$ip $id" "$seen"; then
     ssh-keygen -q -R "$ip" -f "$known_hosts" >/dev/null 2>&1 || true
-    grep -v "^$ip " "$seen" > "$seen.tmp" || true
-    echo "$ip $id" >> "$seen.tmp"
-    mv "$seen.tmp" "$seen"
     # One direct login (no shared connection) waits for SSH to come up and records the new box's
     # host key; every later connection, Ansible's and yours, checks against it.
     echo "==> new admin box $id at $ip: waiting for SSH and recording its host key"
+    recorded=0
     for _ in $(seq 1 36); do
       if ssh -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new -o ControlPath=none \
-        -o BatchMode=yes -o ConnectTimeout=5 "ec2-user@$ip" true 2>/dev/null; then break; fi
+        -o BatchMode=yes -o ConnectTimeout=5 "ec2-user@$ip" true 2>/dev/null; then
+        recorded=1
+        break
+      fi
       sleep 5
     done
+    if [ "$recorded" -ne 1 ]; then # stay "new", so the next run tries to record the key again
+      echo "admin box $ip did not answer SSH within 3 minutes; run make admin again" >&2
+      exit 1
+    fi
+    # Remember the box only once its key is recorded.
+    awk -v ip="$ip" '$1 != ip' "$seen" > "$seen.tmp"
+    echo "$ip $id" >> "$seen.tmp"
+    mv "$seen.tmp" "$seen"
   fi
 done
 

@@ -2,7 +2,7 @@
 #   make bootstrap   once: state bucket, ECR, GitHub CI role (kept forever, pennies/month)
 #   make up          start a session: everything else (~25 min, ~$0.30/h while up)
 #   make down        end a session: destroy everything, then check nothing billable is left
-#   make admin       after make up: configure the admin EC2 box with Ansible (ssh quang@<admin_public_ip>)
+#   make admin       after make up: configure the admin EC2 box with Ansible, then print its ssh command
 .PHONY: bootstrap up down verify-clean admin push proto
 
 bootstrap:
