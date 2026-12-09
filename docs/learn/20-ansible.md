@@ -89,3 +89,14 @@ Lessons worth repeating in an interview: *validate against the real API* (no lin
 ## How to tear down
 
 The box, its key pair, security group, IAM role, instance profile and EKS access entry are all in `infra/env`, so `make down` destroys them with everything else. `make verify-clean` checks for running EC2 instances tagged `project=snapshot`, `snapshot*` IAM roles and `snapshot-*` key pairs. On the laptop, `~/.ssh/snapshot_known_hosts` only holds old host keys and can be deleted any time; `uv tool uninstall ansible-core ansible-lint` removes Ansible.
+
+Proof (2026-12-09): `make down` destroyed 177 resources in 23.5 min and `verify-clean` reported `clean: nothing billable left`.
+
+**If `make down` sits on "Still destroying… subnet / node security group" for minutes:** a worker node's leftover network card (ENI, description `aws-K8S-i-…`, status `available`) is still in the subnet. The Kubernetes network plugin (VPC CNI) attaches extra cards to nodes for pod IPs; when the node dies the plugin is gone too, so nobody deletes the card, and Terraform never created it so it only waits (and fails after 20 min). It happened in this teardown. Find and delete it while `make down` keeps running:
+
+```bash
+aws ec2 describe-network-interfaces --region ap-southeast-1 \
+  --filters Name=status,Values=available Name=description,Values='aws-K8S-*' \
+  --query 'NetworkInterfaces[].NetworkInterfaceId' --output text
+aws ec2 delete-network-interface --region ap-southeast-1 --network-interface-id <eni-id>
+```
