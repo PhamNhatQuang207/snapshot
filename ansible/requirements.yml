@@ -1,0 +1,10 @@
+# Pinned collections; `make admin` and CI install exactly these.
+collections:
+  - name: amazon.aws # aws_ec2 dynamic inventory
+    version: 12.1.0
+  - name: ansible.posix # authorized_key
+    version: 2.2.2
+  - name: community.docker # docker connection, for the local test only
+    version: 5.4.1
+  - name: community.general # timezone
+    version: 14.1.0

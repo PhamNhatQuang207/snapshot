@@ -1,0 +1,34 @@
+---
+- name: Lock down SSH (keys only, no root, named users only)
+  ansible.builtin.template:
+    src: 10-snapshot.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-snapshot.conf
+    owner: root
+    group: root
+    mode: "0600"
+    # sshd -t checks the new file (with the default host keys) before it is installed: a typo is
+    # rejected here instead of stopping sshd on restart and locking us out.
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart sshd
+
+- name: Install automatic updates
+  ansible.builtin.dnf:
+    name: dnf-automatic
+    state: present
+
+- name: Apply security updates automatically
+  community.general.ini_file:
+    path: /etc/dnf/automatic.conf
+    section: commands
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    mode: "0644"
+  loop:
+    - { option: upgrade_type, value: security }
+    - { option: apply_updates, value: "yes" }
+
+- name: Run the update timer
+  ansible.builtin.systemd_service:
+    name: dnf-automatic.timer
+    enabled: true
+    state: started

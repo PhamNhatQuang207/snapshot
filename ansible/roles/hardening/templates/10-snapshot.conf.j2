@@ -1,0 +1,6 @@
+# Managed by Ansible (ansible/roles/hardening). Loaded before the main sshd_config, so these win.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+MaxAuthTries 3
+AllowUsers ec2-user {{ admin_user }}
