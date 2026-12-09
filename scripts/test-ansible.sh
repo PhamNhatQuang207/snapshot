@@ -27,13 +27,21 @@ ssh-keygen -q -t ed25519 -N '' -f "$tmp/id" -C ansible-test
 docker cp "$tmp/id.pub" "$name:/home/ec2-user/.ssh/authorized_keys"
 docker exec "$name" bash -c 'chown ec2-user: /home/ec2-user/.ssh/authorized_keys && chmod 600 /home/ec2-user/.ssh/authorized_keys'
 docker cp "$tmp/id" "$name:/root/test-key"
+docker exec "$name" bash -c 'install -d -m 700 /root/.ssh && cp /home/ec2-user/.ssh/authorized_keys /root/.ssh/ && chmod 600 /root/.ssh/authorized_keys' 
 
 run() {
   ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook -i ansible/tests/inventory.yml ansible/site.yml \
     --skip-tags aws -e "admin_ssh_public_key='$(cat "$tmp/id.pub")'" "$@"
 }
 
-echo "==> first run (converge)"
+# A later role failing must not leave hardening written but not applied: Ansible drops pending
+# handlers (the sshd restart) when a play fails. Break the kubectl download on purpose first.
+echo "==> first run, failing in a later role on purpose"
+if run -e tools_kubectl_version=v0.0.0-missing > "$tmp/run0.log" 2>&1; then
+  echo "FAIL: the deliberately broken run succeeded" >&2
+  exit 1
+fi
+echo "==> converge"
 run > "$tmp/run1.log" || { cat "$tmp/run1.log"; exit 1; }
 tail -3 "$tmp/run1.log"
 echo "==> second run (must change nothing)"
@@ -63,4 +71,5 @@ check "AWS CLI v2 is installed" "aws --version | grep -q 'aws-cli/2'"
 ssh_as() { echo "ssh -i /root/test-key -o BatchMode=yes -o StrictHostKeyChecking=no $1@localhost true"; }
 check "admin user can still log in over SSH" "$(ssh_as quang)"
 check "ec2-user can still log in over SSH" "$(ssh_as ec2-user)"
+check "running sshd refuses root, even with a valid key" "! $(ssh_as root)"
 exit "$failed"

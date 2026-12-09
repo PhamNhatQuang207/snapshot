@@ -53,6 +53,16 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_admin" {
   to_port                      = 5432
 }
 
+# Inside the VPC the EKS API name resolves to the control plane's private addresses, which only
+# accept the cluster security group's members: let the admin box in on 443 for kubectl/helm.
+resource "aws_vpc_security_group_ingress_rule" "eks_api_from_admin" {
+  security_group_id            = module.eks.cluster_security_group_id
+  referenced_security_group_id = aws_security_group.admin.id
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
+}
+
 # The box's own AWS identity (no access keys on disk): EC2 hands it short-lived credentials.
 resource "aws_iam_role" "admin" {
   name = "${var.name}-admin"

@@ -32,3 +32,8 @@
     name: dnf-automatic.timer
     enabled: true
     state: started
+
+# Restart sshd now, not at the end of the play: if a later role fails, Ansible drops pending
+# handlers and the hardened config would sit on disk while the old one keeps running.
+- name: Apply the SSH changes before moving on
+  ansible.builtin.meta: flush_handlers
