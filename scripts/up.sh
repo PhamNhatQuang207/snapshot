@@ -56,7 +56,7 @@ fi
 scripts/deploy-frontend.sh >/dev/null
 
 echo "==> 6/6 demo data"
-# Always run: the seed only creates what's missing, and always rechecks the feed and inbox.
+# Always run: ensures the two demo accounts (alice and bob) exist; safe to rerun.
 scripts/seed.sh "https://$domain"
 
 elapsed=$((SECONDS - start))

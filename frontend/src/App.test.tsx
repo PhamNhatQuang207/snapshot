@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { getAccessToken, login, logout } from './auth'
+import { timeAgo } from './time'
 
 // The login library is replaced by a stub: each test says whether someone is logged in.
 const authState = vi.hoisted(() => ({ token: null as string | null }))
@@ -382,4 +383,78 @@ test('validates non-empty caption before requesting upload-url for an attached p
 
   expect(await screen.findByRole('alert')).toHaveTextContent('caption is required')
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/posts/upload-url')).toBe(false)
+})
+
+test('empty All Posts state shows appropriate actions for guest and signed-in users and supports Refresh', async () => {
+  let posts: unknown[] = []
+  mockApi({
+    extra: (url, init) => (url === '/api/posts' && !init?.method ? jsonResponse(200, { posts }) : undefined),
+  })
+  const { unmount } = render(<App />)
+
+  expect(await screen.findByText('Log in to publish the first frame.')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Log in' }).length).toBeGreaterThanOrEqual(1)
+
+  posts = [{ id: 'p-1', author_id: 'u-alice', caption: 'first after seed', created_at: now }]
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  expect(await screen.findByText('first after seed')).toBeInTheDocument()
+  unmount()
+
+  authState.token = 'tok-alice'
+  posts = []
+  mockApi({ me: alice })
+  render(<App />)
+
+  expect(await screen.findByText('Write a note in the composer to publish the first frame.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Share a moment' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
+})
+
+test('editing caption clears a previous validation error', async () => {
+  authState.token = 'tok-alice'
+  mockApi({ me: alice })
+  render(<App />)
+  await screen.findByText('Posting as @alice')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('caption is required')
+
+  await userEvent.type(screen.getByLabelText('Caption'), 'a')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('logged out: photo picker is not shown in the composer', async () => {
+  mockApi()
+  render(<App />)
+
+  await screen.findByText('Browsing as Guest')
+  expect(screen.queryByLabelText('Attach photo')).not.toBeInTheDocument()
+})
+
+test('PostImage hides the broken img when both thumb_url and image_url fail', async () => {
+  mockApi({
+    posts: [
+      {
+        id: 'p-1',
+        caption: 'broken photo',
+        image_url: '/media/uploads/u1/p1.png',
+        thumb_url: '/media/thumbs/u1/p1.jpg',
+        created_at: now,
+      },
+    ],
+  })
+  render(<App />)
+  const img = (await screen.findByAltText('broken photo')) as HTMLImageElement
+  fireEvent.error(img)
+  expect(img).toHaveAttribute('src', '/media/uploads/u1/p1.png')
+
+  fireEvent.error(img)
+  expect(screen.queryByAltText('broken photo')).not.toBeInTheDocument()
+})
+
+test('timeAgo handles invalid dates and clamps slight future clock skew', () => {
+  expect(timeAgo('not-a-date')).toBe('')
+  const futureIso = new Date(Date.now() + 5000).toISOString()
+  const label = timeAgo(futureIso)
+  expect(label).not.toMatch(/\bin\b/i)
 })

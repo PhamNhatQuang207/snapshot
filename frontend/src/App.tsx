@@ -25,7 +25,7 @@ const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_VISIBLE_DOTS = 7
 
 function formatFrameIndex(index: number, total: number): string {
-  const pad = total >= 10 ? 2 : 2
+  const pad = Math.max(2, String(total).length)
   return `${String(index + 1).padStart(pad, '0')} / ${String(total).padStart(pad, '0')}`
 }
 
@@ -154,8 +154,9 @@ function Avatar({ seed, label, size = 'md' }: { seed: string; label: string; siz
 
 function PostImage({ thumbUrl, imageUrl, alt }: { thumbUrl?: string; imageUrl?: string; alt: string }) {
   const [failedThumb, setFailedThumb] = useState<string | null>(null)
+  const [failedImage, setFailedImage] = useState<string | null>(null)
   const src = thumbUrl && failedThumb !== thumbUrl ? thumbUrl : (imageUrl ?? thumbUrl)
-  if (!src) return null
+  if (!src || failedImage === src) return null
 
   return (
     <img
@@ -165,6 +166,8 @@ function PostImage({ thumbUrl, imageUrl, alt }: { thumbUrl?: string; imageUrl?: 
       onError={() => {
         if (thumbUrl && imageUrl && src === thumbUrl) {
           setFailedThumb(thumbUrl)
+        } else {
+          setFailedImage(src)
         }
       }}
     />
@@ -182,6 +185,7 @@ export default function App() {
 
   const [posts, setPosts] = useState<Post[]>([])
   const [homePosts, setHomePosts] = useState<Post[]>([])
+  const [homeLoaded, setHomeLoaded] = useState(false)
   const [tab, setTab] = useState<FeedTab>('all')
   const [activeSlide, setActiveSlide] = useState(0)
   const [caption, setCaption] = useState('')
@@ -226,7 +230,10 @@ export default function App() {
         const token = await getAccessToken()
         if (!token || cancelled) return
         const profile = await getMe(token)
-        if (!cancelled) setMe(profile)
+        if (!cancelled) {
+          setMe(profile)
+          setUsers((prev) => (prev.some((u) => u.id === profile.id) ? prev : [...prev, profile]))
+        }
       } catch (err) {
         if (cancelled) return
         if (err instanceof UnauthorizedError) setSessionExpired(true)
@@ -327,12 +334,14 @@ export default function App() {
   const loadHomeFeed = useCallback(async (userId: string) => {
     if (!userId) {
       setHomePosts([])
+      setHomeLoaded(false)
       return
     }
     try {
       setComposerError(null)
       const list = await withToken(getFeed)
       setHomePosts(list)
+      setHomeLoaded(true)
       setActiveSlide(0)
       if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
         streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
@@ -347,19 +356,20 @@ export default function App() {
       return
     }
     let cancelled = false
-    withToken(getFeed)
-      .then((list) => {
-        if (!cancelled) {
-          setHomePosts(list)
-          setActiveSlide(0)
-          if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
-            streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
-          }
+    ;(async () => {
+      try {
+        const list = await withToken(getFeed)
+        if (cancelled) return
+        setHomePosts(list)
+        setHomeLoaded(true)
+        setActiveSlide(0)
+        if (streamRef.current && typeof streamRef.current.scrollTo === 'function') {
+          streamRef.current.scrollTo({ top: 0, behavior: 'auto' })
         }
-      })
-      .catch((e: Error) => {
-        if (!cancelled && !(e instanceof UnauthorizedError)) setComposerError(e.message)
-      })
+      } catch (err) {
+        if (!cancelled && !(err instanceof UnauthorizedError)) setComposerError((err as Error).message)
+      }
+    })()
     return () => {
       cancelled = true
     }
@@ -385,7 +395,12 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (displayedPosts.length === 0) return
+      if (e.key === 'Escape' && drawerOpen) {
+        e.preventDefault()
+        setDrawerOpen(false)
+        return
+      }
+      if (drawerOpen || displayedPosts.length === 0) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return
       if (e.key === 'ArrowDown') {
@@ -398,7 +413,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [clampedSlide, displayedPosts.length, scrollToSlide])
+  }, [clampedSlide, displayedPosts.length, drawerOpen, scrollToSlide])
 
   function onStreamScroll(e: UIEvent<HTMLUListElement>) {
     const el = e.currentTarget
@@ -559,13 +574,17 @@ export default function App() {
             aria-selected={tab === 'home'}
             className={tab === 'home' ? 'nav-tab nav-tab-active' : 'nav-tab'}
             onClick={() => {
-              setTab('home')
-              setActiveSlide(0)
+              if (tab === 'home' && currentUserId) {
+                void loadHomeFeed(currentUserId)
+              } else {
+                setTab('home')
+                setActiveSlide(0)
+              }
             }}
           >
             <HomeIcon />
             <span>Home Feed</span>
-            {currentUserId && (
+            {currentUserId && homeLoaded && (
               <span className="nav-count mono" aria-hidden="true">
                 {homePosts.length}
               </span>
@@ -669,21 +688,46 @@ export default function App() {
               <p className="muted">
                 {tab === 'home'
                   ? 'Follow people in your circle and have them share a moment to see it here.'
-                  : 'Write a note in the composer to publish the first frame.'}
+                  : currentUserId
+                    ? 'Write a note in the composer to publish the first frame.'
+                    : 'Log in to publish the first frame.'}
               </p>
               <div className="empty-actions">
                 {tab === 'home' ? (
-                  <button type="button" className="btn-secondary" onClick={() => setTab('all')}>
-                    Browse All Posts
-                  </button>
+                  <>
+                    <button type="button" className="btn-secondary" onClick={() => setTab('all')}>
+                      Browse All Posts
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => void loadHomeFeed(currentUserId)}
+                    >
+                      Refresh
+                    </button>
+                  </>
+                ) : currentUserId ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => captionInputRef.current?.focus()}
+                    >
+                      Share a moment
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={() => void loadAllPosts()}>
+                      Refresh
+                    </button>
+                  </>
                 ) : (
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => captionInputRef.current?.focus()}
-                  >
-                    Share a moment
-                  </button>
+                  <>
+                    <button type="button" className="btn-primary" onClick={startLogin}>
+                      Log in
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={() => void loadAllPosts()}>
+                      Refresh
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -866,6 +910,7 @@ export default function App() {
             value={caption}
             onChange={(e) => {
               setCaption(e.target.value)
+              if (composerError) setComposerError(null)
               if (publishedNote) setPublishedNote(null)
             }}
             maxLength={MAX_CAPTION}
@@ -884,25 +929,27 @@ export default function App() {
               </button>
             </div>
           )}
+          <span className="muted small-label composer-meta">
+            {activeUser ? `Posting as @${activeUser.username}` : 'Browsing as Guest'}
+          </span>
           <div className="composer-bar">
-            <div className="composer-photo-row">
-              <label htmlFor="photo-upload" className="btn-secondary btn-sm photo-picker-btn">
-                {photoFile ? 'Change photo' : 'Add photo'}
-              </label>
-              <input
-                ref={photoInputRef}
-                id="photo-upload"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                aria-label="Attach photo"
-                className="sr-only"
-                onChange={onPhotoChange}
-                disabled={submitting}
-              />
-              <span className="muted small-label">
-                {activeUser ? `Posting as @${activeUser.username}` : 'Browsing as Guest'}
-              </span>
-            </div>
+            {activeUser && (
+              <div className="composer-photo-row">
+                <label htmlFor="photo-upload" className="btn-secondary btn-sm photo-picker-btn">
+                  {photoFile ? 'Change photo' : 'Add photo'}
+                </label>
+                <input
+                  ref={photoInputRef}
+                  id="photo-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Attach photo"
+                  className="sr-only"
+                  onChange={onPhotoChange}
+                  disabled={submitting}
+                />
+              </div>
+            )}
             <button type="submit" className="btn-primary composer-submit" disabled={submitting}>
               {!activeUser ? 'Log in to post' : uploadingPhoto ? 'Uploading photo...' : submitting ? 'Posting...' : 'Post'}
             </button>
@@ -953,7 +1000,6 @@ export default function App() {
         <section className="utility-section" aria-label="Users">
           <div className="section-head">
             <h2>Profile</h2>
-            <span className="mono muted">{users.length}</span>
           </div>
 
           {activeUser ? (
@@ -993,6 +1039,7 @@ export default function App() {
         <section className="utility-section people-section" aria-label="People">
           <div className="section-head">
             <h2>People</h2>
+            <span className="mono muted">{currentUserId ? otherUsers.length : users.length}</span>
           </div>
 
           {!currentUserId ? (

@@ -105,8 +105,27 @@ export default function Notifications({
   }, [])
 
   useEffect(() => {
-    loadInbox(userId)
-  }, [userId, loadInbox])
+    if (!userId) {
+      requestIdRef.current += 1
+      return
+    }
+    const reqId = ++requestIdRef.current
+    getTokenRef.current()
+      .then((token) => {
+        if (!token) throw new UnauthorizedError()
+        return listNotifications(token)
+      })
+      .then((list) => {
+        if (!mountedRef.current || reqId !== requestIdRef.current) return
+        setInbox({ forUserId: userId, items: list, loading: false, error: null })
+        const known = new Set(usersRef.current.map((u) => u.id))
+        if (list.some((n) => n.actor_id && !known.has(n.actor_id))) onUnknownActorsRef.current?.()
+      })
+      .catch((err: Error) => {
+        if (!mountedRef.current || reqId !== requestIdRef.current) return
+        setInbox({ forUserId: userId, items: [], loading: false, error: err.message })
+      })
+  }, [userId])
 
   if (!userId) {
     return (
